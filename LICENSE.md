@@ -3,7 +3,7 @@
 Copyright (c) 2026 ShunKitajima1122. All rights reserved.
 
 「星灯のアステリア」のソースコード・文章・地形・モデル・絵・曲と、それらから作られるワールドやパック（以下「本作品」）の権利は、作者（このリポジトリの持ち主）にあります。
-個人で楽しむための利用と改変は自由です。再配布と、改変した物の配布は禁止です。
+個人で楽しむための利用と改変は自由です。再配布、改変した物の配布、自作発言は禁止です。
 
 ## 1. 自由にできること
 
@@ -19,6 +19,7 @@ Copyright (c) 2026 ShunKitajima1122. All rights reserved.
 
 - 本作品を再配布すること
 - 本作品を改変した物を配布すること
+- 本作品や、本作品を改変した物を、自分が作った物として発表すること（自作発言）
 
 ほかの人がダウンロードできる場所に置くことも、配布に含みます。個人で改変した物は、手もとか、自分だけが見られる場所に置いてください。
 ただし、このリポジトリに提案するためであれば、改変したソースをGitHub上のフォークやブランチに置いてかまいません。
@@ -53,5 +54,5 @@ GitHubの点検が自動で作る、確認用のワールドも同じ扱いで�
 ## English summary
 
 This project is **not open source**, but you are free to view it, play it, and modify it for your own personal use, with or without the help of AI.
-You may **not** redistribute it, and you may **not** distribute modified versions. This applies to the source code and to any world or pack built from it, in whole or in part, paid or free. Posting it where others can download it counts as distribution. As an exception, you may push your changes to a fork or branch on GitHub in order to open a pull request to this repository.
+You may **not** redistribute it, distribute modified versions, or claim it as your own work. This applies to the source code and to any world or pack built from it, in whole or in part, paid or free. Posting it where others can download it counts as distribution. As an exception, you may push your changes to a fork or branch on GitHub in order to open a pull request to this repository.
 By opening a pull request, you allow the author to use, modify and distribute your contribution as part of this project. If this summary and the Japanese text differ, the Japanese text applies.
