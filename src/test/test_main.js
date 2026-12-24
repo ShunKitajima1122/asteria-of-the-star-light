@@ -342,6 +342,8 @@ const T = {
       '持ち物',
       Array.from({ length: 9 }, (_, i) => c.getItem(i)?.typeId.slice(6) ?? '-'),
     );
+    const lore = c.getItem(0).getLore();
+    ok(lore.length === 3 && !lore.some(t => t.includes('\n')), '武器の説明が1行ずつに分かれている', lore);
     log(
       '防具',
       ['Head', 'Chest', 'Legs', 'Feet'].map(

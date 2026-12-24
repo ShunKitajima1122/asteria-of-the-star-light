@@ -148,7 +148,7 @@ const tierRows = TIERS.map((t, i) =>
 const classCards = Object.entries(CLASSES)
   .map(
     ([k, c]) =>
-      `<article class="card"><h3>${c.name}</h3><p>${c.desc}</p><p class="how">${c.how.replace(' / ', '<br>')}</p><ul>${skillsOf(
+      `<article class="card"><h3>${c.name}</h3><p>${c.desc}</p><p class="how">${c.how.replaceAll('\n', '<br>')}</p><ul>${skillsOf(
         k,
       )
         .map(s => `<li><b>${SKILLS[s].name}</b><small>Lv${SKILLS[s].lv}</small><br>${SKILLS[s].desc}</li>`)
@@ -245,6 +245,9 @@ ${worldPins}</div>
 <h3>ボスの間の扉が閉まった</h3><p>戦いのあいだ、扉は内側からは開きません。外から近づけば、途中からでも中へ入れます。遅れて来た友だちも、倒れてもどった人も参加できます。中にいた全員が倒れるか離れると、扉が開き、ボスは最初からやり直しになります。</p>
 <footer><p>このワールドは個人が作成した非公式のコンテンツです。NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p></footer>
 </main></body></html>`;
+// ゲームの文の改行をそのまま入れると、ガイドでは消えて、前後の文がつながる
+const raw = html.match(/<(p|td|li)\b[^>]*>[^<]*\n[^<]*/);
+if (raw) throw new Error('ガイドの文に改行が残っています(<br>にしてください): ' + raw[0]);
 const out = path.join(ROOT, 'dist', 'あそびかた.html');
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);
