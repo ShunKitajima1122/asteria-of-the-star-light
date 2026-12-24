@@ -123,7 +123,12 @@ say(...(spots.length ? many(spots, 25) : ['- 変わっていません']));
 
 // ---- パックの中身 ----
 say('', '### パックの中のファイル');
-const files = [];
+const files = [],
+  // 識別番号は、確認用のワールドかどうかで変わるので、比べない
+  body = f =>
+    f.endsWith('/manifest.json')
+      ? Buffer.from(fs.readFileSync(f, 'utf8').replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, ''))
+      : fs.readFileSync(f);
 for (const pack of ['BP', 'RP']) {
   const p = new Set(walk(`${OLD}/${pack}`)),
     q = new Set(walk(`${NEW}/${pack}`));
@@ -132,7 +137,7 @@ for (const pack of ['BP', 'RP']) {
       ? '追加'
       : !q.has(f)
         ? '削除'
-        : fs.readFileSync(`${OLD}/${pack}/${f}`).equals(fs.readFileSync(`${NEW}/${pack}/${f}`))
+        : body(`${OLD}/${pack}/${f}`).equals(body(`${NEW}/${pack}/${f}`))
           ? null
           : '変更';
     if (mark) files.push(`- ${mark} ${pack}/${f}`);
