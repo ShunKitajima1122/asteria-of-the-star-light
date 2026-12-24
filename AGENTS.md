@@ -27,7 +27,7 @@
 
 - 直したのが `src/` か `generator/art/` だけなら、`npm run check` でパックが新しくなるので、世界の作り直しはいりません。
 - 地形・建物・迷宮・配置（`generator/` のほかのファイル）を直したら、`npm run build` からやり直します。
-- `npm test` には公式サーバーとLinux（WindowsではWSL）が必要です。なければ [docs/testing.md](docs/testing.md) の準備を案内します。**Minecraftの利用規約への同意（`--accept-eula`）を、本人に代わって行わないでください。**
+- `npm test` には公式サーバーとLinux（WindowsではWSL）が必要です。なければ [docs/testing.md](docs/testing.md) の準備を案内します。提案を出すと、GitHubでも43本が動きます。**Minecraftの利用規約への同意（`--accept-eula`）を、本人に代わって行わないでください。**
 
 ## 3. 守ること
 
