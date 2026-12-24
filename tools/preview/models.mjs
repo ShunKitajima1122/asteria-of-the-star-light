@@ -1,0 +1,104 @@
+// 敵・ボス・住人・仕掛けの形を、ゲームを開かずに絵にする
+import { Canvas } from '../../generator/art/canvas.mjs';
+const RAD = Math.PI / 180;
+const mul = (a, b) =>
+  Array.from({ length: 16 }, (_, n) => {
+    const i = n >> 2,
+      j = n & 3;
+    return a[i * 4] * b[j] + a[i * 4 + 1] * b[4 + j] + a[i * 4 + 2] * b[8 + j] + a[i * 4 + 3] * b[12 + j];
+  });
+const move = (x, y, z) => [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z, 0, 0, 0, 1];
+const spin = (axis, deg) => {
+  const c = Math.cos(deg * RAD),
+    s = Math.sin(deg * RAD);
+  return {
+    x: [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0, 0, 0, 0, 1],
+    y: [c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, 0, 0, 0, 1],
+    z: [c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+  }[axis];
+};
+/** ゲームの回し方: x と y は向きが逆で、z → y → x の順にかける */
+const turn = (r, p) =>
+  [move(...p), spin('z', r[2]), spin('y', -r[1]), spin('x', -r[0]), move(-p[0], -p[1], -p[2])].reduce(mul);
+const put = (m, [x, y, z]) => [0, 4, 8].map(i => m[i] * x + m[i + 1] * y + m[i + 2] * z + m[i + 3]);
+
+/** 形を、面(4つの角と、絵の中の場所)の一覧にする */
+function faces(model) {
+  const at = {},
+    out = [];
+  for (const b of model.bones) {
+    let m = b.rot ? turn(b.rot, b.pivot) : move(0, 0, 0);
+    if (b.parent) m = mul(at[b.parent], m);
+    at[b.name] = m;
+    for (const c of b.cubes) {
+      const q = c.rot ? mul(m, turn(c.rot, c.pivot ?? c.o.map((v, i) => v + c.s[i] / 2))) : m,
+        [x0, y0, z0] = c.o,
+        [x1, y1, z1] = c.o.map((v, i) => v + c.s[i]),
+        [w, h, d] = c.s.map(v => Math.max(1, Math.ceil(v))),
+        [u, v] = c.uv;
+      for (const [corners, fu, fv, fw, fh] of [
+        [[x1, y1, z0, x0, y1, z0, x0, y0, z0, x1, y0, z0], u + d, v + d, w, h], // 前
+        [[x0, y1, z1, x1, y1, z1, x1, y0, z1, x0, y0, z1], u + 2 * d + w, v + d, w, h], // 後ろ
+        [[x1, y1, z1, x1, y1, z0, x1, y0, z0, x1, y0, z1], u, v + d, d, h],
+        [[x0, y1, z0, x0, y1, z1, x0, y0, z1, x0, y0, z0], u + d + w, v + d, d, h],
+        [[x1, y1, z1, x0, y1, z1, x0, y1, z0, x1, y1, z0], u + d, v, w, d], // 上
+        [[x1, y0, z0, x0, y0, z0, x0, y0, z1, x1, y0, z1], u + d + w, v, w, d], // 下
+      ])
+        out.push({
+          P: [0, 3, 6, 9].map(i => put(q, corners.slice(i, i + 3))),
+          uv: [fu, fv, fw, fh],
+        });
+    }
+  }
+  return out;
+}
+
+/** models: { 名前: 形 } を、1マス size の絵にして並べる */
+export function drawModels(models, { cols = 6, size = 240, yaw = 32, pitch = 14 } = {}) {
+  const ids = Object.keys(models),
+    sheet = new Canvas(Math.min(cols, ids.length) * size, Math.ceil(ids.length / cols) * size);
+  sheet.rect(0, 0, sheet.w, sheet.h, (x, y) =>
+    (Math.floor(x / size) + Math.floor(y / size)) & 1 ? '#5c6a78' : '#667686',
+  );
+  ids.forEach((id, n) => {
+    const model = models[id],
+      F = faces(model),
+      all = F.flatMap(f => f.P),
+      lo = [0, 1, 2].map(i => Math.min(...all.map(p => p[i]))),
+      hi = [0, 1, 2].map(i => Math.max(...all.map(p => p[i]))),
+      tall = Math.max(hi[1] - lo[1], Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) * 0.8),
+      k = (size * 0.84) / tall,
+      view = [spin('x', -pitch), spin('y', 180 + yaw), move(...lo.map((v, i) => -(v + hi[i]) / 2))].reduce(mul),
+      depth = new Float32Array(size * size).fill(Infinity),
+      ox = (n % cols) * size,
+      oy = Math.floor(n / cols) * size;
+    for (const { P, uv } of F) {
+      const S = P.map(p => {
+          const q = put(view, p);
+          return [size / 2 + q[0] * k, size / 2 - q[1] * k, -q[2]];
+        }),
+        a = S[1].map((v, i) => v - S[0][i]),
+        b = S[3].map((v, i) => v - S[0][i]),
+        det = a[0] * b[1] - a[1] * b[0],
+        xs = S.map(s => s[0]),
+        ys = S.map(s => s[1]);
+      if (Math.abs(det) < 1e-6) continue;
+      for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(size - 1, Math.max(...ys)); y++)
+        for (let x = Math.max(0, Math.floor(Math.min(...xs))); x <= Math.min(size - 1, Math.max(...xs)); x++) {
+          const dx = x + 0.5 - S[0][0],
+            dy = y + 0.5 - S[0][1],
+            s = (dx * b[1] - dy * b[0]) / det,
+            t = (a[0] * dy - a[1] * dx) / det,
+            z = S[0][2] + a[2] * s + b[2] * t;
+          if (s < 0 || t < 0 || s >= 1 || t >= 1 || z >= depth[y * size + x]) continue;
+          const c = model.canvas.get(uv[0] + Math.floor(s * uv[2]), uv[1] + Math.floor(t * uv[3]));
+          if (!c[3]) continue;
+          depth[y * size + x] = z;
+          // 透明度が低い点は、自分で光る点
+          const l = c[3] < 128 ? 1.12 : 0.96;
+          sheet.set(ox + x, oy + y, [...c.slice(0, 3).map(v => Math.min(255, v * l)), 255]);
+        }
+    }
+  });
+  return sheet;
+}

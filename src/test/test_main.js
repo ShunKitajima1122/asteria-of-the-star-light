@@ -1435,9 +1435,13 @@ const T = {
       q.far = 0;
       P(q.p).invul = 0;
     }
-    const mine = new Set(L.map(q => q.f.id));
+    const mine = new Set(L.map(q => q.f.id)),
+      seen = new Set();
+    let stay = 0;
     for (let i = 0; i < sec * 10; i++) {
       await wait(2);
+      // 撃った瞬間だけは見えることがある。2回続けて見えた弾は、消えずに残っている
+      for (const e of d0().getEntities({ type: 'aster:shot' })) seen.has(e.id) ? stay++ : seen.add(e.id);
       for (const f of [...foes.values()]) if (!mine.has(f.id)) removeFoe(f);
       for (const q of L) {
         if (!q.p.isValid) continue;
@@ -1468,10 +1472,10 @@ const T = {
         原因: q.cause,
         生存: alive(q.f),
       });
-    ok(
-      !d0().getEntities({ type: 'aster:shot' }).length && !L.some(q => q.cause.projectile),
-      '合図用の見えない弾は残らず、当たりもしない',
-    );
+    ok(!stay && !L.some(q => q.cause.projectile), '合図用の見えない弾は残らず、当たりもしない', {
+      見かけた: seen.size,
+      残った: stay,
+    });
   },
   /** 灯をとり戻したあとの迷宮: どこで倒れても、もう一度ボスを倒しても、必ず外へ出られるか */
   /** 街から迷宮の奥まで、実際の足どりで歩いて往復する(道順は routes.js) */

@@ -6,6 +6,10 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   t0 = Date.now();
+if (process.argv.length > 2) {
+  console.error('npm run build は、何も付けずに使います(dist と build を作り直します)');
+  process.exit(1);
+}
 const run = (label, ...args) => {
   console.log(`\n== ${label}`);
   const r = spawnSync(
@@ -18,7 +22,7 @@ const run = (label, ...args) => {
     process.exit(1);
   }
 };
-run('ワールド', 'build.mjs', '--out', 'build/world', '--routes', 'build/routes.js');
+run('ワールド', 'build.mjs', '--out', 'build/world', '--routes', 'build/routes.js', '--snapshot', 'build/snapshot');
 run('パック', 'packs.mjs');
 run('配布ファイル', 'dist.mjs');
 run('遊び方ガイド', 'guide.mjs');
