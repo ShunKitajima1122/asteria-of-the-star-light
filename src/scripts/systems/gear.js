@@ -25,15 +25,10 @@ export function gearSync(p, force) {
     [
       'aster:' + K.weapon + '_' + d.wT,
       () =>
-        lock(
-          new ItemStack('aster:' + K.weapon + '_' + d.wT),
-          weaponName(K.weapon, d.wT, d.wP),
-          [
-            `§r§c攻撃力 ${Math.round(s.atk)}`,
-            `§r§7${K.how.split(' / ')[0]}`,
-            `§r§7${K.how.split(' / ')[1] ?? ''}`,
-          ].filter(x => x !== '§r§7'),
-        ),
+        lock(new ItemStack('aster:' + K.weapon + '_' + d.wT), weaponName(K.weapon, d.wT, d.wP), [
+          `§r§c攻撃力 ${Math.round(s.atk)}`,
+          ...K.how.split('\n').map(t => '§r§7' + t),
+        ]),
     ],
   ];
   const sk = skillsOf(d.cls);
