@@ -1,7 +1,7 @@
-// すべてを作り直して配布用ファイルにする: node generator/make.mjs
-//   ワールド → 音楽(作成済みなら省略。--music で作り直し) → パック → dist/星灯のアステリア.mcworld → dist/あそびかた.html
+// すべてを作り直して配布用ファイルにする: npm run build
+//   ワールド(と、歩く試験の道順) → パック → dist/星灯のアステリア.mcworld → dist/あそびかた.html
+//   曲は assets/music にある書き出し済みの物を使う。曲を直したときは npm run music で書き出しておく
 import { spawnSync } from 'child_process';
-import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
@@ -18,10 +18,7 @@ const run = (label, ...args) => {
     process.exit(1);
   }
 };
-run('ワールド', 'build.mjs', '--out', 'build/world');
-if (process.argv.includes('--music') || !fs.existsSync(path.join(ROOT, 'build/music/town.ogg')))
-  run('音楽(ffmpegが必要)', 'music.mjs');
-else console.log('\n== 音楽は作成済みのものを使います');
+run('ワールド', 'build.mjs', '--out', 'build/world', '--routes', 'build/routes.js');
 run('パック', 'packs.mjs');
 run('配布ファイル', 'dist.mjs');
 run('遊び方ガイド', 'guide.mjs');

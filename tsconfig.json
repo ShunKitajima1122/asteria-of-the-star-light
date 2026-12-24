@@ -1,0 +1,18 @@
+{
+  // 型の検査。Minecraft公式の型情報を使い、存在しない命令や項目を、ゲームを開かずに見つける。
+  // JavaScriptのまま調べるだけで、変換はしない。build/ には作り直しで出る地形の情報などがあるので、先に npm run build をしておく
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "target": "es2023",
+    "lib": ["es2023"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "types": [],
+    "rootDirs": ["src/scripts", "src/test", "build", "build/BP/scripts"]
+  },
+  "include": ["types/*.d.ts", "src/**/*.js"]
+}

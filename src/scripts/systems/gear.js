@@ -65,7 +65,7 @@ export function gearSync(p, force) {
       const rest = c.addItem(cur);
       if (rest) back(p, rest);
     }
-    c.setItem(i, w[1]());
+    c.setItem(i, /** @type {() => any} */ (w[1])());
     if (i && r.cd[sk[i - 1]] > now()) safe(() => p.startItemCooldown('aster_' + sk[i - 1], r.cd[sk[i - 1]] - now()));
   }
   const nb = c.getItem(8);

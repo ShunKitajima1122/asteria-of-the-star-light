@@ -270,7 +270,7 @@ export function tickAI() {
           f.e.getEffect('slowness')?.amplifier >= 5
             ? null
             : ps
-                .map(q => [d3(q.location, f.last), q])
+                .map(q => /** @type {[number, any]} */ ([d3(q.location, f.last), q]))
                 .filter(([d]) => d < REACH)
                 .sort((a, b) => a[0] - b[0])
                 .find(([, q]) => clear(o, chest(q)))?.[1];

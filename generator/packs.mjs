@@ -115,7 +115,10 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     }
   };
   copy(path.join(ROOT, 'src/scripts'), path.join(BP, 'scripts'));
-  if (test) copy(path.join(ROOT, 'src/test'), path.join(BP, 'scripts'));
+  if (test) {
+    copy(path.join(ROOT, 'src/test'), path.join(BP, 'scripts'));
+    bp('scripts/routes.js', fs.readFileSync(path.join(ROOT, 'build/routes.js')));
+  }
   bp(
     'scripts/data/mapdata.js',
     'export default ' + fs.readFileSync(path.join(ROOT, 'build/mapdata.json'), 'utf8') + ';\n',
@@ -730,7 +733,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     f('texts/en_US.lang', L);
   }
   // ---- 音 ----
-  const md = path.join(ROOT, 'build/music');
+  const md = path.join(ROOT, 'assets/music');
   const snd = {};
   if (fs.existsSync(md))
     for (const f of fs.readdirSync(md).filter(f => f.endsWith('.ogg'))) {

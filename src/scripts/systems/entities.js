@@ -214,7 +214,7 @@ export function initEntities() {
             v = p.getViewDirection(),
             q = { x: l.x - h.x, y: l.y + 0.9 - h.y, z: l.z - h.z },
             n = Math.hypot(q.x, q.y, q.z) || 1;
-          return [p, (q.x * v.x + q.y * v.y + q.z * v.z) / n];
+          return /** @type {[any, number]} */ ([p, (q.x * v.x + q.y * v.y + q.z * v.z) / n]);
         })
         .sort((a, b) => b[1] - a[1])[0];
     if (c) go(c[0], ev.entity);

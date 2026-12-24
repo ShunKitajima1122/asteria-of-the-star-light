@@ -282,7 +282,8 @@ export function initCombat() {
         ev.cancel = true;
         return;
       }
-      const sw = P(by).d.cls === 'sword' && by.selectedSlotIndex === 0;
+      const sw =
+        P(by).d.cls === 'sword' && /** @type {import('@minecraft/server').Player} */ (by).selectedSlotIndex === 0;
       const { d, crit } = calc(by, f, sw ? 1.45 : 0.35);
       ev.damage = (d / f.maxHp) * UNIT;
       f.native = now();

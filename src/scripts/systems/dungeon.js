@@ -169,10 +169,10 @@ function crystal(D, i, ps) {
     s.f = f;
     title(ps, '§d闇の結晶', '§7砕けば、玉座への道がひらく');
     let n = 0;
-    for (const [t, c] of [
+    for (const [t, c] of /** @type {[string, number][]} */ ([
       ['night_soldier', 2],
       ['shadow_mage', 1],
-    ])
+    ]))
       for (let j = 0; j < c; j++) {
         const g = spawnFoe(t, R.spots[n++ % R.spots.length], { room: D.k });
         g.ri = i;
@@ -221,7 +221,6 @@ export function resetPuzzle(D, i) {
     s = (D.rs[i] = { step: 0, round: 0, seq: [], on: R.devices.map(() => 0) });
   if (R.puzzle === 'lights') s.on = [1, 0, 0, 1, 0];
   R.devices.forEach((_, j) => setLit(`pz_${D.k}_${j}`, s.on[j]));
-  s.cancel?.();
 }
 const lit = (D, s) => s.on.forEach((v, j) => setLit(`pz_${D.k}_${j}`, v));
 const TONE = [0.8, 1, 1.25, 1.6];

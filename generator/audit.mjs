@@ -2,7 +2,7 @@
 //   settle(w)    … 支えを失った自然物(ベリー・ツタ・草花・こけ・雪・浮いた葉など)を片付ける。建物の部品には触らない
 //   audit(w, md) … 残った問題を { 種類: ['x,y,z 説明', …] } で返す。build.mjs が最後に呼び、1件でもあれば作成を止める
 import { P, PAL, info, AIR } from './lib/world.mjs';
-import { strand } from './walk.mjs';
+import { strand, leaks } from './walk.mjs';
 
 const FACE = { 0: [0, -1, 0], 1: [0, 1, 0], 2: [0, 0, -1], 3: [0, 0, 1], 4: [-1, 0, 0], 5: [1, 0, 0] };
 const VINE = [
@@ -418,5 +418,5 @@ export function audit(w, MD) {
         if (t === null || Math.abs(t - S / 2) > 0.56) hit('橋の端に段差がある', X + a, S / 2, z + d, `足場の高さ ${t}`);
       }
   }
-  return Object.assign(bad, strand(w, MD)); // 歩いて行けない所・戻れない所
+  return Object.assign(bad, strand(w, MD), leaks(w, MD)); // 歩いて行けない所・戻れない所と、扉の抜け道
 }

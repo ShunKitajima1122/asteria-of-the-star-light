@@ -106,7 +106,7 @@ export const WD = () => {
     W = { lights: {}, bridge: false, dawn: false, first: {} };
     try {
       const s = world.getDynamicProperty('aster:world');
-      if (s) W = { ...W, ...JSON.parse(s) };
+      if (s) W = { ...W, ...JSON.parse(/** @type {string} */ (s)) };
     } catch {}
   }
   return W;

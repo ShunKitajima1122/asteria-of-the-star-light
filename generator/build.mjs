@@ -77,6 +77,7 @@ fs.writeFileSync('build/mapdata.json', JSON.stringify(md));
 log('mapdata ' + JSON.stringify(md).length + ' bytes');
 const rt = arg('routes');
 if (rt) {
+  fs.mkdirSync(path.dirname(rt), { recursive: true });
   fs.writeFileSync(rt, routes(w, md));
   log('歩く試験の道順');
 }

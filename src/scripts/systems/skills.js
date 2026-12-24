@@ -338,7 +338,8 @@ const DO = {
 };
 export const shake = (l, i = 0.3, d = 0.3) => {
   for (const p of players())
-    if (d3(p.location, l) < 22) safe(() => p.camera.addShake({ duration: d, intensity: i, type: 'Positional' }));
+    if (d3(p.location, l) < 22)
+      safe(() => p.camera.addShake({ duration: d, intensity: i, type: /** @type {any} */ ('Positional') }));
 };
 export function cast(p, id) {
   const r = P(p),

@@ -2,10 +2,12 @@
 //   体の高さは1.8。半ブロックは歩いて、1段はジャンプでのぼれる。落ちるのは24段まで。柵と塀は越えられない
 //   escape(w, MD) … 落ちると出られない所を手当てする。火口の岩棚は溶岩湖に変え、小さな穴は底を上げる
 //   strand(w, MD) … 残った問題を { 種類: ['x,y,z 説明', …] } で返す。audit.mjs から呼ばれ、1件でもあれば作成が止まる
+//   leaks(w, MD)  … 迷宮の扉を全部閉じても先の部屋へ回りこめてしまう抜け道を、同じ形で返す
 import { P, PAL, info, AIR } from './lib/world.mjs';
 import { VOLCANO } from './layout.mjs';
 const DROP = 24,
-  LAKE = 110; // 溶岩湖の水面の高さ
+  LAKE = 110, // 溶岩湖の水面の高さ
+  OUTSIDE = 40000; // 迷宮の部屋の広さ(面の数)は、いちばん広くてもこれよりずっと少ない
 
 /** 0=通れる 1=下半分がふさがる 2=ふさがる 3=柵(高さ1.5) 4=水 5=つたって登れる 6=溶岩・火 7=上半分がふさがる */
 function gait(id) {
@@ -82,7 +84,8 @@ export function steps(w, MD) {
     for (const d of [0, 1, -1, 2, -2]) if (fits(i + d) && held(i + d)) return i + d;
     return i;
   };
-  return { next, cell, K, at: i => [((i / W) | 0) + w.x0, (i % sy) + w.y0, (((i / sy) | 0) % sz) + w.z0] };
+  const stands = i => K[i] !== undefined && fits(i) && held(i);
+  return { next, cell, stands, K, at: i => [((i / W) | 0) + w.x0, (i % sy) + w.y0, (((i / sy) | 0) % sz) + w.z0] };
 }
 /** 街から歩いて行ける面(seen)と、そこから街へ歩いて戻れる面(back) */
 function survey(w, MD) {
@@ -219,4 +222,35 @@ export function strand(w, MD) {
   }
   for (const g of lost) hit('入ると歩いて戻れない', `${at(g[0])} から ${g.length}面`);
   return bad;
+}
+
+export function leaks(w, MD) {
+  const { next, cell, stands, K } = steps(w, MD),
+    bad = [];
+  for (const D of Object.values(MD.dungeons))
+    for (const g of D.gates) for (const [x, y, z] of g.cells) K[w.idx(x, y, z)] = 2;
+  for (const [k, D] of Object.entries(MD.dungeons)) {
+    // step: 入口からその部屋までに通る扉の数。同じ数の部屋どうし(城の大広間と両わきの塔)は、扉なしで行き来してよい
+    const rooms = D.rooms.map((r, i) => ({
+      i,
+      at: cell(r.arrive ?? r.boss ?? r.rest ?? r.hint ?? r.crystal ?? r.spots[0]),
+      step: D.gates.filter(g => g.from < i).length,
+    }));
+    for (const r of rooms) {
+      if (!r.step) continue;
+      // その部屋へ歩いて来られる面を、逆向きにたどる。部屋の広さをこえて広がったら、外とつながっている
+      const seen = new Set([r.at]);
+      for (const j of seen) {
+        if (seen.size > OUTSIDE) break;
+        for (const d of [0, w.wall, -w.wall, w.sy, -w.sy])
+          for (let h = -1; h <= DROP; h++) {
+            const i = j + d + h;
+            if (!seen.has(i) && stands(i)) next(i, q => q === j && seen.add(i));
+          }
+      }
+      if (seen.size > OUTSIDE) bad.push(`${k} 部屋${r.i} は、外とつながっている`);
+      for (const q of rooms) if (q.step < r.step && seen.has(q.at)) bad.push(`${k} 部屋${q.i} → 部屋${r.i}`);
+    }
+  }
+  return bad.length ? { 扉を閉じても入れる抜け道: bad } : {};
 }
