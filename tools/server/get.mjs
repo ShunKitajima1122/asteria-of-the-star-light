@@ -40,6 +40,7 @@ if (!zip) {
 }
 fs.rmSync(SERVER_DIR, { recursive: true, force: true });
 const n = unzip(zip, SERVER_DIR);
+if (!opt._[0]) fs.rmSync(zip); // 自分でダウンロードした物だけを片づける
 if (!hasServer()) {
   fs.rmSync(SERVER_DIR, { recursive: true, force: true });
   stop('Linux版の公式サーバーのzipではないようです(bedrock_server が入っていません)');

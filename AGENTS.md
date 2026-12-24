@@ -49,7 +49,7 @@
 | `generator/audit.mjs` `walk.mjs` | できた世界の検査（浮いた物、水没、行けない所、戻れない所、扉の抜け道） |
 | `generator/packs.mjs` `textcheck.mjs` | パックの作成と、画面に出す文字の検査 |
 | `generator/art/` | モデル・アイコン・動き・粒子の絵 |
-| `generator/lib/` | ワールドの保存形式(LevelDB・NBT)、乱数、ブロックの検証 |
+| `generator/lib/` | ワールドの保存形式（LevelDB・NBT）、乱数、ブロックの検証 |
 | `src/scripts/data/` | 物語・住人・敵・職業・装備・地方の表。文章と数値はここ |
 | `src/scripts/core/` | 戦闘、能力値、保存、画面、見た目と音、共通の部品 |
 | `src/scripts/systems/` | 迷宮の進行、敵のAI、会話、店、物語の場面、ワープなど |

@@ -34,11 +34,11 @@ npm run check -- --vanilla "本体のリソースパックのフォルダー"
 
 ## npm test
 
-公式サーバー(Bedrock Dedicated Server)の中で、シミュレートプレイヤーに実際に遊ばせます。物語の始まりから結末、すべての職業とボス、街から迷宮の奥までの徒歩の往復、3人でのプレイ、開き直しなど、43本あります。
+公式サーバー（Bedrock Dedicated Server）の中で、シミュレートプレイヤーに実際に遊ばせます。物語の始まりから結末、すべての職業とボス、街から迷宮の奥までの徒歩の往復、3人でのプレイ、開き直しなど、43本あります。
 
 ### 準備（最初に1回）
 
-1. **Linux**ならそのまま使えます。**Windows**ではWSLを使います。なければ、管理者のPowerShellで `wsl --install` を実行して、再起動してください。Macでは動きません（提案を出すと、GitHubで行えます）。
+1. **Linux**ならそのまま使えます。**Windows**ではWSLを使います。なければ、管理者のPowerShellで `wsl --install` を実行して、再起動してください。Macでは動かないので、試験を動かしていないことを提案に書いてください。
 2. 公式サーバーを用意します。サーバー本体は規約で再配布できないため、リポジトリには入っていません。`npm run server` を実行すると、方法が2つ出ます。どちらかを選んでください。
    - [公式サイト](https://www.minecraft.net/download/server/bedrock)からUbuntu版を自分でダウンロードし、`npm run server -- ダウンロードしたzipの場所`
    - [Minecraftの利用規約](https://www.minecraft.net/eula)と[プライバシーポリシー](https://go.microsoft.com/fwlink/?LinkId=521839)に同意したうえで、`npm run server -- --download --accept-eula`

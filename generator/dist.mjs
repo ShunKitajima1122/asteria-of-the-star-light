@@ -68,9 +68,11 @@ export function zip(entries) {
   end.writeUInt32LE(off, 16);
   return Buffer.concat([...parts, cd, end]);
 }
+/** 数え上げの順はOSで違うので、名前の順にそろえる。同じソースからは、どのパソコンでも同じファイルができる */
 const walk = (d, p = '') =>
   fs
     .readdirSync(d, { withFileTypes: true })
+    .sort((a, b) => (a.name < b.name ? -1 : 1))
     .flatMap(e =>
       e.isDirectory() ? walk(path.join(d, e.name), p + e.name + '/') : [[p + e.name, path.join(d, e.name)]],
     );

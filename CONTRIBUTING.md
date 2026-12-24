@@ -24,7 +24,7 @@
 - [Git](https://git-scm.com/)
 - [Node.js](https://nodejs.org/) 22以降
 - 統合版Minecraft 1.26.70以降（見た目や操作に関わる変更のとき）
-- Linux、またはWindowsのWSL（手もとで自動プレイの試験をするとき。なくても、提案を出すとGitHubが行います）
+- Linux、またはWindowsのWSL（自動プレイの試験をするとき。使えない方は、試験を動かしていないことを提案に書いてください）
 
 ## 直してから提案するまで
 

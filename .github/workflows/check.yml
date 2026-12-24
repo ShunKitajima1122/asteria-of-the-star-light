@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # 提案のときは、取り込んだ後の姿(HEAD)と、取り込む前の main(HEAD^1)の両方を使う
+          # 1つ前の main(HEAD^1)も使う。提案のときの HEAD は、main に取り込んだ後の姿になっている
           fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
@@ -51,7 +51,6 @@ jobs:
           retention-days: 14
 
       - name: 前の版との違いを一覧にする
-        if: github.event_name == 'pull_request'
         # 前の版のほうが壊れていて比べられないときも、直す提案を止めない
         continue-on-error: true
         run: |
@@ -82,7 +81,7 @@ jobs:
           retention-days: 1
 
   play:
-    name: 自動プレイ ${{ matrix.part }}/4
+    name: 自動プレイ
     needs: build
     if: needs.build.outputs.play == 'true'
     runs-on: ubuntu-latest
