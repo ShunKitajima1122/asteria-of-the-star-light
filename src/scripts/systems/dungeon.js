@@ -83,7 +83,7 @@ export function clearRoom(D, i, quiet) {
   for (const p of ps) psnd(p, 'random.levelup', 0.5, 1.6);
   if (D.R[i].kind === 'crystal') {
     const n = D.R.filter((R, j) => R.kind === 'crystal' && !D.open.has(j)).length;
-    title(ps, '§d結晶が砕けた!', n ? `§7残る結晶は、あと${n}つ` : '§e玉座への道がひらいた');
+    title(ps, '§d結晶が砕けた!', n ? `§7闇の結晶はあと${n}つ` : '§e玉座への道がひらいた');
   } else if (D.R[i].kind !== 'rest') title(ps, '§e道がひらいた', '§7奥へ進もう');
 }
 export function reset(D) {
@@ -167,7 +167,7 @@ function crystal(D, i, ps) {
     const f = spawnFoe('dark_crystal', R.crystal, { room: D.k, lv: 27, party: party(D, i, ps) });
     f.ri = i;
     s.f = f;
-    title(ps, '§d闇の結晶', '§7砕けば、玉座への道がひらく');
+    title(ps, '§d闇の結晶', '§7二つとも砕けば、玉座への道が開く');
     let n = 0;
     for (const [t, c] of /** @type {[string, number][]} */ ([
       ['night_soldier', 2],
@@ -194,26 +194,26 @@ function crystal(D, i, ps) {
 const PZ = {
   simon: {
     dv: ['simon_r', 'simon_b', 'simon_g', 'simon_y'],
-    hint: '石板: 「森の歌は、光の順に。\n石板に触れれば、歌がはじまる。\n同じ順で水晶に触れよ」',
+    hint: '石板「耳を澄ませ。森が歌い出す。\n水晶が光った順に触れ、同じ歌を返せ」',
   },
   riddle: {
     dv: ['brazier'],
-    hint: '石板: 「砂皇の一日をたどれ。\n日は東にのぼり、南にいただき、西にしずみ、北にねむる。\n火鉢を、日のめぐる順にともせ」\n§7(この部屋へ入ってきた側が、西です)',
+    hint: '石板「砂皇の一日をたどれ。\n日は東に昇り、南の空高く輝き、西に沈み、北に眠る。\n日のめぐる順に、火鉢をともせ」\n§7(この部屋の入口が西です)',
   },
   lights: {
     dv: ['icelamp'],
-    hint: '石板: 「灯に触れると、両どなりの灯も心を変える。\nすべての灯をともせ」\n(石板に触れるたび、はじめの形に戻せます)',
+    hint: '石板「一つの灯に触れれば、両隣の灯も変わる。\n消えた灯はともり、ともった灯は消える。\n五つの灯を、ひとつ残らずともせ」\n(石板に触れると、最初の並びに戻ります)',
   },
   rush: {
     dv: ['valve'],
-    hint: '石板: 「四つの弁を、ひと息にひらけ。\n遅れれば、熱がすべてを閉ざす」\n(最初の弁を回してから20秒以内に、残りも回そう)',
+    hint: '石板「四つの弁を、ひと息に開け。\n遅れれば、山の熱がすべてを閉ざす」\n(最初の弁を回してから20秒以内に、残りの三つも回そう)',
   },
 };
 const PZT = {
-  simon: '石板に触れて、光の順をおぼえよう',
-  riddle: '石板のことばの順に、火鉢をともそう',
-  lights: 'すべての氷灯籠をともそう',
-  rush: '四つの弁を、20秒以内にすべて回そう',
+  simon: '石板に触れ、光った順に水晶に触れよう',
+  riddle: '石板に記された順に火鉢をともそう',
+  lights: '五つの氷灯籠をすべてともそう',
+  rush: '20秒以内に四つの弁を回そう',
 };
 const pzi = k => MD.dungeons[k].rooms.findIndex(r => r.puzzle);
 export function resetPuzzle(D, i) {
@@ -284,14 +284,14 @@ function press(D, i, j, p) {
     flash(D, j);
     if (s.seq[s.step] !== j) {
       s.step = 0;
-      return void later(12, () => bad('順番がちがう… 石板でもう一度聞こう'));
+      return void later(12, () => bad('順番が違う。石板に触れてもう一度見よう'));
     }
     if (++s.step >= s.round + 2) {
       s.step = 0;
       if (++s.round >= 3) later(14, () => solved(D, i));
       else {
         s.play = true;
-        for (const q of inD(D.k)) q.sendMessage(`§a正解! §7(${s.round}/3) つぎの歌を聞こう。`);
+        for (const q of inD(D.k)) q.sendMessage(`§a森が歌を返した。§7(${s.round}/3) 次の光をよく見よう。`);
         later(24, () => {
           s.play = false;
           if (!s.done && D.rs[i] === s && p.isValid) hint(D, i, p);
@@ -306,7 +306,7 @@ function press(D, i, j, p) {
       s.step = 0;
       lit(D, s);
       snd('random.fizz', l, 1, 0.8);
-      return bad('火がすべて消えてしまった');
+      return bad('火が消えた。最初の火鉢からやり直そう');
     }
     s.on[j] = 1;
     lit(D, s);
@@ -337,7 +337,7 @@ function press(D, i, j, p) {
         f.ri = i;
         f.expMul = 0.4;
       }
-      for (const q of inD(D.k)) q.sendMessage('§6熱が上がりはじめた! 残りの弁も急いで回そう!');
+      for (const q of inD(D.k)) q.sendMessage('§6熱がこもり始めた! 急いで残りの弁を回そう!');
     }
     if (s.on.every(v => v)) solved(D, i);
   }
@@ -350,14 +350,14 @@ function puzzle(D, i, ps) {
   }
   if (!D.seenPz) {
     D.seenPz = true;
-    title(ps, '§b仕掛けの間', '§7石板に、手がかりがある');
+    title(ps, '§b仕掛けの間', '§7石板に刻まれた言葉を読もう');
   }
   if (D.R[i].puzzle === 'rush' && s.end && !s.done) {
     const t = s.end - now();
     if (t <= 0) {
       resetPuzzle(D, i);
       for (const p of ps) {
-        p.sendMessage('§c時間切れ! 弁が閉じてしまった。');
+        p.sendMessage('§c時間切れ! 弁がすべて閉じた。もう一度挑もう。');
         psnd(p, 'random.fizz', 0.8, 0.7);
       }
     }
@@ -393,7 +393,7 @@ function rescue(D, R) {
     r.invul = now() + 30;
     fx.burst('rise', up(v, 0.4), 'gold', 20, 1);
     psnd(p, 'mob.endermen.portal', 0.7, 1.4);
-    p.onScreenDisplay.setActionBar('§e灯の力が、舞台へ引き戻した!');
+    p.onScreenDisplay.setActionBar('§e灯の力で戦いの場に戻った!');
     r.silent = now() + 40;
   }
 }
@@ -418,7 +418,7 @@ function invite(D, i) {
     r.invul = Math.max(r.invul ?? 0, now() + 30);
     fx.burst('burst', up(g.in, 1), 'purple', 14, 0.6);
     psnd(p, 'mob.endermen.portal', 0.6, 1.3);
-    p.onScreenDisplay.setActionBar('§d封印をすり抜け、戦いの場へ!');
+    p.onScreenDisplay.setActionBar('§d封印を抜け、仲間のもとへ!');
     r.silent = now() + 40;
   }
 }
@@ -453,7 +453,7 @@ function boss(D, i, ps) {
   if (D.k === 'volcano' && !D.rematch && !q.some(p => canPass(D, 3, p))) {
     D.cool = t + 200;
     for (const p of q) {
-      p.sendMessage('§7火口の主は、まだ眠っているようだ。\n§e火山のふもとの入口から、奥の「灯の泉」をめざそう。');
+      p.sendMessage('§7火口の主は、まだ眠っている。\n§eふもとの灼熱洞に入り、奥の「灯の泉」に触れよう。');
       psnd(p, 'random.fizz', 0.6, 0.6);
       later(60, () => {
         if (p.isValid && !D.boss && !P(p).ko && inRoom(R, p.location, 2)) warpTo(p, D.m.exit);
@@ -487,7 +487,7 @@ export function placeLamp(D, l, again) {
     v,
     loc: l,
     lit: 1,
-    name: `${LIGHTS[D.k].color}${LIGHTS[D.k].name}\n§7${again ? 'あたたかく光っている' : '触れて、灯をとり戻す'}`,
+    name: `${LIGHTS[D.k].color}${LIGHTS[D.k].name}\n§7${again ? 'あたたかく光っている' : '触れて星灯を取り戻す'}`,
     now: true,
     use: p => lampTouched(D, p, l),
   });
@@ -510,7 +510,7 @@ export function placeExit(D, l, to) {
 export function rematch(p, k) {
   const D = DG[k];
   if (D.boss) {
-    p.sendMessage('§cほかの冒険者が、いま戦っている。');
+    p.sendMessage('§cほかの冒険者が戦っている。決着がつくまで待とう。');
     return;
   }
   reset(D);
@@ -525,7 +525,7 @@ export function rematch(p, k) {
   }
   syncGates(D, true);
   warpTo(p, k === 'castle' ? D.R[5].arrive : placeOf('d_' + k));
-  p.sendMessage('§5記憶の扉がひらく…');
+  p.sendMessage('§5あの日の戦いが、よみがえる……。');
 }
 export function initDungeons() {
   for (const k of DK) {
@@ -577,7 +577,7 @@ export function initDungeons() {
           v: DV.portal,
           loc: R.leave,
           lit: 1,
-          name: '§b外への光\n§7触れると、迷宮の外へ',
+          name: '§b外への光\n§7触れて迷宮を出る',
           use: p => warpTo(p, D.m.exit),
         });
       if (R.portal) {
@@ -593,7 +593,7 @@ export function initDungeons() {
           use: p => {
             if (!canPass(D, i, p)) {
               p.onScreenDisplay.setActionBar(
-                k === 'castle' ? '§7…門は闇に閉ざされている' : '§7灯の泉に触れると、道がひらくようだ',
+                k === 'castle' ? '§7…門は闇に閉ざされている' : '§7灯の泉に触れると、火口への道が開く',
               );
               P(p).silent = now() + 40;
               return;
@@ -684,7 +684,7 @@ function guide(D, p) {
     const j = D.bossRoom,
       g = door(D, j);
     if (!D.boss.f.dead && !within(D.k, j, p.location, 2.5))
-      return go(g ? '扉に近づけば、戦いに加われる' : '光のゲートから、戦いに加われる', g ?? D.R[j - 1]?.portal);
+      return go(g ? '扉に近づいて戦いに加わろう' : '光のゲートから戦いに加わろう', g ?? D.R[j - 1]?.portal);
     return go(D.boss.f.dead ? '…' : (D.boss.tip?.() ?? 'ボスを倒せ!'));
   }
   if (R && !D.open.has(i)) {
@@ -698,7 +698,7 @@ function guide(D, p) {
     }
     if (R.kind === 'rest')
       return go(
-        P(p).d.clear[D.k] ? '灯の泉で休もう §7(「外への光」から帰れます)' : '灯の泉に触れて休もう §7(この先はボス)',
+        P(p).d.clear[D.k] ? '灯の泉で休もう §7(「外への光」で帰れる)' : '灯の泉に触れよう §7(この先はボス戦)',
         R.rest,
       );
     if (R.kind === 'crystal') return go('闇の結晶を砕け!', R.crystal);
@@ -715,8 +715,8 @@ function guide(D, p) {
   if (D.beaten[4]) {
     const B = D.R[4].boss;
     return P(p).d.clear[D.k]
-      ? go('「外への光」から外へ出られる', R?.leave ?? { ...B, z: B.z + 5 })
-      : go('星灯に触れよう', B);
+      ? go('「外への光」に触れて帰ろう', R?.leave ?? { ...B, z: B.z + 5 })
+      : go('星灯に触れて、灯を取り戻そう', B);
   }
   const n = D.R.findIndex((_, j) => !D.open.has(j));
   if (n < 0) return go('奥へ進もう');
@@ -724,7 +724,7 @@ function guide(D, p) {
     if (D.R[3].portal && i !== 4) return go('光のゲートへ §7(この先はボス)', D.R[3].portal);
     return go('ボスの間へ', D.R[4]);
   }
-  if (D.R[n].kind === 'rest' && i !== n - 1) return go('灯の泉に触れて休もう §7(この先はボス)', D.R[n].rest);
+  if (D.R[n].kind === 'rest' && i !== n - 1) return go('灯の泉に触れよう §7(この先はボス戦)', D.R[n].rest);
   const g = D.m.gates.find(g => g.from === n - 1);
   go('奥へ進もう', g && hd(p.location, g) > 4 && i === n - 1 ? g : D.R[n]);
 }

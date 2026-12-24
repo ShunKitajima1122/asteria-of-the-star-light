@@ -24,8 +24,7 @@ const end = { t: 'もどる', i: 'm_exit', v: 'end' };
 export const openMenu = p =>
   session(p, () => {
     const d = P(p).d;
-    if (!d.cls)
-      return pages(p, '灯守の手帳', ['まだ、なにも書かれていない。\nまずは光る精霊トモリに話しかけてみよう。']);
+    if (!d.cls) return pages(p, '灯守の手帳', ['最初のページは、まだ白紙だ。\n光る精霊トモリに話しかけよう。']);
     return loop(p, () => {
       const o = objective(p),
         s = S(p);
@@ -59,7 +58,7 @@ const growth = p =>
           t: 'おまかせで割りふる\n§8職業に合わせて能力点を使う',
           i: 'm_star',
           f: () => {
-            if (!d.ap) return void p.sendMessage('§7いまは能力点がありません。');
+            if (!d.ap) return void p.sendMessage('§7能力点は残っていません。レベルを上げると3点もらえます。');
             const a = CLASSES[d.cls].auto;
             let i = Object.values(d.st).reduce((x, y) => x + y, 0);
             while (d.ap > 0) {
@@ -73,7 +72,7 @@ const growth = p =>
           t: `${v.name} ${d.st[k]}  §2+\n§8${v.desc}`,
           i: 'st_' + k,
           f: async () => {
-            if (!d.ap) return void p.sendMessage('§7能力点がありません。レベルが上がると3点もらえます。');
+            if (!d.ap) return void p.sendMessage('§7能力点は残っていません。レベルを上げると3点もらえます。');
             const n =
               d.ap === 1
                 ? [1]
@@ -194,7 +193,7 @@ const quests = p =>
       op = Object.keys(SUBS).filter(k => subState(d, k) === 'open');
     return {
       title: 'クエスト',
-      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${m.type === 'lights' ? LIGHT_IDS.map(k => ` ${G[d.clear[k] ? 'l_' + k : 'l_off']} ${LIGHTS[k].name} ${d.clear[k] ? '§a取りもどした§r' : `§7推奨Lv${LIGHTS[k].lv}§r`}`).join('\n') + '\n' : ''}\n§e${G.mark} 頼まれごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${ENEMIES[h.k].name}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがありそうな人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
+      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${m.type === 'lights' ? LIGHT_IDS.map(k => ` ${G[d.clear[k] ? 'l_' + k : 'l_off']} ${LIGHTS[k].name} ${d.clear[k] ? '§a取り戻した§r' : `§7推奨Lv${LIGHTS[k].lv}§r`}`).join('\n') + '\n' : ''}\n§e${G.mark} 頼みごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${ENEMIES[h.k].name}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがある人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
       buttons: [
         ...(m.type === 'lights'
           ? LIGHT_IDS.filter(k => !d.clear[k]).map(k => ({
@@ -203,7 +202,7 @@ const quests = p =>
               f: () => {
                 d.track = k;
                 dirty(p);
-                p.sendMessage(`§e目的地を「${LIGHTS[k].place}」にした。`);
+                p.sendMessage(`§e「${LIGHTS[k].place}」を目的地にした。`);
               },
             }))
           : []),
@@ -221,15 +220,15 @@ const map = p => {
       ['星わたりの岬', MD.cape, '街の北'],
     ];
   return pages(p, '地図', [
-    `§e今いる所から見た方向と距離§r\n\n${L.map(([n, l, t]) => `${arrow(p, l)} §f${n}§r  §e${Math.round(hd(p.location, l))}m§r §7${t}§r`).join('\n')}\n\n§7      白銀山脈(北東)\n エルダの森(北西)   街   ヴォルガ火山(南東)\n      サフラ砂漠(南西)§r\n\n星のかけら ${d.stars.length} / ${MD.stars.length}   宝箱 ${d.chests.length} / ${MD.chests.length}`,
+    `§e今いる所から見た方向と距離§r\n\n${L.map(([n, l, t]) => `${arrow(p, l)} §f${n}§r  §e${Math.round(hd(p.location, l))}m§r §7${t}§r`).join('\n')}\n\n§7エルダの森(北西)     白銀山脈(北東)\n             ルーメン\nサフラ砂漠(南西)     ヴォルガ火山(南東)§r\n\n星のかけら ${d.stars.length} / ${MD.stars.length}   宝箱 ${d.chests.length} / ${MD.chests.length}`,
   ]);
 };
 export const HELP = [
-  '§e【たたかい】§r\n・剣士は敵を直接なぐります。剣を「使う」と受け流しの構えになります。\n・弓使いと魔導士は、攻撃か「使う」で弾を放ちます。\n・ホットバー2〜5番目のスキルは、持って「使う」で発動。MPを使います。\n・通常攻撃を当てるとMPが回復します。',
-  '§e【よけ方】§r\n・敵の大技は、地面の光る円で予告されます。円の外へ出ましょう。\n・広がる波は、ジャンプでよけられます。\n・弓や魔法の敵は、光を集めてから弾を撃ちます。横へ動くか、物かげへ。\n・戦いから少し離れると、HPが自然に回復します。',
-  '§e【強くなるには】§r\n・レベルが上がると能力点3とスキル点1がもらえます。\n・街の鍛冶屋と防具工房で、素材を使って強化できます。\n・ギルドの討伐依頼は、何度でも受けられます。\n・宝箱、装飾品、星のかけらも探してみましょう。',
-  '§e【旅のしかた】§r\n・青い水晶(星門)に触れると、記録した場所へ飛べます。\n・「帰還の羽」を使うと、どこからでも街へ帰れます。\n・迷宮の「灯の泉」に触れると全回復し、その迷宮で倒れたときに戻る場所になります。\n・泉のそばの「外への光」に触れると、いつでも迷宮の外へ出られます。\n・倒れると、お金の5%を失います。迷宮の外なら、最後に休んだ宿や宿営地へ戻ります。',
-  '§e【いっしょに遊ぶ】§r\n・何人でも遊べます。経験値もお金も、近くの全員がもらえます。\n・人数が増えると、敵の体力も増えます。\n・進み具合は一人ひとり記録されます。',
+  '§e【たたかい】§r\n・剣士は「攻撃」で斬り、「使う」で受け流します。\n・弓使いと魔導士は「攻撃」か「使う」で矢や星弾を放ちます。\n・ホットバーの2〜5番からスキルを選び、「使う」で発動します。MPが必要です。\n・通常攻撃を当てるとMPが回復します。',
+  '§e【よけ方】§r\n・足もとの赤い円は大技の合図。すぐに外へ出ましょう。\n・地面を広がる波は、ジャンプで跳び越えます。\n・敵が光を集め始めたら、横に動くか、物陰へ。矢や魔法が飛んできます。\n・しばらく戦わずにいると、HPが自然に回復します。',
+  '§e【強くなるには】§r\n・レベルが上がると、能力点が3点、スキル点が1点もらえます。\n・魔物の素材は、街の鍛冶屋や防具工房で装備の強化に使えます。\n・討伐依頼はギルドで何度でも受けられます。\n・旅の途中では、宝箱や装飾品、星のかけらを探してみましょう。',
+  '§e【旅のしかた】§r\n・青い水晶「星門」に触れて場所を記録し、もう一度触れて行き先を選びます。\n・「帰還の羽」で街へ戻れます。ボス戦中は使えません。\n・「灯の泉」に触れると全回復し、その迷宮で倒れたときに泉へ戻れます。\n・四つの迷宮は、泉のそばの「外への光」から出られます。\n・倒れると所持金の5%を失います(最大2000G)。迷宮の外では、最後に休んだ宿や宿営地などで目を覚まします。',
+  '§e【いっしょに遊ぶ】§r\n・ひとりでも、仲間と一緒でも遊べます。敵を倒すと、近くの仲間も経験値とお金をもらえます。\n・大勢で挑むと、敵の体力も増えます。\n・冒険の記録は一人ずつ残ります。空の明るさや光の橋は、みんなに共通です。',
 ];
 const help = p => pages(p, '遊び方', HELP);
 const options = p =>
@@ -244,11 +243,11 @@ const options = p =>
         f: () => {
           hudSet(p, false);
           gearSync(p, true);
-          p.sendMessage('§a表示と持ち物をととのえた。');
+          p.sendMessage('§a画面の表示と持ち物を整えました。');
         },
       },
       {
-        t: '動けなくなったとき\n§8迷宮の中なら入口の外へ、外なら休んだ所へ(失うものはありません)',
+        t: '動けなくなったとき\n§8迷宮なら入口の外へ、それ以外は休んだ場所へ。失うものはありません。',
         i: 'm_warp',
         f: () => {
           if (P(p).ko || P(p).scene) return;
@@ -268,12 +267,13 @@ const options = p =>
             !(await confirm(
               p,
               'はじめからやり直す',
-              '\n§cあなたの記録(レベル・装備・進み具合)がすべて消えます。§r\n元には戻せません。\n',
+              '\n§cあなたのレベル、装備、持ち物、冒険の記録がすべて消えます。§r\n今この世界にいるのがあなただけなら、星灯、光の橋、夜明けも最初の状態に戻ります。\n元には戻せません。\n',
               '§c消してやり直す',
             ))
           )
             return;
-          if (!(await confirm(p, '最後の確認', '\nほんとうに消しますか?\n', '§cはい、消します'))) return;
+          if (!(await confirm(p, '最後の確認', '\n記録を消して、最初からやり直しますか?\n', '§cはい、消します')))
+            return;
           restart(p);
           return 'end';
         },
@@ -287,7 +287,7 @@ const prefs = async p => {
       p,
       '操作と表示',
       [
-        { k: 'toggle', t: 'クイック発動\n§7スキルの欄を選ぶだけで発動し、武器にもどる', v: o.quick },
+        { k: 'toggle', t: 'クイック発動\n§7スキルを選ぶとすぐに発動し、自動で武器に持ち替える', v: o.quick },
         { k: 'toggle', t: 'ダメージの数字を出す', v: o.dmg },
         { k: 'toggle', t: 'HPや目的地の表示を出す', v: o.hud },
         { k: 'toggle', t: '音楽を鳴らす', v: o.bgm },

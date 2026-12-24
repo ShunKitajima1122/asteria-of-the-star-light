@@ -102,14 +102,14 @@ export function gainExp(p, n) {
     refresh(p);
     full(p);
     const nw = learned(d).filter(k => SKILLS[k].lv > d.lv - up);
-    banner(p, '§6LEVEL UP!', `§eLv ${d.lv}§f  能力+${up * 3} スキル+${up}`, 34, 4, 10);
+    banner(p, '§6レベルアップ!', `§eLv ${d.lv}§f  能力点+${up * 3} スキル点+${up}`, 34, 4, 10);
     psnd(p, 'random.levelup', 1, 1);
     fx.beam(p.location, 'gold', 4, 1.2, 1.2);
     fx.burst('rise', { ...p.location, y: p.location.y + 0.5 }, 'gold', 24, 1);
     for (const k of nw) p.sendMessage(`§b${G.star} 新しいスキル「${SKILLS[k].name}」を覚えた!§7 ${SKILLS[k].desc}`);
     if (d.ap >= 3 && !d.flags.apTip) {
       d.flags.apTip = 1;
-      p.sendMessage('§7手帳の「能力・スキル」で、たまった点を割りふれます。');
+      p.sendMessage('§7手帳の「能力・スキル」を開いて、たまった点を使おう。');
     }
     for (const f of hooks.level) f(p, nw);
     save(p);
@@ -142,7 +142,7 @@ export function give(p, id, n) {
       left -= s.amount - rest.amount;
       const d = P(p).d;
       (d.box ??= {})[id] = (d.box[id] ?? 0) + left;
-      p.sendMessage(`§7持ち物がいっぱい。${ITEMS[id].name}×${left} は手帳の「あずかり箱」へ。`);
+      p.sendMessage(`§7持ち物がいっぱいだ。${ITEMS[id].name}×${left}は手帳の「装備・持ち物」にあるあずかり箱へ。`);
       break;
     }
     left -= s.amount;
@@ -176,7 +176,7 @@ export function giveAcc(p, id) {
   const d = P(p).d;
   if (d.accOwn.includes(id)) {
     gold(p, 400);
-    p.sendMessage(`§7${ACCS[id].name}はもう持っているので、400Gになった。`);
+    p.sendMessage(`§7「${ACCS[id].name}」は持っているので、代わりに400Gを受け取った。`);
     return;
   }
   d.accOwn.push(id);
@@ -184,7 +184,7 @@ export function giveAcc(p, id) {
   if (i >= 0) d.acc[i] = id;
   refresh(p);
   p.sendMessage(
-    `§d${G.star} 装飾品「${ACCS[id].name}」を手に入れた!§7 ${ACCS[id].desc}${i >= 0 ? '(装備しました)' : '(手帳の「装備」で付けかえ)'}`,
+    `§d${G.star} 装飾品「${ACCS[id].name}」を手に入れた!§7 ${ACCS[id].desc}${i >= 0 ? '(そのまま装備した)' : '(手帳の「装備・持ち物」で付け替え)'}`,
   );
 }
 /** まとめて報酬をわたす */

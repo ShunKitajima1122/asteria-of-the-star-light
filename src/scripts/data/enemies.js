@@ -17,7 +17,7 @@ export const ENEMIES = {
     sp: 0.22,
     drops: { gel: 0.55 },
     snd: 'slime',
-    note: 'ぷるぷるした草原の魔物。頭の葉は食べられるらしい。',
+    note: '跳ねるたびに、頭の葉がぷるぷる揺れる。食べられるらしい。……念のため、葉のほうだ。',
   },
   rabbit: {
     name: 'ホーンラビット',
@@ -30,7 +30,7 @@ export const ENEMIES = {
     drops: { horn: 0.5 },
     snd: 'rabbit',
     special: 'lunge',
-    note: '角を向けて突っこんでくる。まっすぐにしか跳べない。',
+    note: '頭を下げ、角を向けたら突進の合図。まっすぐにしか跳べないので、横へよけよう。',
   },
   goblin: {
     name: 'ゴブリン',
@@ -43,7 +43,7 @@ export const ENEMIES = {
     drops: { gel: 0.15, horn: 0.15 },
     gold: 1.5,
     snd: 'goblin',
-    note: '光る物が好き。街道の荷をねらう小さな盗賊。',
+    note: '光る物に目がない街道の盗賊。釣り人の話では、うろこの光る魚まで盗んでいくという。',
   },
   goblin_archer: {
     name: '森の弓ゴブリン',
@@ -57,7 +57,7 @@ export const ENEMIES = {
     drops: { wood: 0.2, fang: 0.15 },
     gold: 1.4,
     snd: 'goblin',
-    note: '木かげから毒の矢を放つ。近づかれると弱い。',
+    note: '木陰から毒矢を放つ。弓を構えたら横へ動き、一気に間合いを詰めよう。',
   },
   wolf: {
     name: '森オオカミ',
@@ -70,7 +70,7 @@ export const ENEMIES = {
     drops: { fang: 0.5 },
     snd: 'wolf',
     special: 'lunge',
-    note: '群れで狩りをする。足が速く、逃げきるのは難しい。',
+    note: '一頭を見かけたら、もう一度周りを見よう。群れで狩りをするうえ、足も速い。',
   },
   mushroom: {
     name: '歩きキノコ',
@@ -83,7 +83,7 @@ export const ENEMIES = {
     drops: { spore: 0.55 },
     snd: 'mushroom',
     special: 'spore',
-    note: '弱ると胞子をまき散らす。煙からはすぐに離れること。',
+    note: '歩みを止め、胞子をまき散らす。緑の煙が消えるまで近づかないこと。',
   },
   treant: {
     name: '樹人',
@@ -98,7 +98,7 @@ export const ENEMIES = {
     snd: 'wood',
     special: 'slam',
     kb: 0.8,
-    note: '星灯が消えて狂った森の番人。腕の叩きつけは大振り。',
+    note: 'かつては森を守っていた。星灯が消えた今も、大樹のそばを離れない。腕を振り上げたら離れよう。',
   },
   scorpion: {
     name: '砂サソリ',
@@ -111,7 +111,7 @@ export const ENEMIES = {
     drops: { shell: 0.55 },
     snd: 'spider',
     poison: true,
-    note: '尾の毒はじわじわ効く。甲殻は防具の良い材料。',
+    note: '尾の毒は、刺されたあともじわじわ効く。硬い甲殻は防具の材料になる。',
   },
   mummy: {
     name: 'ミイラ兵',
@@ -123,7 +123,7 @@ export const ENEMIES = {
     sp: 0.23,
     drops: { wrap: 0.5 },
     snd: 'husk',
-    note: '砂皇に仕えた兵のなれの果て。火に弱そうに見えるが、そうでもない。',
+    note: '砂皇に仕えた兵士。主の眠りを守り、今も墓のそばを歩き続けている。',
   },
   sand_shaman: {
     name: '砂の呪い師',
@@ -138,7 +138,7 @@ export const ENEMIES = {
     gold: 1.3,
     snd: 'witch',
     special: 'curse',
-    note: '足もとに呪いの円を描く。円が光ったら外へ。',
+    note: '足もとに紫の円が浮かんだら、すぐ外へ。立ち止まっていると、砂の呪いを受ける。',
   },
   sand_golem: {
     name: 'サンドゴーレム',
@@ -153,7 +153,7 @@ export const ENEMIES = {
     snd: 'golem',
     special: 'slam',
     kb: 1,
-    note: '遺跡を守る石像。胸の青い石が力の源。',
+    note: '砂に埋もれた遺跡を守る石像。胸に埋めこまれた青い石が、重い体を動かしている。',
   },
   frost_wolf: {
     name: '雪オオカミ',
@@ -166,7 +166,7 @@ export const ENEMIES = {
     drops: { fur: 0.5 },
     snd: 'wolf',
     special: 'lunge',
-    note: '背の氷は怒ると伸びる。フェンリスの眷属。',
+    note: '氷狼フェンリスの眷属。背中の氷が伸びて見えたら、怒らせたと思っていい。',
   },
   ice_spirit: {
     name: '氷の精',
@@ -179,7 +179,7 @@ export const ENEMIES = {
     rng: 'ice',
     drops: { icecore: 0.4 },
     snd: 'ice',
-    note: '凍える風から生まれた。氷の弾を受けると足が重くなる。',
+    note: '凍える風が生んだ精霊。氷の弾に当たると、雪に足を取られたように動きが鈍る。',
   },
   yeti: {
     name: 'イエティ',
@@ -194,7 +194,7 @@ export const ENEMIES = {
     snd: 'ravager',
     special: 'slam',
     kb: 0.9,
-    note: '山の主。怒らせなければおとなしいと言うが、いつも怒っている。',
+    note: '怒らせなければおとなしい、と山の人は言う。まだ、おとなしいところを見た人に会えない。',
   },
   salamander: {
     name: 'サラマンダー',
@@ -207,7 +207,7 @@ export const ENEMIES = {
     drops: { scale: 0.55 },
     snd: 'salamander',
     special: 'breath',
-    note: '口をふくらませたら炎の息の合図。横へ回りこめ。',
+    note: '口をふくらませたら、炎を吐く合図。正面を避けて、横に回りこもう。',
   },
   fire_spirit: {
     name: '火の精',
@@ -220,7 +220,7 @@ export const ENEMIES = {
     rng: 'fire',
     drops: { ember: 0.35 },
     snd: 'blaze',
-    note: '溶岩の泡から生まれる。水をかけると怒る。',
+    note: '溶岩の泡がはじけると生まれる。水をかけると怒るそうだ。試すつもりはない。',
   },
   ash_skeleton: {
     name: '灰の骸骨兵',
@@ -233,7 +233,7 @@ export const ENEMIES = {
     drops: { scale: 0.2, ember: 0.2 },
     gold: 1.4,
     snd: 'skeleton',
-    note: '炎竜にいどんで敗れた戦士たち。剣はまだ熱い。',
+    note: '炎竜に挑み、灰になった戦士たち。骨になった手が握る剣には、まだ火の熱が残っている。',
   },
   lava_golem: {
     name: '溶岩ゴーレム',
@@ -248,7 +248,7 @@ export const ENEMIES = {
     snd: 'golem',
     special: 'slam',
     kb: 1,
-    note: '割れ目からのぞく溶岩が弱点…のはずだが、熱くて近寄れない。',
+    note: '岩の割れ目に溶岩が見える。弱点かどうか確かめたいのだが、どうにも熱くて近寄れない。',
   },
   night_soldier: {
     name: '常夜の兵士',
@@ -261,7 +261,7 @@ export const ENEMIES = {
     drops: { night: 0.35 },
     gold: 1.4,
     snd: 'vindicator',
-    note: '夜に心を食われた城の兵。鎧の中は空っぽだ。',
+    note: '夜に心を喰われた城の兵士。足音は重いのに、鎧の中には誰もいない。',
   },
   shadow_mage: {
     name: '影の魔導士',
@@ -276,7 +276,7 @@ export const ENEMIES = {
     gold: 1.4,
     snd: 'evoker',
     special: 'curse',
-    note: '影の弾と呪いの円を使い分ける。先に倒したい相手。',
+    note: '影の弾が追ってくる。足もとには呪いの円。ほかの敵と一緒に現れたら、先に倒したい。',
   },
   gargoyle: {
     name: '闇の翼',
@@ -289,7 +289,7 @@ export const ENEMIES = {
     drops: { night: 0.3 },
     snd: 'phantom',
     special: 'lunge',
-    note: '石像のふりをして獲物を待つ。急降下に注意。',
+    note: '石像にまぎれて獲物を待つ。赤い線が見えたら横へ。翼を広げ、一息に間合いを詰めてくる。',
   },
   black_knight: {
     name: '黒騎士',
@@ -304,7 +304,7 @@ export const ENEMIES = {
     snd: 'vindicator',
     special: 'line',
     kb: 0.9,
-    note: 'ゼフィルを守る騎士。剣を引いたら突進斬りが来る。',
+    note: 'ゼフィルを守る騎士。剣を引いたら、次の一歩で斬りこんでくる。正面に立たないこと。',
   },
   dark_crystal: {
     name: '闇の結晶',

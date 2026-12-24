@@ -86,7 +86,7 @@ export function buildPlaces(w, T, MD) {
         if (b !== 1) s.set(-9 + a, 1, 4 + b, crop('beetroot', 7));
       }
     s.pot(1, 1, -3, 'red_mushroom');
-    s.sign(6, 1, -5, 's', '§l隠者の庵\n§r西 ￫ 大樹の迷宮', 'dark_oak');
+    s.sign(6, 1, -5, 's', '§l隠者の庵\n§r北西 ￫ 大樹の根', 'dark_oak');
     const p = warpAltar(s, 7, 7, ['mossy_stone_bricks', 'stone_bricks', 'mossy_stone_brick_stairs']);
     MD.warps.forest = { x: p.x, y: p.y - 1, z: p.z + 2.6, yaw: 180, name: c.name, crystal: p };
     MD.rests.push({ id: 'forest', ...s.pt(5, 1, 2) });
@@ -195,7 +195,7 @@ export function buildPlaces(w, T, MD) {
       s.box(a, 1, b, a, 3, b, 'polished_basalt');
       s.set(a, 4, b, 'shroomlight');
     }
-    s.sign(1, 1, 8, 'n', '§l灰かぶり観測所\n§r南東 ￫ 炉心洞', 'crimson');
+    s.sign(1, 1, 8, 'n', '§l灰かぶり観測所\n§r南東 ￫ 灼熱洞', 'crimson');
     const p = warpAltar(
       s,
       -7,

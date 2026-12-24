@@ -62,8 +62,8 @@ export function intro(p) {
       yield 30;
       p.onScreenDisplay.setActionBar('§8ジャンプでとばす');
       yield* lines(p, [
-        ['§7夜明けが、消えた', '§7星を喰らう者が、四つの灯を奪ったから。', 110],
-        ['§7それでも、まだ――', '§e小さな灯が、ひとつだけ残っていた。', 110],
+        ['§7朝が来なくなった', '§7星を喰らう者が、四つの星灯を奪った。', 110],
+        ['§7灯火は消えず', '§e小さな灯が、ひとつ残っていた。', 110],
       ]);
       safe(() =>
         p.camera.fade({
@@ -71,7 +71,7 @@ export function intro(p) {
           fadeTime: { fadeInTime: 0, holdTime: 0.2, fadeOutTime: 2 },
         }),
       );
-      T(p, '§6星灯のアステリア', '§e― 夜明けを取りもどす物語 ―', 70);
+      T(p, '§6星灯のアステリア', '§e― 夜明けを取り戻す物語 ―', 70);
       psnd(p, 'beacon.activate', 0.8, 0.8);
       yield 60;
       scene(p, false);
@@ -79,7 +79,7 @@ export function intro(p) {
       save(p);
       r.hint = null;
       yield 20;
-      p.sendMessage(`§e${G.quest} 光る精霊のそばへ行き、話しかけてみよう。\n§7(精霊を長押し/右クリック、または攻撃)`);
+      p.sendMessage(`§e${G.quest} 光る精霊に近づいて、話しかけよう。\n§7(精霊を長押し、右クリック、または攻撃)`);
     })(),
     () => p.isValid,
     'intro',
@@ -165,7 +165,7 @@ export function bridgeScene(p) {
   const ps = players().filter(q => d3(q.location, MD.cape) < 40);
   for (const q of ps) {
     scene(q, true);
-    T(q, '§6光の橋', '§e星灯の光が、空へのびていく――', 60);
+    T(q, '§6光の橋', '§e四つの光が、城へと伸びていく', 60);
     safe(() =>
       q.camera.setCamera('minecraft:free', {
         location: { x: 26, y: 88, z: -212 },
@@ -204,13 +204,13 @@ export function bridgeScene(p) {
 }
 // ---- 星灯の復活 ----
 const LINES = {
-  forest: ['……アア……ソウカ……。', 'モリノ……コエガ……キコエル……。\nアリガトウ……チイサナ、トモリビト……。'],
-  desert: ['見事なり……。\nそなたの灯に、わが砂の都の朝を見た。', 'ゆけ、灯守よ。\n砂はもう、そなたの道をさまたげぬ。'],
-  snow: ['……アタタカイ……。\nワタシハ……ズット、サムカッタノダ……。', 'ユキヲ……フモトノ、アノ子ヲ……タノム……。'],
-  volcano: [
-    '……グ……ナガイ、ユメヲ……ミテイタ……。',
-    'ホノオハ……モトハ、ダレカヲ……アタタメルモノ……。\nオマエガ……オモイダサセテクレタ……。',
+  forest: ['……聞コエル。森ノ歌ダ。', 'オマエモ……歌ッテクレタノカ。ありがとう、小さな灯守よ。'],
+  desert: [
+    '……そなたの灯に、わが都の朝が見えた。黄金の屋根が、どこまでも……。',
+    '見事な灯だ。ゆけ、灯守よ。砂はもう、そなたの道をふさがぬ。',
   ],
+  snow: ['……アタタカイ。もう、寒くない……。', 'ユキを……ふもとの、あの子を頼む……。'],
+  volcano: ['長イ……夢ヲ見テイタ。', '……そうだ。わが炎は、凍えた者を暖めるためにあったのだ。'],
 };
 const MATR = {
   forest: [
@@ -235,7 +235,7 @@ export function onBossDown(D, i, f, l, ps) {
   if (k !== 'castle') {
     for (const p of ps) {
       for (const t of LINES[k]) p.sendMessage(`§5${f.def.name}§f「${t.replace('\n', '')}」`);
-      reward(p, { mats: MATR[k] }, 'ボスの素材');
+      reward(p, { mats: MATR[k] }, '守り手の素材');
     }
     const again = ps.filter(p => P(p).d.clear[k]).length;
     later(30, () => placeLamp(D, l, again > 0 && again === ps.length));
@@ -245,18 +245,18 @@ export function onBossDown(D, i, f, l, ps) {
   }
   if (i === 4) {
     for (const p of ps) {
-      p.sendMessage('§5ゼフィル§f「……強いな。お前の灯は、昔の私よりも……ずっと。」');
+      p.sendMessage('§5ゼフィル§f「……強いな。あの夜の私より、ずっと。」');
       later(
         50,
         () =>
           p.isValid &&
           p.sendMessage(
-            '§5ゼフィル§f「ノクスは、この上だ。広間の灯籠を……消させるな。\n闇の中の奴には、刃が届かない。」',
+            '§5ゼフィル§f「ノクスはこの上だ。消された灯籠は、四つともつけ直せ。\n闇をまとった奴には、刃もろくに通らぬ。」',
           ),
       );
       later(110, () => {
         if (!p.isValid) return;
-        p.sendMessage('§5ゼフィル§f「……セイランに、伝えてくれ。\n約束を守れず、すまなかった……と。」');
+        p.sendMessage('§5ゼフィル§f「……セイランに、伝えてくれ。\n私も、覚えていた。約束を守れず、すまなかったと。」');
         reward(
           p,
           {
@@ -290,7 +290,7 @@ export function lampTouched(D, p, l) {
     L = LIGHTS[k],
     w = WD();
   if (d.clear[k]) {
-    p.onScreenDisplay.setActionBar(`§7${L.name}は、あたたかく光っている`);
+    p.onScreenDisplay.setActionBar(`§7${L.name}は、今もあたたかい`);
     P(p).silent = now() + 30;
     placeExit(D, { ...l, z: l.z + 5 });
     return;
@@ -310,15 +310,15 @@ export function lampTouched(D, p, l) {
   snd('random.totem', l, 0.8, 1);
   shake(l, 0.3, 0.5);
   full(p);
-  T(p, `${L.color}${L.name}`, '§f灯がもどった!', 60);
-  p.sendMessage(`§6${G.star} ${L.name} をとり戻した! §7(${cleared(d)} / 4)`);
+  T(p, `${L.color}${L.name}`, '§f手のひらに、灯がともる', 60);
+  p.sendMessage(`§6${G.star} ${L.name}を取り戻した! §7(${cleared(d)} / 4)`);
   reward(p, { sp: 1 }, '灯の力');
   register(p, 'd_' + k);
   if (first) {
     syncWorld(true);
-    for (const q of players()) if (q.id !== p.id) q.sendMessage(`§6${G.star} ${L.name} が空にもどった!`);
+    for (const q of players()) if (q.id !== p.id) q.sendMessage(`§6${G.star} ${L.name}が空に戻った!`);
     later(70, () => {
-      for (const q of players()) q.sendMessage('§7空が、すこし明るくなった気がする……。');
+      for (const q of players()) q.sendMessage('§7さっきより、少し遠くまで見える。');
     });
   }
   if (cleared(d) === 4) advance(p, STEP.LIGHTS);
@@ -345,7 +345,7 @@ export function ending(ps) {
     scene(p, true);
     P(p).track = null;
     P(p).forceTrack = 'ending';
-    T(p, '§f夜が、ほどけていく', '§f……長い、長い夜だった。', 60);
+    T(p, '§f夜がほどける', '§fあの小さな灯は、消えなかった。', 60);
     safe(() =>
       p.camera.fade({
         fadeColor: { red: 1, green: 0.96, blue: 0.86 },
@@ -375,9 +375,9 @@ export function ending(ps) {
         if (p.isValid)
           script(
             lines(p, [
-              ['§e光が、のぼってくる', '§e海のむこうから、金色の光が。', 105],
-              ['§eだれもが空を見あげ', '§eだれもが、声を失っていた。', 105],
-              ['§e街の鐘が鳴る', '§e何十年ぶりの、朝の鐘が。', 105],
+              ['§e海の向こうに', '§e金色の線が、すっと伸びた。', 105],
+              ['§eルーメンの街に', '§e窓を開ける音が、ひとつ、またひとつ。', 105],
+              ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 105],
               ['§6星灯のアステリア', '§e― 夜明け ―', 115],
               ['§6おわり', '§7遊んでくれて、ありがとう。', 110],
             ]),

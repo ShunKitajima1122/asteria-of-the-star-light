@@ -66,7 +66,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
     snd('beacon.activate', l, 1, 1.4);
     for (const q of inA(B)) note(q, `§6灯籠 ${B.lamps.filter(v => v).length} / 4`);
   };
-  B.tip = () => B.tipT ?? (B.lamps.some(v => !v) ? '消えた灯籠をすべてともせ!' : K.tip);
+  B.tip = () => B.tipT ?? (B.lamps.some(v => !v) ? '四つの灯籠すべてに火をともせ!' : K.tip);
   f.invul = true;
   hold(B);
   const run = (g, gap) => {
