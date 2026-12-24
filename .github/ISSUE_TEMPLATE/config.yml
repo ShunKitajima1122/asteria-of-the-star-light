@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: 参加の手引き
     url: https://github.com/ShunKitajima1122/asteria-of-the-star-light/blob/main/CONTRIBUTING.md
-    about: 許可の受け方と、直してから提案するまでの手順です
+    about: 自分で（またはAIを使って）直して、提案するまでの手順です

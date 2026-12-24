@@ -8,15 +8,15 @@
 
 ## 利用について
 
-- 許可のない改変・公開・再配布は禁止です（AIに行わせる場合も同じです）。くわしくは[利用条件](LICENSE.md)をご覧ください。
-- 修正や改善に参加したい方は、先に作者の許可を受けてください。手順は[参加の手引き](CONTRIBUTING.md)にあります。
-- 不具合の報告とアイデアは、許可がなくても[Issue](https://github.com/ShunKitajima1122/asteria-of-the-star-light/issues/new/choose)に書けます。
+- 個人で楽しむための利用と改変は自由です。AIに手伝わせてもかまいません。
+- 再配布と、改変した物の配布は禁止です。くわしくは[利用条件](LICENSE.md)をご覧ください。
+- 不具合の報告とアイデアは[Issue](https://github.com/ShunKitajima1122/asteria-of-the-star-light/issues/new/choose)に、自分で直した内容の提案はプルリクエストにお願いします。どなたでも参加できます。手順は[参加の手引き](CONTRIBUTING.md)にあります。
 
 ## 遊びたい方へ
 
 できあがったワールドは、クラフターズコロニーで配布します。このリポジトリのファイルは、そのままではMinecraftで開けません。
 
-## 作り直す（作者と、参加の許可を受けた方向け）
+## 作り直す
 
 [Git](https://git-scm.com/)と[Node.js](https://nodejs.org/) 22以降を入れてから、次の順に実行します。WindowsでもLinuxでも同じです。
 
@@ -29,11 +29,12 @@ npm run check
 ```
 
 `npm run build` が終わると、`dist` フォルダーに、開くだけで遊べるワールドと遊び方ガイドができます。
+自分用に直したワールドは、`npm run build -- --trial 好きな印` で作ってください（印は半角の英数字）。名前と識別番号が変わるので、配布版と混ざりません。
 
 | 命令 | すること | かかる時間 |
 | --- | --- | --- |
 | `npm run build` | 世界・パック・ガイドをすべて作り直す | 30秒 |
-| `npm run build -- --trial 印` | 遊んで確かめるためのワールドを作る（名前に印が付き、配布版と取り違えません） | 30秒 |
+| `npm run build -- --trial 印` | 自分用や確認用のワールドを作る（名前に印が付き、配布版と混ざりません） | 30秒 |
 | `npm run check` | 書式、存在しない命令や音の名前、画面に出せない文字などを調べる | 3秒 |
 | `npm test` | 公式サーバーの中で、43本の自動プレイを行う（[準備が必要です](docs/testing.md#npm-test)） | 5〜20分 |
 | `npm run preview -- models` | モデル・アイコン・地形を、ゲームを開かずに絵にする | 数秒 |
@@ -61,8 +62,8 @@ npm run check
 
 | 文書 | 内容 |
 | --- | --- |
-| [参加の手引き](CONTRIBUTING.md) | 許可の受け方と、直してから提案するまでの手順 |
-| [利用条件](LICENSE.md) | できることと、許可が必要なこと |
+| [参加の手引き](CONTRIBUTING.md) | 不具合の知らせ方と、直してから提案するまでの手順 |
+| [利用条件](LICENSE.md) | 自由にできることと、禁止されていること |
 | [AGENTS.md](AGENTS.md) | AI向けの説明書（Claude CodeやCodexなどが自動で読みます） |
 | [しくみ](docs/architecture.md) | 作る流れ、スクリプトの組み立て、変えると影響が大きいもの |
 | [統合版の落とし穴](docs/bedrock-notes.md) | 実際に測って分かった、公式の説明にない挙動 |
