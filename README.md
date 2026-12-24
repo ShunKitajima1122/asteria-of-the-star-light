@@ -40,6 +40,7 @@ npm run check
 | `npm run preview -- models` | モデル・アイコン・地形を、ゲームを開かずに絵にする | 数秒 |
 | `npm run compare -- 前の版のフォルダー` | 前の版と違うブロックやファイルを一覧にする | 2秒 |
 | `npm run format` | コードの書式をそろえる | 2秒 |
+| `npm run package` | 配布ページにのせる物（ワールド・説明文・画像）を、1つのフォルダーにまとめる（作者向け） | 3秒 |
 
 （かかる時間は目安で、パソコンによって変わります）
 
@@ -57,6 +58,7 @@ npm run check
 | 地形・街・迷宮・城 | `generator/` の `terrain.mjs`・`town.mjs`・`dungeons.mjs`・`castle.mjs` など |
 | モデル・アイコン・動き・粒子 | `generator/art/` |
 | 曲 | `generator/music.mjs` |
+| 配布ページの説明文・画像 | `tools/release/page/`（[書き方の決まり](docs/release.md#配布ページの説明文と画像を直す)） |
 
 ## 文書
 
