@@ -5,20 +5,30 @@ import { execFileSync } from 'child_process';
 import { ROOT, walk } from '../lib/files.mjs';
 import { scoreHash } from '../../generator/music.mjs';
 const at = f => path.join(ROOT, f);
-const BINARY = /\.(ogg|webp|jpe?g|png|bin)$/i;
+const BINARY = /\.(ogg|webp|jpe?g|png|gif|bin)$/i;
+/** Gitで管理する物の一覧。ZIPで取り出したときなど、Gitの外では、作られる物のフォルダーを除いた全部 */
+function listed() {
+  try {
+    return execFileSync('git', ['-c', 'core.quotepath=false', 'ls-files', '-co', '--exclude-standard'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).split('\n');
+  } catch {
+    return walk(ROOT).filter(f => !/^(node_modules|build|dist|\.bds|\.git)\//.test(f));
+  }
+}
 
 export function checkRepo() {
   const bad = [],
-    files = execFileSync('git', ['-c', 'core.quotepath=false', 'ls-files', '-co', '--exclude-standard'], {
-      cwd: ROOT,
-      encoding: 'utf8',
-    })
-      .split('\n')
-      .filter(f => f && fs.existsSync(at(f)));
+    files = listed().filter(f => f && fs.existsSync(at(f)));
   for (const f of files) {
     // Minecraft本体のファイルは、規約で再配布できない。できあがったワールドは GitHub Actions が作る
     if (/\.(mcworld|mcpack|mcaddon|zip|exe|dll|so|fsb|brarchive|tga|material)$|bedrock_server/i.test(f))
       bad.push(`${f}: リポジトリに入れない種類のファイルです`);
+    // このワールドの絵はすべてコードで描いている。画像ファイルは、本体の絵の写しを疑う
+    if (/\.(png|jpe?g|webp|gif)$/i.test(f) && !/^(generator\/data|docs)\//.test(f))
+      bad.push(`${f}: 絵はコードで描きます。画像を置けるのは generator/data と docs だけです`);
     if (fs.statSync(at(f)).size > 3e6) bad.push(`${f}: 大きすぎます(3MBまで)`);
     if (BINARY.test(f)) continue;
     const t = fs.readFileSync(at(f), 'utf8');

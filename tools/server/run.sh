@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# 公式サーバーを使い捨てのフォルダーで動かす。tools/server/test.mjs から呼ばれる(Windowsでは、WSLの中で動く)
+#   run.sh receive <置き場所>                   … 標準入力のtarを受けとって広げる
+#   run.sh check <本体>                         … 起動できる状態かを確かめ、本体の場所を返す
+#   run.sh one <本体> <作業場所> <名前> <シナリオ> <記録の保存先> <port> <最大の秒数> <起動の回数>
+#   run.sh clean <作業場所>
+set -u
+cmd=$1
+shift
+
+case $cmd in
+receive)
+  dir=${1/#\~/$HOME}
+  # 途中で止まっても半端な物が残らないように、全部そろってから名前を付ける
+  rm -rf "$dir" "$dir.part" && mkdir -p "$dir.part" && tar -C "$dir.part" -xf - && mv "$dir.part" "$dir"
+  ;;
+
+check)
+  base=${1/#\~/$HOME}
+  [ -f "$base/bedrock_server" ] || exit 2
+  chmod +x "$base/bedrock_server" || exit 1
+  # 必要な部品がそろっているか、ここで分かるようにする
+  missing=$(LD_LIBRARY_PATH="$base" ldd "$base/bedrock_server" | grep 'not found')
+  if [ -n "$missing" ]; then
+    echo "サーバーに必要な部品が、このLinuxにありません:" >&2
+    echo "$missing" >&2
+    exit 1
+  fi
+  echo "$base"
+  ;;
+
+one)
+  base=$1 work=$2 name=$3 scenario=$4 log=$5 port=$6 max=$7 runs=$8
+  dir=$work/$name
+  rm -rf "$dir" && mkdir -p "$dir/worlds" "$dir/config/default" || exit 1
+  pid=
+  trap '[ -n "$pid" ] && kill -9 "$pid" 2>/dev/null; rm -rf "$dir"' EXIT
+  for f in bedrock_server behavior_packs resource_packs definitions data packetlimitconfig.json profanity_filter.wlist; do
+    [ -e "$base/$f" ] && ln -s "$base/$f" "$dir/$f"
+  done
+  cp "$base/config/default/permissions.json" "$dir/config/default/"
+  echo '[]' >"$dir/allowlist.json"
+  echo '[]' >"$dir/permissions.json"
+  cp -r "$work/world" "$dir/worlds/w"
+  printf 'export default "%s";\n' "$scenario" >"$dir/worlds/w/behavior_packs/BP/scripts/test_cfg.js"
+  # 外からは入れないようにする(参加できる人の一覧を空にして使う)。遊ぶ役は、サーバーの中のシミュレートプレイヤー
+  sed -e "s/^server-port=.*/server-port=$port/" -e "s/^server-portv6=.*/server-portv6=$((port + 1))/" \
+    -e 's/^level-name=.*/level-name=w/' -e 's/^allow-list=.*/allow-list=true/' \
+    -e 's/^enable-lan-visibility=.*/enable-lan-visibility=false/' \
+    -e 's/^content-log-console-output-enabled=.*/content-log-console-output-enabled=true/' \
+    -e 's/^content-log-level=.*/content-log-level=verbose/' \
+    -e 's/^gamemode=.*/gamemode=survival/' -e 's/^difficulty=.*/difficulty=normal/' \
+    "$base/server.properties" >"$dir/server.properties"
+  cd "$dir" || exit 1
+  mkfifo in
+  exec 3<>in
+  : >all.log
+  for _ in $(seq "$runs"); do
+    : >out.log
+    LD_LIBRARY_PATH=. ./bedrock_server <in >out.log 2>&1 &
+    pid=$!
+    end=$((SECONDS + max))
+    while kill -0 "$pid" 2>/dev/null && [ $SECONDS -lt $end ]; do
+      grep -qE 'TESTDONE|ran with error|failed to create context' out.log && break
+      sleep 0.2
+    done
+    echo stop >&3
+    for _ in $(seq 100); do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.2
+    done
+    kill -9 "$pid" 2>/dev/null
+    pid=
+    cat out.log >>all.log
+  done
+  cp all.log "$log"
+  ;;
+
+clean)
+  rm -rf "$1"
+  ;;
+esac

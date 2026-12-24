@@ -1,0 +1,116 @@
+[
+  {
+    "name": "boss-castle",
+    "scenario": "dungeon:castle:sword:nox",
+    "sec": 196,
+    "about": "最後のボスを、第一形態から続けて倒す(剣)"
+  },
+  { "name": "boss-castle-1", "scenario": "dungeon:castle:mage:nox1", "sec": 73, "about": "最後のボスの第一形態(魔法)" },
+  {
+    "name": "boss-castle-2",
+    "scenario": "dungeon:castle:mage:nox2",
+    "sec": 114,
+    "about": "最後のボスの第二形態(魔法)"
+  },
+  {
+    "name": "boss-forest",
+    "scenario": "dungeon:forest:sword:boss",
+    "sec": 85,
+    "about": "森のボスを倒し、星灯をともして帰る(剣)"
+  },
+  { "name": "boss-desert", "scenario": "dungeon:desert:bow:boss", "sec": 109, "about": "砂漠のボス(弓)" },
+  { "name": "boss-snow", "scenario": "dungeon:snow:mage:boss", "sec": 82, "about": "雪山のボス(魔法)" },
+  { "name": "boss-volcano", "scenario": "dungeon:volcano:sword:boss", "sec": 138, "about": "火山のボス(剣)" },
+  {
+    "name": "dungeon-forest",
+    "scenario": "dungeon:forest:bow:walk",
+    "sec": 67,
+    "about": "森の迷宮の部屋・仕掛け・扉を順に進む(弓)"
+  },
+  { "name": "dungeon-desert", "scenario": "dungeon:desert:mage:walk", "sec": 48, "about": "砂漠の迷宮(魔法)" },
+  { "name": "dungeon-snow", "scenario": "dungeon:snow:sword:walk", "sec": 46, "about": "雪山の迷宮(剣)" },
+  { "name": "dungeon-volcano", "scenario": "dungeon:volcano:bow:walk", "sec": 41, "about": "火山の迷宮(弓)" },
+  { "name": "dungeon-castle", "scenario": "dungeon:castle:bow:walk", "sec": 49, "about": "城(弓)" },
+  {
+    "name": "walk-forest-out",
+    "scenario": "route:forest:out",
+    "sec": 99,
+    "about": "街から森の迷宮の入口まで、実際に歩いて行って戻る"
+  },
+  {
+    "name": "walk-forest-in",
+    "scenario": "route:forest:in",
+    "sec": 154,
+    "about": "森の迷宮を、入口から奥まで歩いて往復する"
+  },
+  { "name": "walk-desert-out", "scenario": "route:desert:out", "sec": 88, "about": "街から砂漠の迷宮まで歩いて往復" },
+  { "name": "walk-desert-in", "scenario": "route:desert:in", "sec": 107, "about": "砂漠の迷宮の中を歩いて往復" },
+  { "name": "walk-snow-out", "scenario": "route:snow:out", "sec": 91, "about": "街から雪山の迷宮まで歩いて往復" },
+  { "name": "walk-snow-in", "scenario": "route:snow:in", "sec": 114, "about": "雪山の迷宮の中を歩いて往復" },
+  { "name": "walk-volcano-out", "scenario": "route:volcano:out", "sec": 76, "about": "街から火山の迷宮まで歩いて往復" },
+  { "name": "walk-volcano-in", "scenario": "route:volcano:in", "sec": 89, "about": "火山の迷宮の中を歩いて往復" },
+  { "name": "walk-castle-in", "scenario": "route:castle:in", "sec": 92, "about": "城の中を歩いて往復" },
+  {
+    "name": "again-forest",
+    "scenario": "again:forest",
+    "sec": 79,
+    "about": "灯をとり戻したあとの森の迷宮で、どこで倒れても外へ出られる"
+  },
+  { "name": "again-snow", "scenario": "again:snow", "sec": 80, "about": "灯をとり戻したあとの雪山の迷宮" },
+  { "name": "again-castle", "scenario": "again:castle", "sec": 64, "about": "結末のあとの城" },
+  {
+    "name": "enemies-field",
+    "scenario": "aggro:slime,rabbit,goblin,mushroom,treant,wolf:8",
+    "sec": 82,
+    "about": "草原と森の敵が攻撃してくる"
+  },
+  {
+    "name": "enemies-desert-snow",
+    "scenario": "aggro:scorpion,mummy,sand_golem,frost_wolf,yeti,salamander:8",
+    "sec": 82,
+    "about": "砂漠・雪山・火山の敵が攻撃してくる"
+  },
+  {
+    "name": "enemies-castle",
+    "scenario": "aggro:ash_skeleton,lava_golem,night_soldier,gargoyle,black_knight:8",
+    "sec": 74,
+    "about": "火山と城の敵が攻撃してくる"
+  },
+  {
+    "name": "enemies-ranged",
+    "scenario": "aggro:goblin_archer,ice_spirit,fire_spirit,sand_shaman,shadow_mage:10",
+    "sec": 74,
+    "about": "弓や魔法を使う敵の弾が当たる"
+  },
+  { "name": "story", "scenario": "story", "sec": 30, "about": "始まりの演出から、職業を選んで最初の目的が出るまで" },
+  { "name": "town", "scenario": "town", "sec": 40, "about": "店・鍛冶・宿・依頼" },
+  { "name": "field", "scenario": "field", "sec": 42, "about": "星門・宝箱・星のかけら・帰還の羽・倒れたとき" },
+  { "name": "party", "scenario": "party", "sec": 77, "about": "3人で一緒に遊び、全員に報酬と進行が付く" },
+  {
+    "name": "reload",
+    "scenario": "reload",
+    "sec": 34,
+    "about": "ワールドを開き直しても、進行が残り、住人や敵が重ならない",
+    "runs": 2
+  },
+  { "name": "door", "scenario": "door:castle", "sec": 63, "about": "ボスの間の扉。中からは出られず、外からは入れる" },
+  { "name": "crater", "scenario": "crater", "sec": 43, "about": "火口の決戦。舞台の外へ出た人は引き戻される" },
+  { "name": "bridge", "scenario": "bridge", "sec": 38, "about": "光の橋が全部のマスにかかり、歩いて渡れる" },
+  { "name": "farm", "scenario": "farm", "sec": 66, "about": "畑でとびはねても、作物がなくならない" },
+  { "name": "npcs", "scenario": "npcs", "sec": 67, "about": "住人が、水の中や宙に立っていない" },
+  { "name": "tags", "scenario": "tags", "sec": 39, "about": "名札は近くの敵だけに出る。目盛りの幅がいつも同じ" },
+  { "name": "texts", "scenario": "texts", "sec": 20, "about": "画面に出る文と、矢印の向き" },
+  { "name": "check", "scenario": "check", "sec": 72, "about": "はしご・霧・装飾品・床の攻撃など、目立たない部品" },
+  {
+    "name": "measure-hp",
+    "scenario": "hpx",
+    "sec": 24,
+    "about": "ダメージの前後で読めるHPを測る(ゲームの版が変わったときの確かめ用)"
+  },
+  {
+    "name": "measure-load",
+    "scenario": "diag",
+    "sec": 18,
+    "about": "まわりの地形や住人が読み込まれる早さを測る(同じく確かめ用)"
+  }
+]

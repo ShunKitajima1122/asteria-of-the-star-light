@@ -19,7 +19,7 @@ const node = (...a) =>
     const p = spawn(process.execPath, a, { cwd: ROOT });
     let out = '';
     for (const s of [p.stdout, p.stderr]) s.setEncoding('utf8').on('data', d => (out += d));
-    p.on('close', code => done({ code, out: out.trim() }));
+    p.on('close', code => done({ code, out: out.replace(/\x1b\[[0-9;]*m/g, '').trim() }));
   });
 const bin = (pack, file) => path.join(ROOT, 'node_modules', pack, file);
 let failed = 0;
@@ -51,7 +51,9 @@ await item('パックの作成(文字とアイコンの検査を含む)', async 
 await Promise.all([
   item('書式 (直すには npm run format)', async () => {
     const r = await node(bin('prettier', 'bin/prettier.cjs'), '--check', '.');
-    return r.code ? r.out.split('\n').filter(l => /^\[(warn|error)\]/.test(l) && !/Code style/.test(l)) : [];
+    if (!r.code) return [];
+    const files = r.out.split('\n').filter(l => /^\[(warn|error)\]/.test(l) && !/Code style/.test(l));
+    return files.length ? files : [r.out];
   }),
   item('型', async () => {
     const r = await node(bin('typescript', 'bin/tsc'), '-p', '.');

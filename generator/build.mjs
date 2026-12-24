@@ -1,6 +1,8 @@
 // 生成の入口: node generator/build.mjs [--snapshot <prefix>] [--out <dir>] [--routes <file>]
+//   snapshot は、絵にする道具(tools/preview)と、前の版と比べる道具(tools/compare.mjs)が読む、全部のマスの写し
 import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
 import { World, PAL, lintErrors } from './lib/world.mjs';
 import { BOUNDS } from './layout.mjs';
 import { buildTerrain } from './terrain.mjs';
@@ -44,7 +46,12 @@ if (lintErrors.size) {
 }
 const snap = arg('snapshot');
 if (snap) {
-  fs.writeFileSync(snap + '.bin', Buffer.from(w.b.buffer));
+  fs.mkdirSync(path.dirname(snap), { recursive: true });
+  // 圧縮は、このあとの検査や書き出しと並んで進む
+  zlib.deflate(Buffer.from(w.b.buffer.slice(0)), { level: 1 }, (e, d) => {
+    if (e) throw e;
+    fs.writeFileSync(snap + '.bin', d);
+  });
   fs.writeFileSync(snap + '.biome', w.biome);
   fs.writeFileSync(
     snap + '.json',

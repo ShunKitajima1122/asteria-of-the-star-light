@@ -7,6 +7,17 @@
   "engines": {
     "node": ">=22"
   },
+  "scripts": {
+    "build": "node generator/make.mjs",
+    "check": "node tools/check/index.mjs",
+    "test": "node tools/server/test.mjs",
+    "server": "node tools/server/get.mjs",
+    "preview": "node tools/preview/index.mjs",
+    "compare": "node tools/compare.mjs",
+    "format": "prettier --write --log-level warn .",
+    "music": "node generator/music.mjs",
+    "package": "node tools/release/package.mjs"
+  },
   "devDependencies": {
     "@minecraft/server": "2.12.0",
     "@minecraft/server-gametest": "1.0.0-beta.1.26.71-stable",

@@ -70,11 +70,9 @@ humanoid('boss_anubir', {
       )
       .box([-7, 32, -5.5], [2, 2, 2], 'glow', '#4ad8ff'),
   extra: m =>
-    m
-      .bone('cape', [0, 24, 2.5], 'body', [7, 0, 0])
-      .box([-6, 3, 2.7], [12, 21, 1], 'cloth', '#1f5f8a', {
-        tint: (c, a, v, w, h) => (a === 0 || a === w - 1 || v > h - 3 ? shade('#c9992e', 0.95) : null),
-      }),
+    m.bone('cape', [0, 24, 2.5], 'body', [7, 0, 0]).box([-6, 3, 2.7], [12, 21, 1], 'cloth', '#1f5f8a', {
+      tint: (c, a, v, w, h) => (a === 0 || a === w - 1 || v > h - 3 ? shade('#c9992e', 0.95) : null),
+    }),
 });
 // ---- 氷狼フェンリス ----
 wolf('boss_fenris', '#c4d8e6', '#f2f8fc', glow('#4ad0ff'), true, 2);
@@ -213,12 +211,10 @@ knight('boss_zephyr', '#3a3f5c', '#c8d0ec', '#7ad4ff', {
       .pair([-6.5, 30, -1.5], [2, 6, 3], 'metal', '#c8d0ec', { rot: [-18, 0, -14] }),
   body: m => m.box([-1.5, 19, -3.6], [3, 3, 1], 'glow', '#7ad4ff'),
   extra: m =>
-    m
-      .bone('cape', [0, 24, 2.5], 'body', [8, 0, 0])
-      .box([-7, 1, 2.8], [14, 23, 1], 'cloth', '#4a3a86', {
-        tint: (c, a, v, w, h) =>
-          hash3(a, v, 5) < 0.05 ? glow('#e8e0ff') : a === 0 || a === w - 1 ? shade('#c8d0ec', 1) : null,
-      }),
+    m.bone('cape', [0, 24, 2.5], 'body', [8, 0, 0]).box([-7, 1, 2.8], [14, 23, 1], 'cloth', '#4a3a86', {
+      tint: (c, a, v, w, h) =>
+        hash3(a, v, 5) < 0.05 ? glow('#e8e0ff') : a === 0 || a === w - 1 ? shade('#c8d0ec', 1) : null,
+    }),
 });
 // ---- 夜喰いノクス ----
 {
