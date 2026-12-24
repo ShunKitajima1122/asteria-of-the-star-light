@@ -1,4 +1,4 @@
-// 公式サーバーの置き場所と、動かし方(LinuxではそのままWindowsではWSLの中)
+// 公式サーバーの置き場所と、動かし方(Linuxではそのまま、WindowsではWSLの中)
 import fs from 'fs';
 import path from 'path';
 import { spawn, spawnSync } from 'child_process';

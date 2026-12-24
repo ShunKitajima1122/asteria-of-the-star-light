@@ -1,10 +1,10 @@
-// 配布用ファイルの組み立て: node generator/dist.mjs → dist/星灯のアステリア.mcworld
+// 配布用ファイルの組み立て: node generator/dist.mjs → dist/星灯のアステリア.mcworld (確認用は dist/Asteria-<印>.mcworld)
 // 先に build.mjs(ワールド)・packs.mjs(パック)を実行しておくこと。まとめて行うには make.mjs を使う
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import { fileURLToPath } from 'url';
-import { UUID, VERSION } from './packs.mjs';
+import { TRIAL, UUID, VERSION } from './packs.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   B = p => path.join(ROOT, 'build', p);
 export const NAME = '星灯のアステリア';
@@ -100,7 +100,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const man = JSON.parse(fs.readFileSync(path.join(stage, 'behavior_packs/Asteria_BP/manifest.json'), 'utf8'));
   if (JSON.stringify(man).includes('beta')) throw new Error('ベータ版APIへの依存が残っています');
   if (!files.some(([n]) => n.endsWith('sounds/aster/town.ogg'))) throw new Error('曲が入っていません(assets/music)');
-  const o = path.join(ROOT, 'dist', NAME + '.mcworld');
+  const o = path.join(ROOT, 'dist', (TRIAL ? 'Asteria-' + TRIAL : NAME) + '.mcworld');
   fs.mkdirSync(path.dirname(o), { recursive: true });
   const z = zip(files.map(([n, f]) => [n, fs.readFileSync(f)]));
   fs.writeFileSync(o, z);

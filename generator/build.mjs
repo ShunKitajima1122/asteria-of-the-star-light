@@ -90,6 +90,10 @@ if (rt) {
 }
 const out = arg('out');
 if (out) {
-  const n = exportWorld(w, out, { name: '星灯のアステリア', spawn: MD.start });
+  const trial = process.env.ASTERIA_TRIAL,
+    n = exportWorld(w, out, {
+      name: '星灯のアステリア' + (trial ? `(確認用 ${trial})` : ''),
+      spawn: MD.start,
+    });
   log('world: ' + n + ' files, ' + w.be.size + ' block entities');
 }

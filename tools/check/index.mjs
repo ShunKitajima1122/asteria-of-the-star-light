@@ -46,7 +46,8 @@ await item('世界は、いまのコードから作った物か', () => checkWor
 // パックは今のコードで作り直す。画面に出す文字とアイコンの検査は、この中で行われる
 await item('パックの作成(文字とアイコンの検査を含む)', async () => {
   const r = await node('generator/packs.mjs');
-  return r.code ? [r.out] : [];
+  // 検査からの知らせは、文だけを出す。思わぬ止まり方をしたときは、場所が分かるように全部出す
+  return r.code ? [/^Error: ([\s\S]*?)\n\s+at /m.exec(r.out)?.[1] ?? r.out] : [];
 });
 await Promise.all([
   item('書式 (直すには npm run format)', async () => {

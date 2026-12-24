@@ -17,6 +17,10 @@ for (const f of [world, guide, at('build/stage/level.dat')])
     console.error('先に npm run build を実行してください');
     process.exit(1);
   }
+if (fs.readFileSync(at('build/stage/levelname.txt'), 'utf8') !== NAME) {
+  console.error('いまあるのは確認用のワールドです。何も付けずに npm run build をやり直してください');
+  process.exit(1);
+}
 // 配布ページのファイル名は半角の英数字なので、ガイドの中のファイル名を言いかえる
 const parts = fs.readFileSync(guide, 'utf8').split(`<b>${NAME}.mcworld</b>`);
 if (parts.length !== 2) throw new Error('ガイドの中に、言いかえる文が見つかりません(generator/guide.mjs)');

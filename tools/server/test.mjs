@@ -3,6 +3,7 @@
 //   npm test -- town farm      … 名前を選んで動かす(boss- のように、名前の始まりだけでもよい)
 //   npm test -- --list         … 名前と内容の一覧
 //   npm test -- --jobs 4       … 同時に動かす数(1つにつきメモリを500MBほど使う)
+//   npm test -- farm --repeat 6 … 同じ試験を何本も流し、合格の割合を見る(たまに失敗する試験を調べるとき)
 //   npm test -- --shard 1/4    … 全体を4つに分けた1つめだけ(GitHub Actions用)
 import fs from 'fs';
 import os from 'os';
@@ -35,6 +36,10 @@ if (opt.shard) {
   }
   list = groups[i - 1].list;
 }
+if (opt.repeat)
+  list = list.flatMap(s =>
+    Array.from({ length: +opt.repeat }, (_, i) => ({ ...s, name: i ? `${s.name}-r${i + 1}` : s.name })),
+  );
 if (opt.list) {
   for (const s of list) console.log(`${s.name.padEnd(20)} ${String(s.sec).padStart(3)}秒  ${s.about}`);
   console.log(`${list.length}本`);
@@ -128,7 +133,7 @@ try {
     }),
   );
   // 戦いは運やサーバーの混みぐあいに左右されるので、不合格になった物だけ、すいた状態でもう一度確かめる
-  for (const r of bad.length <= 8 ? [...bad] : []) {
+  for (const r of bad.length <= 8 && !opt.repeat ? [...bad] : []) {
     const q = await play(r.s, slots[0], '-2');
     if (good(q)) {
       passed += q.ok;
