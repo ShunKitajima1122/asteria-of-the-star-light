@@ -107,13 +107,17 @@ async function play(s, slot, again = '') {
     // スクリプトの外で出た誤り(パックの書きまちがいなど)も見のがさない
     errors = lines.filter(l => /\bERROR\]|ran with error|failed to create context/.test(l) && !l.includes('[T] '));
   if (r.code || !text) errors.push('サーバーを動かせません: ' + r.out.trim());
-  else if (done < (s.runs ?? 1)) errors.push(`${max}秒待っても終わらないか、途中で止まりました`);
+  else if (done < (s.runs ?? 1)) {
+    const last = lines.filter(l => l.trim());
+    if (!last.some(l => l.startsWith('[run.sh] '))) errors.push(`${max}秒待っても終わりませんでした`);
+    errors.push('記録の最後:', ...last.slice(-25));
+  }
   return { s, ok: said.filter(l => l.startsWith('OK ')).length, ng, errors, sec: Math.round((Date.now() - t) / 1000) };
 }
 const good = r => !r.ng.length && !r.errors.length;
 const show = (r, mark) => {
   console.log(`${mark} ${r.s.name.padEnd(20)} 合格${String(r.ok).padStart(3)}  ${r.sec}秒`);
-  if (!good(r)) for (const l of [...r.ng, ...r.errors].slice(0, 12)) console.log('      ' + l.slice(0, 400));
+  if (!good(r)) for (const l of [...r.ng, ...r.errors].slice(0, 40)) console.log('      ' + l.slice(0, 400));
 };
 console.log(
   `${list.length}本を、同時に${jobs}本ずつ動かします(1本ずつなら合計${Math.round(list.reduce((a, s) => a + s.sec, 0) / 60)}分)`,
