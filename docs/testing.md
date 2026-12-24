@@ -38,7 +38,7 @@ npm run check -- --vanilla "本体のリソースパックのフォルダー"
 
 ### 準備（最初に1回）
 
-1. **Linux**ならそのまま使えます。**Windows**ではWSLを使います。なければ、管理者のPowerShellで `wsl --install` を実行して、再起動してください。Macでは動かないので、試験を動かしていないことを提案に書いてください。
+1. **Linux**ならそのまま使えます。**Windows**ではWSLを使います。なければ、管理者のPowerShellで `wsl --install` を実行して、再起動してください。Macでは動きません（提案を出すと、GitHubが行います）。
 2. 公式サーバーを用意します。サーバー本体は規約で再配布できないため、リポジトリには入っていません。`npm run server` を実行すると、方法が2つ出ます。どちらかを選んでください。
    - [公式サイト](https://www.minecraft.net/download/server/bedrock)からUbuntu版を自分でダウンロードし、`npm run server -- ダウンロードしたzipの場所`
    - [Minecraftの利用規約](https://www.minecraft.net/eula)と[プライバシーポリシー](https://go.microsoft.com/fwlink/?LinkId=521839)に同意したうえで、`npm run server -- --download --accept-eula`

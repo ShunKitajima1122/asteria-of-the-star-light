@@ -57,7 +57,8 @@ export async function prepare(world, work) {
 }
 /** この環境で公式サーバーを動かせない理由(動かせるなら null) */
 export function whyNot() {
-  if (process.platform === 'darwin') return '公式サーバーにMac版はありません。試験は、LinuxかWindowsで行ってください';
+  if (process.platform === 'darwin')
+    return '公式サーバーにMac版はありません。LinuxかWindowsで行うか、提案を出してGitHubに任せてください';
   if (WSL && spawnSync('wsl', [...distro, '--', 'true']).status)
     return 'WSL(Windowsの中で動くLinux)が見つかりません。管理者のPowerShellで wsl --install を実行して、再起動してください';
   return null;
