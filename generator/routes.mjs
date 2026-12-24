@@ -1,4 +1,4 @@
-// 自動テスト(src/test)で実際に歩かせる道順を作る: node generator/build.mjs --routes src/test/routes.js
+// 自動テスト(src/test)で実際に歩かせる道順を作る: npm run build のたびに build/routes.js へ書き出す
 //   街 → 迷宮の入口 → いちばん奥 → 入口。飛び降り・よじ登り・泳ぎは遠回りとして数え、ふつうの道を選ぶ
 import { steps } from './walk.mjs';
 

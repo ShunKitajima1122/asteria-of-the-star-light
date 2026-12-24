@@ -50,7 +50,7 @@ auto.fn = (p, s) => {
 };
 const pf = (...l) => {
   prefs = l.map(x => {
-    const r = new RegExp(x.source);
+    const r = /** @type {any} */ (new RegExp(x.source));
     r.once = x.flags.includes('i') === false;
     return r;
   });
@@ -344,7 +344,9 @@ const T = {
     );
     log(
       '防具',
-      ['Head', 'Chest', 'Legs', 'Feet'].map(s => p.getComponent('minecraft:equippable').getEquipment(s)?.typeId),
+      ['Head', 'Chest', 'Legs', 'Feet'].map(
+        s => p.getComponent('minecraft:equippable').getEquipment(/** @type {any} */ (s))?.typeId,
+      ),
     );
     const s = S(p);
     log('能力', s);
@@ -476,7 +478,7 @@ const T = {
     await wait(24);
     {
       const a = h(p);
-      p.applyDamage(3, { cause: 'fall' });
+      p.applyDamage(3, { cause: /** @type {any} */ ('fall') });
       const b = h(p);
       await wait(1);
       log('落下', { 直前: a, 呼び出し直後: b, 次のtick: h(p) });
@@ -772,14 +774,14 @@ const T = {
       };
       const r1 = await hit({ x: 2.5, y: 104.6, z: -390.5 }),
         r2 = await hit({ x: 0.5, y: 104, z: -390.5 });
-      ok(r1[1] && r1[0] > 3.4 && r2[1], '玉座の灯籠の上に逃げても、床の攻撃が当たる', { 灯籠の上: r1, 台座の上: r2 });
+      ok(r1[1] && +r1[0] > 3.4 && r2[1], '玉座の灯籠の上に逃げても、床の攻撃が当たる', { 灯籠の上: r1, 台座の上: r2 });
     }
     sys.clearRun(id);
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** ワールドを開き直しても、進行が残り、住人や敵が重複しないか(2回続けて起動する) */
   async reload() {
-    const n = (w.getDynamicProperty('t:run') ?? 0) + 1;
+    const n = Number(w.getDynamicProperty('t:run') ?? 0) + 1;
     w.setDynamicProperty('t:run', n);
     const G = MD.dungeons.forest.gates,
       seal = () =>
@@ -814,7 +816,6 @@ const T = {
       return d0().getBlock({ x: 0, y: Math.ceil(S0 / 2) - 1, z })?.typeId;
     };
     log(n + '回目の起動', { 灯: WD().lights, 橋: WD().bridge, 時刻: w.getTimeOfDay(), 橋のブロック: br() });
-    const { runBridge } = {};
     const p = await join('Re' + n, MD.warps.town);
     await begin(p);
     await tp(p, MD.warps.town);
@@ -942,7 +943,7 @@ const T = {
       v1,
       m.currentValue,
     ]);
-    const fog = () => p.fogSettings.getStack().map(f => f.id ?? f.fogId ?? f.identifier ?? f);
+    const fog = () => p.fogSettings.getStack().map((/** @type {any} */ f) => f.id ?? f.fogId ?? f.identifier ?? f);
     const f0 = fog();
     await tp(p, { x: -170, y: 78, z: -150 });
     await wait(50);
@@ -1107,7 +1108,7 @@ const T = {
     ok(d.lv === n0 + 2 && p.level === d.lv, 'レベルアップ', [d.lv, p.level]);
     for (let i = 0; i < 14; i++) await wait(20);
     save(p);
-    log('保存サイズ', p.getDynamicProperty('aster:data').length);
+    log('保存サイズ', String(p.getDynamicProperty('aster:data')).length);
   },
   async dungeon(k, cls = 'bow', mode = 'walk', part = '0123') {
     const real = mode === 'real';
@@ -1185,7 +1186,7 @@ const T = {
     let dead0 = d.dead;
     for (const i of order) {
       const R = D.R[i];
-      await walk({ ...fl(R) }, `部屋${i}`);
+      await walk({ ...fl(R) });
       await wait(14);
       const t0 = now(),
         b0 = P(p).B?.pot ?? 0;
@@ -1242,7 +1243,7 @@ const T = {
         touch(p, entOf('pt_castle'));
         await wait(50);
         ok(hd(p.location, R.arrive) < 4 && p.location.y > 130, '決戦の間へ転送', p.location);
-      } else await walk(R.boss, 'ボスの間');
+      } else await walk(R.boss);
       if (!(await until(() => D.boss, 200))) {
         ok(false, 'ボス出現', [P(p).dg, P(p).room, p.location]);
         return;
@@ -1625,13 +1626,15 @@ const T = {
     await wait(30);
     const B = D.boss,
       on = () => hd(p.location, R) < 17.6 && p.location.y > 112.4;
-    for (const [n, x, y, z, lim] of [
+    /** @type {[string, number, number, number, number][]} 名前, x, y, z, 待つ長さ */
+    const out = [
       ['舞台と同じ高さの斜面', 169.5, 113, 178.5, 70],
       ['少し高い斜面', 170.5, 116, 179.5, 70],
       ['岸ぎわの溶岩', 179.5, 110.2, 159.5, 40],
       ['湖のまん中の溶岩', 139.5, 110.2, 143.5, 40],
       ['火口のふち', 184.5, 122, 163.5, 70],
-    ]) {
+    ];
+    for (const [n, x, y, z, lim] of out) {
       full(p);
       r.invul = now() + 20;
       p.teleport({ x, y, z });
@@ -1858,7 +1861,15 @@ const T = {
       '畑と作物がある(本体のこわれる畑は使っていない)',
       { 畑: F.length, 作物: C0.length },
     );
-    const kinds = [...new Set(C0.map(q => d0().getBlock(q).permutation.getState('aster:kind')))].sort();
+    const kinds = [
+      ...new Set(
+        C0.map(q =>
+          d0()
+            .getBlock(q)
+            .permutation.getState(/** @type {any} */ ('aster:kind')),
+        ),
+      ),
+    ].sort();
     log('作物の種類', kinds);
     const S0 = C0.filter((_, i) => i % Math.ceil(C0.length / 8) === 0);
     let hops = 0,
@@ -1937,10 +1948,10 @@ const T = {
     const { bar, tagBar } = await import('./core/combat.js'),
       G = (await import('./data/glyph.js')).default,
       all = f => Array.from({ length: 101 }, (_, i) => f(i / 100));
-    for (const [k, n, name] of [
+    for (const [k, n, name] of /** @type {[string, number, string][]} */ ([
       ['h', 8, '自分のHP'],
       ['m', 6, '自分のMP'],
-    ]) {
+    ])) {
       const set = [0, 1, 2, 3, 4].map(i => G[k + i]),
         bs = all(v => bar(v, k, n)),
         sum = b => [...b].reduce((a, c) => a + set.indexOf(c), 0);

@@ -56,7 +56,7 @@ export const fx = {
 };
 const shapes = [];
 /** 浮かぶ文字(ダメージなど)。上へ動いて消える */
-export function floatText(l, text, { color, scale = 1, life = 18, rise = 0.045 } = {}) {
+export function floatText(l, text, { scale = 1, life = 18, rise = 0.045 } = {}) {
   try {
     const t = new TextPrimitive(
       { x: l.x + rnd(-0.4, 0.4), y: l.y + rnd(-0.1, 0.3), z: l.z + rnd(-0.4, 0.4), dimension: dim() },
@@ -71,7 +71,7 @@ export function floatText(l, text, { color, scale = 1, life = 18, rise = 0.045 }
     shapes.push({ t, end: life, rise, n: 0 });
     if (shapes.length > 70) shapes.shift();
   } catch (e) {
-    floatText.err = String(e);
+    /** @type {any} */ (floatText).err = String(e);
   }
 }
 export function tickText() {

@@ -170,7 +170,7 @@ export function bridgeScene(p) {
       q.camera.setCamera('minecraft:free', {
         location: { x: 26, y: 88, z: -212 },
         facingLocation: { x: 0, y: 84, z: -262 },
-        easeOptions: { easeTime: 1.6, easeType: 'InOutSine' },
+        easeOptions: { easeTime: 1.6, easeType: /** @type {any} */ ('InOutSine') },
       }),
     );
   }

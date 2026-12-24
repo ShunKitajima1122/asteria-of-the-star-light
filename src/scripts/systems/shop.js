@@ -368,7 +368,9 @@ export const MENUS = {
   library: { t: '魔物図鑑を見る', i: 'm_book', f: p => book(p) },
 };
 const nearCamp = p =>
-  MD.rests.map(r => [r.id, Math.hypot(r.x - p.location.x, r.z - p.location.z)]).sort((a, b) => a[1] - b[1])[0][0];
+  MD.rests
+    .map(r => /** @type {[string, number]} */ ([r.id, Math.hypot(r.x - p.location.x, r.z - p.location.z)]))
+    .sort((a, b) => a[1] - b[1])[0][0];
 export const book = p =>
   loop(p, () => {
     const d = D(p);

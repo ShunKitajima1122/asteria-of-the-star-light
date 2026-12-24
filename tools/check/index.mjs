@@ -1,0 +1,79 @@
+// 点検: npm run check   (先に npm run build。10秒ほどで終わる)
+//   書式・型・パックの中の参照・粒子・スクリプトの読み込み・リポジトリの中身を調べ、1つでも問題があれば失敗で終わる
+//   本体のファイルと照らし合わせて名前の一覧を更新する: npm run check -- --vanilla "<本体のリソースパックのフォルダー>"
+import fs from 'fs';
+import path from 'path';
+import { spawn } from 'child_process';
+import { ROOT, args } from '../lib/files.mjs';
+import { checkPacks } from './packs.mjs';
+import { checkParticles } from './particles.mjs';
+import { checkRepo, checkWorldAge } from './repo.mjs';
+import { fromList, fromGame } from './vanilla.mjs';
+
+const opt = args(),
+  BP = path.join(ROOT, 'build/BP'),
+  RP = path.join(ROOT, 'build/RP');
+/** Nodeのスクリプトを動かして、出力を受け取る */
+const node = (...a) =>
+  new Promise(done => {
+    const p = spawn(process.execPath, a, { cwd: ROOT });
+    let out = '';
+    for (const s of [p.stdout, p.stderr]) s.setEncoding('utf8').on('data', d => (out += d));
+    p.on('close', code => done({ code, out: out.trim() }));
+  });
+const bin = (pack, file) => path.join(ROOT, 'node_modules', pack, file);
+let failed = 0;
+/** f は、見つけた問題の一覧(なければ空)を返す */
+const item = async (name, f) => {
+  const t = Date.now();
+  let bad;
+  try {
+    bad = await f();
+  } catch (e) {
+    bad = [String(e?.stack ?? e)];
+  }
+  if (bad.length) failed++;
+  console.log(`${bad.length ? '✕' : '○'} ${name} (${((Date.now() - t) / 1000).toFixed(1)}秒)`);
+  for (const b of bad.slice(0, 30)) console.log('    ' + b.replace(/\n/g, '\n    '));
+  if (bad.length > 30) console.log(`    ほか${bad.length - 30}件`);
+};
+
+if (!fs.existsSync(path.join(ROOT, 'build/mapdata.json'))) {
+  console.error('先に npm run build を実行してください');
+  process.exit(1);
+}
+await item('世界は、いまのコードから作った物か', () => checkWorldAge());
+// パックは今のコードで作り直す。画面に出す文字とアイコンの検査は、この中で行われる
+await item('パックの作成(文字とアイコンの検査を含む)', async () => {
+  const r = await node('generator/packs.mjs');
+  return r.code ? [r.out] : [];
+});
+await Promise.all([
+  item('書式 (直すには npm run format)', async () => {
+    const r = await node(bin('prettier', 'bin/prettier.cjs'), '--check', '.');
+    return r.code ? r.out.split('\n').filter(l => /^\[(warn|error)\]/.test(l) && !/Code style/.test(l)) : [];
+  }),
+  item('型', async () => {
+    const r = await node(bin('typescript', 'bin/tsc'), '-p', '.');
+    return r.code ? r.out.split('\n') : [];
+  }),
+  item('スクリプトの読み込みと、粒子に渡す変数', async () => {
+    const r = await node('tools/check/load.mjs', path.join(BP, 'scripts'));
+    try {
+      return JSON.parse(r.out.split('\n').at(-1)).bad;
+    } catch {
+      return [r.out || '読み込みの点検が途中で止まりました'];
+    }
+  }),
+  item('パックの中の参照', () => {
+    const v = opt.vanilla ? fromGame(path.resolve(String(opt.vanilla))) : fromList(),
+      r = checkPacks(BP, RP, v);
+    if (opt.vanilla && !r.bad.length) v.save();
+    for (const n of r.notes) console.log('  参考: ' + n);
+    return r.bad;
+  }),
+  item('粒子の書き方', () => checkParticles(RP).bad),
+  item('リポジトリの中身', () => checkRepo()),
+]);
+console.log(failed ? `\n${failed}項目で問題が見つかりました` : '\n問題はありません');
+process.exitCode = failed ? 1 : 0;

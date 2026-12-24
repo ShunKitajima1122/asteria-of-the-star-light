@@ -12,11 +12,12 @@ export const regionAt = l => {
     r = g.rows[Math.floor((l.z - g.z0) / g.size)];
   return REGIONS[+(r?.[Math.floor((l.x - g.x0) / g.size)] ?? 6)];
 };
-const SAFE = [
+/** 敵が出ない所と、その半径 */
+const SAFE = /** @type {[{ x: number, z: number }, number][]} */ ([
   ...MD.rests.map(r => [r, 16]),
   ...Object.values(MD.warps).map(w => [w, 12]),
   ...Object.values(MD.dungeons).map(d => [d.entry, 7]),
-];
+]);
 export const calm = l => hd(l, MD.townCenter) < MD.townCenter.r + 9 || SAFE.some(([a, r]) => hd(l, a) < r);
 const BAD = /leaves|water|lava|magma|fire|cactus|log|wood|fence|glass|slab|stairs|vine|carpet_fake|cobweb|powder/;
 export function groundNear(l, a, d) {

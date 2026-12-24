@@ -4,9 +4,9 @@ dist/
 .bds/
 package-lock.json
 
-# データと、道具が書き出すファイル
+# データ
 generator/data/
-src/test/routes.js
+assets/
 
 # 文書は手で折り返しを決める
 *.md

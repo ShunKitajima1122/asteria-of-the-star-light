@@ -1,0 +1,52 @@
+// リポジトリに入れてはいけない物が混ざっていないか、文書のリンクが切れていないか、曲の書き出し忘れがないか
+import fs from 'fs';
+import path from 'path';
+import { execFileSync } from 'child_process';
+import { ROOT, walk } from '../lib/files.mjs';
+import { scoreHash } from '../../generator/music.mjs';
+const at = f => path.join(ROOT, f);
+const BINARY = /\.(ogg|webp|jpe?g|png|bin)$/i;
+
+export function checkRepo() {
+  const bad = [],
+    files = execFileSync('git', ['-c', 'core.quotepath=false', 'ls-files', '-co', '--exclude-standard'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .filter(f => f && fs.existsSync(at(f)));
+  for (const f of files) {
+    // Minecraft本体のファイルは、規約で再配布できない。できあがったワールドは GitHub Actions が作る
+    if (/\.(mcworld|mcpack|mcaddon|zip|exe|dll|so|fsb|brarchive|tga|material)$|bedrock_server/i.test(f))
+      bad.push(`${f}: リポジトリに入れない種類のファイルです`);
+    if (fs.statSync(at(f)).size > 3e6) bad.push(`${f}: 大きすぎます(3MBまで)`);
+    if (BINARY.test(f)) continue;
+    const t = fs.readFileSync(at(f), 'utf8');
+    for (const [m] of t.matchAll(/[a-z]:[\\/]+users[\\/]+[^\\/\s'"<>%]+|\/(?:home|Users)\/(?!runner\b)[a-z][\w.-]*/gi))
+      bad.push(`${f}: 特定のパソコンの場所が書いてあります ${m}`);
+    for (const [m] of t.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g))
+      if (!/noreply|@example\./.test(m)) bad.push(`${f}: メールアドレスが書いてあります`);
+    if (!f.endsWith('.md')) continue;
+    for (const [, l] of t.matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^(https?:|#|mailto:)/.test(l)) continue;
+      const to = path.join(path.dirname(at(f)), decodeURIComponent(l.replace(/#.*$/, '')));
+      if (!fs.existsSync(to)) bad.push(`${f}: リンクの先がありません ${l}`);
+    }
+  }
+  const saved = fs.existsSync(at('assets/music/score.txt'))
+    ? fs.readFileSync(at('assets/music/score.txt'), 'utf8')
+    : '';
+  if (saved.trim() !== scoreHash())
+    bad.push('曲の譜面(generator/music.mjs)が、書き出してある曲と合いません。npm run music で書き出してください');
+  return bad;
+}
+
+/** 地形のコードを直したのに、世界を作り直していないことに気づくため */
+export function checkWorldAge() {
+  const made = fs.statSync(at('build/mapdata.json')).mtimeMs,
+    // 世界の形に関わらないコードと、曲・絵のコード
+    other = /^(art\/|data\/(map|town)\.webp|(make|dist|guide|music|packs|textcheck)\.mjs)/;
+  return walk(at('generator'))
+    .filter(f => !other.test(f) && fs.statSync(at('generator/' + f)).mtimeMs > made)
+    .map(f => `generator/${f} が、最後に作った世界より新しい。npm run build をやり直してください`);
+}

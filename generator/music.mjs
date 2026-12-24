@@ -1,7 +1,9 @@
-// BGMの作曲と合成(すべてオリジナル): node generator/music.mjs [曲名...] → build/music/*.ogg
+// BGMの作曲と合成(すべてオリジナル): npm run music → assets/music/*.ogg
 // 楽器はその場で計算して鳴らす。録音素材・既存曲は使っていない。変換にffmpegが必要
+// 1曲だけ書き出して聴くときは npm run music -- town のように名前を付ける。最後に、名前なしで全曲を書き出しておく
 import fs from 'fs';
 import path from 'path';
+import { createHash } from 'crypto';
 import { spawnSync } from 'child_process';
 import { Worker, isMainThread, workerData, parentPort } from 'worker_threads';
 import { fileURLToPath } from 'url';
@@ -962,6 +964,18 @@ const SONGS = {
   },
 };
 // ---------------- 書き出し ----------------
+const SELF = fileURLToPath(import.meta.url);
+/** 譜面の中身(注釈と空白を除く)の印。書き出した曲と合っているかを、npm run check が確かめる */
+export const scoreHash = () =>
+  createHash('sha256')
+    .update(
+      fs
+        .readFileSync(SELF, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+        .replace(/\s+/g, ''),
+    )
+    .digest('hex')
+    .slice(0, 16);
 function wav({ L, R }) {
   const n = L.length,
     b = Buffer.alloc(44 + n * 4);
@@ -983,22 +997,23 @@ function wav({ L, R }) {
   }
   return b;
 }
-if (isMainThread) {
+if (isMainThread && path.resolve(process.argv[1] ?? '') === SELF) {
   const want = process.argv.slice(2).filter(a => !a.startsWith('--')),
-    dir = path.resolve('build/music');
+    dir = path.join(path.dirname(SELF), '../assets/music');
   fs.mkdirSync(dir, { recursive: true });
   await Promise.all(
     (want.length ? want : Object.keys(SONGS)).map(
       n =>
         new Promise((ok, ng) => {
-          const w = new Worker(fileURLToPath(import.meta.url), { workerData: { n, dir } });
+          const w = new Worker(SELF, { workerData: { n, dir } });
           w.on('message', m => console.log(m));
           w.on('error', ng);
           w.on('exit', ok);
         }),
     ),
   );
-} else {
+  if (!want.length) fs.writeFileSync(path.join(dir, 'score.txt'), scoreHash() + '\n');
+} else if (!isMainThread) {
   const { n, dir } = workerData;
   rs = [...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const t0 = Date.now(),
@@ -1021,8 +1036,9 @@ if (isMainThread) {
     '2.5',
     g,
   ]);
-  if (r.status) throw new Error(String(r.stderr));
   fs.unlinkSync(f);
+  if (r.error) throw new Error('ffmpeg を動かせません。入れてから、もう一度実行してください');
+  if (r.status) throw new Error(String(r.stderr));
   parentPort.postMessage(
     `${n}: ${(s.n / SR).toFixed(1)}秒 ${(fs.statSync(g).size / 1024).toFixed(0)}KB 最大${o.peak.toFixed(2)} 圧縮${(o.lim * 100).toFixed(2)}% (${((Date.now() - t0) / 1000).toFixed(1)}s)${s.warn.length ? '\n   にごり候補: ' + [...new Set(s.warn)].join(' / ') : ''}`,
   );
