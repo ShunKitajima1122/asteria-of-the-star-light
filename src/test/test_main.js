@@ -2241,10 +2241,8 @@ w.afterEvents.worldLoad.subscribe(async () => {
     bad++;
     log('NG  例外', String(e), String(e?.stack).replace(/\n/g, ' | '));
   }
-  if (errors.length) {
-    bad++;
-    log('スクリプトエラー', errors.length, errors.slice(0, 6));
-  }
+  // ゲームのスクリプトの中で起きた例外(util.js の safe が受け止めた物)
+  if (errors.length) ok(false, 'スクリプトの中で例外が起きない', [errors.length, ...errors.slice(0, 6)]);
   for (const [m, n] of muted) log('無視した例外 ×' + n, m.replace(/\n/g, ' | '));
   log('TESTDONE', cfg, 'NG=' + bad);
 });

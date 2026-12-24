@@ -1,13 +1,7 @@
 // ビヘイビアパック/リソースパックの生成: node generator/packs.mjs [--test]
-export const UUID = {
-  bp: '298a7f75-6596-45e2-9cd5-9d80b0ae655a',
-  bpData: '861efc4c-703e-46bb-929e-71c8d6e27920',
-  bpScript: '5c73d82c-d7ce-4c6b-9de9-cd4b0b4ac93a',
-  rp: '43ffa6ac-d035-43b3-a90f-326890826fb3',
-  rpRes: '091bd88e-6a7f-4d1d-a60e-8cb79e1ec6db',
-};
 import fs from 'fs';
 import path from 'path';
+import { createHash } from 'crypto';
 import { fileURLToPath } from 'url';
 import { M as EN } from './art/enemies.mjs';
 import './art/bosses.mjs';
@@ -24,8 +18,27 @@ import { TIERS, ITEMS, ARMOR_PARTS } from '../src/scripts/data/items.js';
 import { SKILLS, CLASSES } from '../src/scripts/data/classes.js';
 import { NPCS } from '../src/scripts/data/npcs.js';
 import { checkText, checkIcons } from './textcheck.mjs';
+/** 版と、対応するゲームの版。中身を変えて配り直すときは、必ず版を上げる(docs/release.md) */
 export const VERSION = [1, 0, 0],
   ENGINE = [1, 26, 70];
+/** 確認用のワールドに付ける印(npm run build -- --trial <印>)。配布するワールドでは空 */
+export const TRIAL = process.env.ASTERIA_TRIAL ?? '';
+/** ゲームは、パックを識別番号と版で見分ける。確認用のワールドは、配布版と取り違えないように別の番号にする */
+const uuid = id => {
+  if (!TRIAL) return id;
+  const h = createHash('sha256')
+    .update(id + TRIAL)
+    .digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+};
+/** 配布版の識別番号。変えないこと */
+export const UUID = {
+  bp: uuid('298a7f75-6596-45e2-9cd5-9d80b0ae655a'),
+  bpData: uuid('861efc4c-703e-46bb-929e-71c8d6e27920'),
+  bpScript: uuid('5c73d82c-d7ce-4c6b-9de9-cd4b0b4ac93a'),
+  rp: uuid('43ffa6ac-d035-43b3-a90f-326890826fb3'),
+  rpRes: uuid('091bd88e-6a7f-4d1d-a60e-8cb79e1ec6db'),
+};
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CROPS = [
   'wheat_stage_4',
