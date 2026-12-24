@@ -9,6 +9,7 @@ import { checkPacks } from './packs.mjs';
 import { checkParticles } from './particles.mjs';
 import { checkRepo, checkWorldAge } from './repo.mjs';
 import { fromList, fromGame } from './vanilla.mjs';
+import { page } from '../release/page.mjs';
 
 const opt = args(),
   BP = path.join(ROOT, 'build/BP'),
@@ -77,6 +78,7 @@ await Promise.all([
   }),
   item('粒子の書き方', () => checkParticles(RP).bad),
   item('リポジトリの中身', () => checkRepo()),
+  item('配布ページの説明文と画像', () => page().bad),
 ]);
 console.log(failed ? `\n${failed}項目で問題が見つかりました` : '\n問題はありません');
 process.exitCode = failed ? 1 : 0;

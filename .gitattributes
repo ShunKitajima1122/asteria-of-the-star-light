@@ -2,5 +2,6 @@
 *.ogg binary
 *.webp binary
 *.jpeg binary
+*.jpg binary
 *.png binary
 *.bin binary

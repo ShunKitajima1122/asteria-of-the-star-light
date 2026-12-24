@@ -23,6 +23,7 @@
 | `npm run preview` | モデル・アイコン・地形を絵にする。何も付けないと使い方が出る |
 | `npm run compare -- 前の版のフォルダー` | 前の版と違うブロック・配置・ファイルの一覧 |
 | `npm run format` | 書式をそろえる |
+| `npm run package` | 配布ページにのせる物（ワールド・説明文・画像）を `dist/Asteria_v版/` にまとめる |
 | `npm run music` | 曲を直したときに書き出す（ffmpegが必要） |
 
 - 直したのが `src/` か `generator/art/` だけなら、`npm run check` でパックが新しくなるので、世界の作り直しはいりません。
@@ -34,7 +35,7 @@
 - `build/` と `dist/` は自動で作られる。直接直さない。
 - 頼まれていないのに、物語・名前・台詞・難しさ・絵や曲の意匠を変えない。
 - 見た目の不具合は、別の絵や記号で代用せず、元の意匠のまま原因を直す。代用しか方法がないと考えたら、作る前に理由と案を示して確かめる。
-- Minecraft本体のファイル（画像・音・フォント・サーバー）と、ほかの人の作品を入れない。絵はコードで描く。
+- Minecraft本体のファイル（画像・音・フォント・サーバー）と、ほかの人の作品を入れない。絵はコードで描く（配布ページで見せる画像 `tools/release/page/` だけは別）。
 - パックの識別番号（`UUID`）、`aster:` で始まる名前、保存データの名前（`aster:data`・`aster:world`）を変えない。
 - 使うのは安定版のScript API（`@minecraft/server` 2.12.0、`@minecraft/server-ui` 2.4.0）だけ。型は `node_modules/@minecraft/server/index.d.ts` にある。記憶で書かず、ここで確かめる。
 - 名前・メールアドレス・パソコンのフォルダーの場所を書かない。
@@ -57,6 +58,7 @@
 | `src/scripts/bosses/` | ボス戦の進行と技 |
 | `src/test/test_main.js` | 自動プレイの台本。配布物には入らない |
 | `tools/` | 点検・試験・絵にする道具・比べる道具・配布ファイルのまとめ |
+| `tools/release/page/` | 配布ページの説明文と画像。[書き方の決まり](docs/release.md#配布ページの説明文と画像を直す)がある |
 
 くわしくは [docs/architecture.md](docs/architecture.md) にあります。
 

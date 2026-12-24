@@ -26,9 +26,9 @@ export function checkRepo() {
     // Minecraft本体のファイルは、規約で再配布できない。できあがったワールドは GitHub Actions が作る
     if (/\.(mcworld|mcpack|mcaddon|zip|exe|dll|so|fsb|brarchive|tga|material)$|bedrock_server/i.test(f))
       bad.push(`${f}: リポジトリに入れない種類のファイルです`);
-    // このワールドの絵はすべてコードで描いている。画像ファイルは、本体の絵の写しを疑う
-    if (/\.(png|jpe?g|webp|gif)$/i.test(f) && !/^(generator\/data|docs)\//.test(f))
-      bad.push(`${f}: 絵はコードで描きます。画像を置けるのは generator/data と docs だけです`);
+    // このワールドの絵はすべてコードで描いている。画像ファイルは、本体の絵の写しを疑う(配布ページで見せる画像は別)
+    if (/\.(png|jpe?g|webp|gif)$/i.test(f) && !/^(generator\/data|docs|tools\/release\/page)\//.test(f))
+      bad.push(`${f}: 絵はコードで描きます。画像を置けるのは generator/data・docs・tools/release/page だけです`);
     if (fs.statSync(at(f)).size > 3e6) bad.push(`${f}: 大きすぎます(3MBまで)`);
     if (BINARY.test(f)) continue;
     const t = fs.readFileSync(at(f), 'utf8');
