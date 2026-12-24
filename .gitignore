@@ -1,0 +1,11 @@
+# 作り直せば同じ物ができるので、入れない
+node_modules/
+build/
+dist/
+
+# Minecraft公式のサーバー本体。規約で再配布できないので、入れない
+.bds/
+
+*.log
+.DS_Store
+Thumbs.db

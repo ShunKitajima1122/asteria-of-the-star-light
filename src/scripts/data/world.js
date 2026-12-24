@@ -1,0 +1,29 @@
+// 地方・迷宮・宝箱・物語の区切り
+export const REGIONS = [
+  { id: 'plains', name: 'ルーメン平原', sub: '風のわたる草の海', lv: '1〜3', color: '§a', music: 'field' }, { id: 'forest', name: 'エルダの森', sub: '大樹グランベルの眠る森', lv: '4〜7', color: '§2', music: 'field' },
+  { id: 'desert', name: 'サフラ砂漠', sub: '砂に沈んだ黄金の都', lv: '9〜12', color: '§e', music: 'field' }, { id: 'snow', name: '白銀山脈', sub: '氷狼の駆ける峰', lv: '15〜18', color: '§b', music: 'field' },
+  { id: 'volcano', name: 'ヴォルガ火山', sub: '灰の降る赤い山', lv: '21〜24', color: '§c', music: 'field' }, { id: 'castle', name: '常夜の城', sub: '夜喰いの座す浮島', lv: '26〜30', color: '§5', music: 'castle' },
+  { id: 'sea', name: '星わたりの海', sub: '', lv: '', color: '§9', music: 'field' }, { id: 'town', name: '灯の街ルーメン', sub: '最後の灯がともる街', lv: '', color: '§6', music: 'town' },
+];
+export const LIGHTS = {
+  forest: { name: '翠の星灯', color: '§a', place: 'エルダの森・大樹の根', boss: 'boss_granbel', lv: 6, tip: '森は街の北西。大樹の根もとに入口があります。' },
+  desert: { name: '黄金の星灯', color: '§e', place: 'サフラ砂漠・砂皇の墓', boss: 'boss_anubir', lv: 12, tip: '砂漠は街の南西。大きなピラミッドが目印です。' },
+  snow: { name: '蒼の星灯', color: '§b', place: '白銀山脈・氷晶洞', boss: 'boss_fenris', lv: 18, tip: '雪山は街の北東。山腹に洞窟の口があります。' },
+  volcano: { name: '紅の星灯', color: '§c', place: 'ヴォルガ火山・灼熱洞', boss: 'boss_volga', lv: 24, tip: '火山は街の南東。ふもとの洞窟から火口へ登ります。' },
+};
+export const LIGHT_IDS = Object.keys(LIGHTS);
+export const TIMES = [13800, 13000, 12500, 11600, 9500]; // 灯した数ごとの時刻
+export const DUNGEONS = {
+  forest: { name: '大樹の根', lv: 6, tint: '§a', waves: [[['wolf', 3], ['mushroom', 1]], [['mushroom', 3], ['goblin_archer', 2]], [['treant', 1], ['wolf', 3]], [['goblin_archer', 2], ['treant', 1]]] },
+  desert: { name: '砂皇の墓', lv: 12, tint: '§e', waves: [[['mummy', 3], ['scorpion', 1]], [['scorpion', 4]], [['sand_shaman', 2], ['mummy', 2]], [['sand_golem', 1], ['mummy', 3]]] },
+  snow: { name: '氷晶洞', lv: 18, tint: '§b', waves: [[['frost_wolf', 4]], [['ice_spirit', 3], ['frost_wolf', 1]], [['yeti', 1], ['ice_spirit', 2]], [['yeti', 2], ['frost_wolf', 2]]] },
+  volcano: { name: '灼熱洞', lv: 24, tint: '§c', waves: [[['salamander', 4]], [['fire_spirit', 2], ['ash_skeleton', 2]], [['ash_skeleton', 3], ['salamander', 2]], [['lava_golem', 1], ['fire_spirit', 2]]] },
+  castle: { name: '常夜の城', lv: 28, tint: '§5', waves: [[['night_soldier', 4], ['gargoyle', 1]], [['night_soldier', 3], ['shadow_mage', 2]], [['black_knight', 1], ['shadow_mage', 1], ['night_soldier', 1]], [['black_knight', 1], ['gargoyle', 3]]] },
+};
+/** 宝箱の中身: 段階ごと。固定の装飾品は CHEST_FIXED */
+export const CHEST_LOOT = [
+  { gold: [30, 60], items: [['potion_s', 2], ['feather', 1]], mats: [['gel', 3]] }, { gold: [80, 140], items: [['potion_s', 3], ['ether_s', 1], ['bento', 1]], mats: [['fang', 2], ['spore', 2], ['wood', 2]] },
+  { gold: [200, 320], items: [['potion_m', 2], ['ether_s', 2], ['feather', 1]], mats: [['shell', 2], ['sandgem', 2]] }, { gold: [420, 600], items: [['potion_m', 3], ['ether_m', 1], ['bento', 1]], mats: [['fur', 3], ['icecore', 2]] },
+  { gold: [700, 1000], items: [['potion_l', 2], ['ether_m', 2]], mats: [['scale', 3], ['ember', 2]] }, { gold: [1100, 1600], items: [['potion_l', 3], ['elixir', 1]], mats: [['night', 3]] },
+];
+export const CHEST_FIXED = { forest_d2: 'a_life', desert_d2: 'a_guard', snow_d2: 'a_mind', volcano_d2: 'a_power' };
