@@ -69,7 +69,13 @@ export const ITEMS = {
   ether_s: { name: 'エーテル', price: 40, mp: 0.4, stack: 16, desc: 'MPを40%回復' },
   ether_m: { name: '上エーテル', price: 140, mp: 0.8, stack: 16, need: 2, desc: 'MPを80%回復' },
   elixir: { name: 'エリクサー', price: 900, hp: 1, mp: 1, flat: 0, stack: 8, need: 3, desc: 'HPとMPを全回復' },
-  bento: { name: '灯守べんとう', price: 60, stack: 8, buff: 180, desc: '3分間、攻撃力+10%・自然回復アップ' },
+  bento: {
+    name: '灯守べんとう',
+    price: 60,
+    stack: 8,
+    buff: 180,
+    desc: 'HPを20%回復。3分間、攻撃力+10%・HPの自然回復量アップ',
+  },
   feather: { name: '帰還の羽', price: 30, stack: 16, desc: '街の星門へ戻る(ボス戦中は使えない)' },
 };
 export const ACCS = {
@@ -78,8 +84,8 @@ export const ACCS = {
   a_life: { name: '命の首飾り', desc: '最大HP +12%', hp: 0.12 },
   a_mind: { name: '魔力の耳飾り', desc: '最大MP +20%・MP回復 +50%', mp: 0.2, mpr: 0.5 },
   a_wind: { name: '疾風の羽飾り', desc: '移動速度 +10%・スキルの待ち時間 -8%', spd: 0.1, cdr: 0.08 },
-  a_blood: { name: '吸命の牙', desc: '与えたダメージの2%を回復', leech: 0.02 },
-  a_luck: { name: '幸運のコイン', desc: 'もらえるお金 +30%・素材が出やすい', gold: 0.3, drop: 0.35 },
+  a_blood: { name: '吸命の牙', desc: '与えたダメージの2%だけHPを回復', leech: 0.02 },
+  a_luck: { name: '幸運のコイン', desc: '魔物から得るお金+30%・素材が出やすくなる', gold: 0.3, drop: 0.35 },
   a_eye: { name: '星読みの瞳', desc: '会心率 +8%・会心ダメージ +20%', crit: 0.08, critd: 0.2 },
 };
 export const weaponName = (cls, t, p) => TIERS[t].w[cls] + (p ? ` +${p}` : '');

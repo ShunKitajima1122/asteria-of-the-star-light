@@ -505,7 +505,7 @@ export function buildTown(w, T, MD) {
     s.box(-2, 1, -7, 2, 1, -7, 'spruce_planks');
     npc('inn', s, 0, 1, -8);
     for (const x of [-7, -5]) s.bed(x, 1, -10, 'n', 14);
-    s.wallSign(-1, 4, 1, 's', '§l宿屋\n§rひだまり亭');
+    s.wallSign(-1, 4, 1, 's', '§l宿屋\n§r灯火亭');
     s.box(4, 1, -4, 6, 1, -4, P('spruce_slab', { half: 'top' }));
     s.set(5, 2, -4, 'candle');
     s.barrel(7, 1, -8);

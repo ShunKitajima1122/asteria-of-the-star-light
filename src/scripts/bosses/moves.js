@@ -48,13 +48,13 @@ const NONE = function* () {
 export const BOSS = {
   boss_granbel: {
     gap: [36, 24, 18],
-    intro: ['……ヨルガ……クル……', 'モリハ……ワタサヌ……'],
-    tip: '赤い円が光ったら、外へ出よう',
+    intro: ['……夜ガ来ル……。', 'コノ森ハ……ワタサヌ。'],
+    tip: '赤い円が光ったら、すぐ外へ',
     phases: [
       {
         at: 0.6,
         *run(B) {
-          say(B, '根ヨ……ミチヲ……トザセ……');
+          say(B, '根ヨ……森ノ道ヲ閉ザセ!');
           hold(B);
           anim(B, 'roar');
           voice(B, 1, 0.7);
@@ -69,7 +69,7 @@ export const BOSS = {
       {
         at: 0.3,
         *run(B) {
-          say(B, 'アア……アカリガ……マブシイ……');
+          say(B, 'アア……ソノ灯ハ……。');
           hold(B);
           anim(B, 'roar');
           voice(B, 1, 0.6);
@@ -183,13 +183,13 @@ export const BOSS = {
   },
   boss_anubir: {
     gap: [32, 22, 16],
-    intro: ['我が眠りをさます者は、誰ぞ。', '砂に還るがよい、小さき灯よ。'],
+    intro: ['誰ぞ。余の眠りを破るのは。', '小さき灯よ、砂に還れ。'],
     tip: '砂の柱が立つ場所から離れよう',
     phases: [
       {
         at: 0.6,
         *run(B) {
-          say(B, '目ざめよ、我が兵ども!');
+          say(B, '目覚めよ、わが兵よ!');
           hold(B);
           anim(B, 'roar');
           voice(B, 1, 0.8);
@@ -202,7 +202,7 @@ export const BOSS = {
       {
         at: 0.3,
         *run(B) {
-          say(B, '砂の都は、滅びぬ!');
+          say(B, 'わが都は、まだ滅びておらぬ!');
           hold(B);
           anim(B, 'roar');
           shake(loc(B), 0.4, 0.8);
@@ -324,13 +324,13 @@ export const BOSS = {
   },
   boss_fenris: {
     gap: [26, 18, 12],
-    intro: ['グルルル……ニンゲンノ、ニオイ……', '……サムイ……ココハ、サムイ……'],
-    tip: '突進は横へ、咆哮は円の内か外へ',
+    intro: ['グルル……人ノ、ニオイ……。', '寒イ……ドウシテ、コンナニ……。'],
+    tip: '突進は横へ。遠吠えは光る範囲の外へ',
     phases: [
       {
         at: 0.6,
         *run(B) {
-          say(B, '群レヨ……コイ!');
+          say(B, '仲間タチヨ……来イ!');
           hold(B);
           anim(B, 'roar');
           snd('mob.wolf.growl', loc(B), 1, 0.5);
@@ -344,7 +344,7 @@ export const BOSS = {
       {
         at: 0.3,
         *run(B) {
-          say(B, 'フブキヨ……スベテヲ……!');
+          say(B, '吹雪ヨ……スベテヲ隠セ!');
           hold(B);
           anim(B, 'roar');
           snd('mob.wolf.growl', loc(B), 1, 0.4);
@@ -468,8 +468,8 @@ export const BOSS = {
   },
   boss_volga: {
     gap: [34, 24, 16],
-    intro: ['グオオオオオオ……!!', '灰ニ……ナレ……!'],
-    tip: '炎のたまりを踏まず、衝撃波はジャンプ',
+    intro: ['グオオオオ……!', '灰ニナレ……何モカモ!'],
+    tip: '炎を避け、衝撃波は跳び越そう',
     phases: [
       {
         at: 0.6,
@@ -478,7 +478,7 @@ export const BOSS = {
           anim(B, 'roar');
           voice(B, 1, 0.8);
           shake(loc(B), 0.6, 1);
-          say(B, 'モエロ……モエロ……!');
+          say(B, '燃エロ……モット、燃エロ!');
           yield 20;
           yield* erupt(B, 3);
           go(B);
@@ -491,7 +491,7 @@ export const BOSS = {
           anim(B, 'roar');
           voice(B, 1, 0.6);
           shake(loc(B), 0.7, 1.2);
-          say(B, '星灯ハ……ワレノ、モノ……!');
+          say(B, '星灯ニ……触レルナ!');
           yield 18;
           summon(B, 'salamander', 2, { max: 2 });
           yield* erupt(B, 4);
@@ -627,16 +627,16 @@ export const BOSS = {
   boss_zephyr: {
     gap: [24, 16, 11],
     intro: [
-      '……その灯。なつかしい色だ。',
-      '私はそれを捨てた。守るものが、もう無かったからだ。',
-      '示してみろ。お前の灯が、夜に勝てるのかを。',
+      '……懐かしいな。その灯の色は。',
+      '私は捨てた。守るものを、すべて失ってな。',
+      '見せてみろ。お前の灯で、夜が明けるか。',
     ],
-    tip: '三段斬りのあとに、すきができる',
+    tip: '三段斬りの直後が反撃のチャンス',
     phases: [
       {
         at: 0.6,
         *run(B) {
-          say(B, 'まだだ。その程度では、夜は明けない。');
+          say(B, 'まだだ。私にも、そこまではできた。');
           hold(B);
           anim(B, 'cast');
           yield 12;
@@ -652,7 +652,7 @@ export const BOSS = {
       {
         at: 0.3,
         *run(B) {
-          say(B, '……なぜ、立ち上がれる。');
+          say(B, '……何がお前を立たせる?');
           hold(B);
           anim(B, 'roar');
           shake(loc(B), 0.4, 0.6);
@@ -771,22 +771,22 @@ export const BOSS = {
   boss_nox: {
     gap: [28, 20, 14],
     intro: [
-      'よく来た、小さな灯よ。ずいぶんと旨そうに育ったものだ。',
-      '星は、冷たくて甘い。だが……灯守の灯は、もっと甘い。',
-      'さあ、夜の底で眠るがいい。',
+      'おや。ひときわ甘い匂いがする。',
+      '星は冷たくて甘い。灯守の灯は……もっと甘い。',
+      'さあ、小さな灯よ。夜の底へおいで。',
     ],
-    tip: '弾の列は、すき間を歩いて抜けよう',
+    tip: '弾のすき間を歩いて抜けよう',
     phases: [
       {
         at: 0.7,
         *run(B) {
-          yield* dark(B, '灯など、吹けば消える。');
+          yield* dark(B, 'ふっ……ほら、もう暗い。');
         },
       },
       {
         at: 0.35,
         *run(B) {
-          yield* dark(B, 'なぜ、そこまでして灯をともす?');
+          yield* dark(B, 'まだともすのか。何度でも喰ってやる。');
         },
       },
     ],
@@ -896,26 +896,26 @@ export const BOSS = {
   },
   boss_nox2: {
     gap: [30, 22, 14],
-    intro: ['ハハハ……! 見よ、これが喰らった星々の姿だ!', '夜は終わらぬ。世界の灯を、すべて呑みこむまで!'],
-    tip: '波はジャンプ、赤い印からは離れよう',
+    intro: ['見えるか? 私が喰らった星々だ!', '最後のひとつまで、喰らい尽くしてやろう!'],
+    tip: '波は跳び越え、赤い印からは離れよう',
     still: true,
     phases: [
       {
         at: 0.75,
         *run(B) {
-          yield* devour(B, 'まずは、その灯籠から喰ろうてやろう。');
+          yield* devour(B, 'まずは、灯籠の火からだ。');
         },
       },
       {
         at: 0.5,
         *run(B) {
-          yield* devour(B, '足りぬ……まだ足りぬ!');
+          yield* devour(B, '足りぬ……もっと、もっとだ!');
         },
       },
       {
         at: 0.25,
         *run(B) {
-          yield* devour(B, 'なぜだ……なぜ、消えぬ……!!');
+          yield* devour(B, 'なぜだ……なぜ、その灯だけが消えぬ!');
         },
       },
     ],
@@ -1057,7 +1057,7 @@ function* dark(B, t) {
   B.lampsOff();
   B.f.mod = 0.12;
   B.darkUntil = now() + 900;
-  for (const p of inA(B)) p.sendMessage(`§6${G.quest} 灯籠が消えた! 4つともともし直して、闇の守りをやぶろう!`);
+  for (const p of inA(B)) p.sendMessage(`§6${G.quest} 灯籠が消えた! 四つすべてに火をともして、闇の守りを破れ!`);
   snd('mob.wither.break_block', loc(B), 0.7, 0.7);
   let i = 0;
   while (B.lamps.some(v => !v) && now() < B.darkUntil) {
@@ -1075,8 +1075,8 @@ function* dark(B, t) {
   B.lampsOn();
   pose(B, 2);
   B.f.mod = 1.35;
-  say(B, 'ぐっ……まぶしい……!');
-  for (const p of inA(B)) p.sendMessage(`§e${G.quest} 闇の守りがくずれた! いまだ!`);
+  say(B, 'ぐっ……その光を消せ……!');
+  for (const p of inA(B)) p.sendMessage(`§e${G.quest} 闇の守りが消えた! 今だ、攻めこめ!`);
   snd('random.glass', loc(B), 1, 0.5);
   fx.wave(loc(B), 10, 'gold', 0.8);
   shake(loc(B), 0.4, 0.6);
@@ -1093,10 +1093,10 @@ function* devour(B, t) {
   shake(loc(B), 0.6, 1.2);
   B.lampsOff();
   B.f.mod = 0.4;
-  B.tipT = '灯籠をともし、そのそばへ逃げこめ!';
+  B.tipT = '灯籠を一つともせ! そばを離れるな!';
   for (const p of inA(B)) {
-    p.sendMessage(`§c${G.quest} すべてを呑む闇が来る! 灯籠をともして、そのそばへ!`);
-    banner(p, '§6灯籠をともせ!', '§eともした灯籠のそばへ!', 46, 3, 8);
+    p.sendMessage(`§c${G.quest} 闇が来る! 灯籠に触れて火をともし、その場にとどまれ!`);
+    banner(p, '§6灯籠を一つともせ!', '§e光の中から出るな!', 46, 3, 8);
   }
   const T = 150;
   for (let i = 0; i < T; i += 10) {

@@ -83,7 +83,7 @@ export function register(p, id) {
   if (d.warps.includes(id)) return false;
   d.warps.push(id);
   dirty(p);
-  p.sendMessage(`§b${G.star} 星門「${placeOf(id).name}」を記録した。ほかの星門から、いつでもここへ飛べます。`);
+  p.sendMessage(`§b${G.star} 星門に「${placeOf(id).name}」を記録した。ほかの星門からここへ飛べる。`);
   psnd(p, 'beacon.activate', 0.8, 1.5);
   return true;
 }
@@ -99,7 +99,7 @@ export const setRest = (p, id, quiet) => {
     dirty(p);
     if (!quiet)
       p.sendMessage(
-        `§a${G.star} 復帰地点を「${placeOf(id).name}」にした。${dg ? `§7(この${id === 'd_castle' ? '城' : '迷宮'}で倒れると、ここへ戻ります)` : ''}`,
+        `§a${G.star} 倒れたときの戻り先が「${placeOf(id).name}」になった。${dg ? `§7(この${id === 'd_castle' ? '城' : '迷宮'}で倒れると、ここへ戻ります)` : ''}`,
       );
   }
 };
@@ -110,7 +110,7 @@ export function spring(p, id) {
   fx.wave(p.location, 3, 'gold', 0.6);
   fx.burst('rise', up(p.location, 0.2), 'gold', 26, 1);
   psnd(p, 'beacon.power', 0.8, 1.6);
-  p.onScreenDisplay.setActionBar('§a灯のあたたかさに包まれ、HPとMPが全回復した');
+  p.onScreenDisplay.setActionBar('§aあたたかな灯に包まれ、HPとMPが全回復した');
   P(p).silent = now() + 40;
   register(p, id);
   save(p);
@@ -135,9 +135,12 @@ export const openWarp = (p, from) =>
     const d = P(p).d,
       l = ORDER.filter(k => d.warps.includes(k) && k !== from);
     if (!l.length) {
-      await menu(p, '星門', '\nまだ、ほかの星門を記録していません。\n旅先で青い水晶を見つけたら触れてみましょう。\n', [
-        { t: 'とじる' },
-      ]);
+      await menu(
+        p,
+        '星門',
+        '\nほかの星門はまだ記録されていません。\n旅先で青い水晶を見つけたら、触れてみましょう。\n',
+        [{ t: 'とじる' }],
+      );
       return;
     }
     await menu(p, '星門', 'どこへ飛びますか?', [

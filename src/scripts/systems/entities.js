@@ -165,7 +165,7 @@ export function initEntities() {
       name: `§b星門\n§7${w.name}`,
       view: p => ({ lit: P(p).d.warps.includes(id) ? 1 : 0 }),
       use: p => {
-        if (!P(p).d.cls) return void p.sendMessage('§7…水晶はしずかに光っている。');
+        if (!P(p).d.cls) return void p.sendMessage('§7水晶の奥で、かすかに光が揺れている。');
         if (register(p, id)) {
           fx.beam(w.crystal, 'cyan', 5, 1, 1.2);
           syncEntities();
@@ -248,7 +248,7 @@ export function takeStar(p, i) {
   fx.burst('rise', up(l, 0.5), 'gold', 24, 0.8);
   psnd(p, 'random.levelup', 0.5, 1.9);
   note(p, `§e${G.star} 星のかけら ${d.stars.length} / ${MD.stars.length}`);
-  if (d.stars.length === 1) p.sendMessage('§7きらきら光る「星のかけら」。街の星読みルナが集めているようだ。');
+  if (d.stars.length === 1) p.sendMessage('§7指先で、星のかけらがまたたいた。街の星読みルナに見せてみよう。');
   save(p);
   syncEntities();
 }

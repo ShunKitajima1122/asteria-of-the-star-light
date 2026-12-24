@@ -23,11 +23,11 @@ export const talk = (p, id, e) =>
     if (e) safe(() => e.playAnimation('animation.aster.talk', { blendOutTime: 0.2 }));
     if (m.type === 'talk' && m.npc === id) {
       const at = d.main;
-      if (!(await pages(p, nm, m.pages, at === STEP.WAKE ? '力をえらぶ' : 'わかった'))) return;
+      if (!(await pages(p, nm, m.pages, at === STEP.WAKE ? '力を選ぶ' : 'わかった'))) return;
       if (at === STEP.WAKE) {
         const c = await pickClass(
           p,
-          'キミの中の灯は、どんな形をしている?\n\n§7あとから街の導師オルドに頼めば、変えることもできます。',
+          'その灯を、どんな力に変えようか?\n\n§7職業はあとで、街の導師オルドに頼むと変えられます。',
         );
         if (c === 'no') return;
         setClass(p, c);
@@ -37,7 +37,7 @@ export const talk = (p, id, e) =>
     }
     if (!d.cls) {
       await pages(p, nm, [
-        id === 'tomori' ? line(n, d) : '…おや、見ない顔だね。\n祠の精霊が、だれかを待っていたようだよ。',
+        id === 'tomori' ? line(n, d) : 'はじまりの祠で、光る精霊が誰かを待っていたよ。\n……もしかして、きみのことかな?',
       ]);
       return;
     }

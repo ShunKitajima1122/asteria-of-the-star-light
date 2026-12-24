@@ -61,8 +61,8 @@ function forge(p, w) {
         ? `§e${G.mark} 強化 +${n + 1}§r  ${statLine(s, a, k, kn)}\n  ${cost(d, c.gold)}\n  ${need(d, { [c.mat]: c.count })}\n\n`
         : '§7これ以上は強化できません。§r\n\n') +
       (u
-        ? `§e${G.mark} ${w ? u.w[CLASSES[d.cls].weapon] : u.a}§r  ${statLine(s, b, k, kn)}\n  ${cost(d, u.gold)}\n  ${need(d, u.mats)}\n  §7(いまの強化値の半分を引きつぎます)§r`
-        : '§6最高の装備です。§r');
+        ? `§e${G.mark} ${w ? u.w[CLASSES[d.cls].weapon] : u.a}§r  ${statLine(s, b, k, kn)}\n  ${cost(d, u.gold)}\n  ${need(d, u.mats)}\n  §7(今の強化値の半分を引き継ぎます。端数は切り捨てます。)§r`
+        : '§6これが最上位の装備です。§r');
     return {
       title: w ? '鍛冶屋' : '防具工房',
       body,
@@ -118,7 +118,7 @@ const sell = p =>
       l = Object.keys(MATS).filter(k => d.mats[k] > 0);
     return {
       title: '素材を売る',
-      body: `${wallet(d)}\n\n${l.length ? '売る素材を選んでください。§7強化や製作に使うので、売りすぎに注意。§r' : '売れる素材がありません。'}`,
+      body: `${wallet(d)}\n\n${l.length ? '売る素材を選んでください。§7装備を作ったり鍛えたりする分は残しておきましょう。§r' : '売れる素材がありません。'}`,
       buttons: [
         ...l.map(k => ({
           t: `${MATS[k].name} ×${d.mats[k]}\n§81つ ${MATS[k].sell}G`,
@@ -201,7 +201,7 @@ export const MENUS = {
         !(await confirm(
           p,
           '灯火亭',
-          `${wallet(d)}\n\n一晩 ${c ? c + 'G' : '§a無料§r'} です。休むとHPとMPが全回復し、\n倒れたときは街で目をさますようになります。`,
+          `${wallet(d)}\n\n一泊 ${c ? c + 'G' : '§a無料§r'}\nHPとMPが全回復します。\n旅先で倒れたときの戻り先が、街に変わります。`,
           '泊まる',
         ))
       )
@@ -218,7 +218,7 @@ export const MENUS = {
         full(p);
         setRest(p, 'town');
         psnd(p, 'random.levelup', 0.5, 1.8);
-        p.sendMessage('§aぐっすり眠って、すっかり元気になった!');
+        p.sendMessage('§a干したてのシーツにくるまって眠った。HPとMPが全回復した!');
         save(p);
       });
       return 'end';
@@ -228,23 +228,28 @@ export const MENUS = {
     t: 'ひと休み・買い物',
     i: 'm_bed',
     f: p =>
-      menu(p, '旅の宿営地', `${wallet(D(p))}\n\nたき火にあたれば、HPとMPが全回復します。`, [
-        {
-          t: '休む(無料)',
-          i: 'm_bed',
-          f: () => {
-            full(p);
-            setRest(p, 'c_' + nearCamp(p));
-            register(p, nearCamp(p));
-            fx.burst('rise', p.location, 'gold', 20, 0.8);
-            psnd(p, 'beacon.power', 0.7, 1.6);
-            p.sendMessage('§aHPとMPが全回復した!');
-            save(p);
+      menu(
+        p,
+        '旅の宿営地',
+        `${wallet(D(p))}\n\nたき火で休むとHPとMPが全回復します。\n旅先で倒れたときは、この宿営地に戻ります。`,
+        [
+          {
+            t: '休む(無料)',
+            i: 'm_bed',
+            f: () => {
+              full(p);
+              setRest(p, 'c_' + nearCamp(p));
+              register(p, nearCamp(p));
+              fx.burst('rise', p.location, 'gold', 20, 0.8);
+              psnd(p, 'beacon.power', 0.7, 1.6);
+              p.sendMessage('§aたき火で体が温まった。HPとMPが全回復した!');
+              save(p);
+            },
           },
-        },
-        { t: '道具を買う', i: 'm_bag', f: () => buy(p, '旅の道具', d => stock(d).filter(k => k !== 'elixir')) },
-        { t: 'やめる', i: 'm_exit' },
-      ]),
+          { t: '道具を買う', i: 'm_bag', f: () => buy(p, '旅の道具', d => stock(d).filter(k => k !== 'elixir')) },
+          { t: 'やめる', i: 'm_exit' },
+        ],
+      ),
   },
   class: {
     t: '導師に教えを請う',
@@ -256,14 +261,14 @@ export const MENUS = {
           b = 60 * d.lv;
         return {
           title: '導師オルド',
-          body: `${wallet(d)}\n\n職業: §b${CLASSES[d.cls].name}§r  Lv${d.lv}\n能力点 §e${d.ap}§r  スキル点 §e${d.sp}§r\n\n§7割りふりは手帳の「能力・スキル」から行えます。`,
+          body: `${wallet(d)}\n\n職業: §b${CLASSES[d.cls].name}§r  Lv${d.lv}\n能力点 §e${d.ap}§r  スキル点 §e${d.sp}§r\n\n§7点の割りふりは手帳の「能力・スキル」で行えます。`,
           buttons: [
             {
               t: `ふり直し  §2${a}G\n§8能力とスキルの点をすべて戻す`,
               i: 'm_status',
               f: async () => {
                 if (d.gold < a) return void (no(p), p.sendMessage('§cお金が足りません。'));
-                if (!(await confirm(p, 'ふり直し', '割りふった能力点とスキル点をすべて戻します。\nよろしいですか?')))
+                if (!(await confirm(p, 'ふり直し', '使った能力点とスキル点がすべて戻ります。\nふり直しますか?')))
                   return;
                 gold(p, -a);
                 respec(d);
@@ -280,7 +285,7 @@ export const MENUS = {
                 if (d.gold < b) return void (no(p), p.sendMessage('§cお金が足りません。'));
                 const c = await pickClass(
                   p,
-                  `いまは ${CLASSES[d.cls].name} です。\n能力点とスキル点も戻ります。`,
+                  `今の職業は${CLASSES[d.cls].name}です。\n転職すると、使った能力点とスキル点がすべて戻ります。`,
                   d.cls,
                 );
                 if (!c || c === 'no') return;
@@ -321,7 +326,13 @@ export const MENUS = {
                     t: `取り消す: ${ENEMIES[h.k].name} ${h.c}/${h.n}`,
                     i: 'm_exit',
                     f: async () => {
-                      if (await confirm(p, '依頼の取り消し', 'この依頼をやめますか?')) {
+                      if (
+                        await confirm(
+                          p,
+                          '依頼の取り消し',
+                          '依頼を取り消すと、ここまでの討伐数が失われます。\n取り消しますか?',
+                        )
+                      ) {
                         d.hunts.splice(i, 1);
                         dirty(p);
                       }
@@ -353,7 +364,7 @@ export const MENUS = {
       if (i < 0) {
         const n = STAR_REWARDS[d.starR];
         await pages(p, '星読みルナ', [
-          `見つけた星のかけら: §e${d.stars.length} / ${MD.stars.length}§r\n\n${n ? `あと ${n.n - d.stars.length} つで、お礼をあげられるわ。\n星は、高い所や道の外れでよく光っているの。` : 'ぜんぶ見つけてくれたのね。ありがとう。'}`,
+          `見つけた星のかけら: §e${d.stars.length} / ${MD.stars.length}§r\n\n${n ? `あと${n.n - d.stars.length}個で、次の星を空に帰せるわ。\n高い所や道の脇で、小さな光を探してみて。` : 'もう迷子の星はいないわ。……ありがとう。'}`,
         ]);
         return;
       }
@@ -376,7 +387,7 @@ export const book = p =>
     const d = D(p);
     return {
       title: '魔物図鑑',
-      body: `出会った魔物: ${Object.keys(d.book).filter(k => ENEMIES[k] && !ENEMIES[k].prop).length} / ${Object.values(ENEMIES).filter(e => !e.prop).length}`,
+      body: `倒した魔物(ボスを除く): ${Object.keys(d.book).filter(k => ENEMIES[k] && !ENEMIES[k].prop).length} / ${Object.values(ENEMIES).filter(e => !e.prop).length}`,
       buttons: [
         ...Object.entries({ ...ENEMIES, ...BOSSES })
           .filter(([, e]) => !e.prop)
@@ -415,7 +426,7 @@ export async function pickClass(p, text, now) {
   while (p.isValid) {
     const c = await menu(
       p,
-      '灯の力をえらぶ',
+      '灯の力を選ぶ',
       text,
       Object.entries(CLASSES)
         .filter(([k]) => k !== now)
@@ -432,7 +443,7 @@ export async function pickClass(p, text, now) {
       await confirm(
         p,
         K.name,
-        `\n${K.desc}\n\n§b操作§r\n${K.how}\n\nスキルはホットバー2〜5番目に入ります。\n持って「使う」で発動します。\n\nこの力でよろしいですか?`,
+        `\n${K.desc}\n\n§b操作§r\n${K.how}\n\nスキルはホットバーの2〜5番に並びます。\nスキルを手に持ち、「使う」で発動します。\n\nこの力を選びますか?`,
         'この力にする',
         'ほかも見る',
       )
@@ -451,13 +462,13 @@ export function setClass(p, c) {
   save(p);
   psnd(p, 'random.totem', 0.5, 1.3);
   fx.beam(p.location, 'gold', 5, 1.2, 1.4);
-  banner(p, `§6${CLASSES[c].name}`, '§e灯の力が目ざめた');
+  banner(p, `§6${CLASSES[c].name}`, '§e手のひらの灯が、力に変わった');
 }
 const memory = p =>
   menu(
     p,
     '追憶の戦い',
-    '倒したボスの記憶と、もう一度戦えます。\n記憶の中のボスは、いまのあなたに合わせて強くなります。\n(仲間がいるときは、同じ部屋にいる全員で戦えます)',
+    'あの日の強敵に、もう一度挑みます。\n追憶の中では、挑む人のレベルに応じてボスが強くなります。\n同じ部屋にいる仲間も戦いに加われます。',
     [
       ...LIGHT_IDS.map(k => ({
         t: `${BOSSES[LIGHTS[k].boss].name}\n§8${LIGHTS[k].place}`,

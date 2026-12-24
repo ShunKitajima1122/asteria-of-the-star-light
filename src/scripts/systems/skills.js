@@ -348,7 +348,7 @@ export function cast(p, id) {
     t = now();
   if (!k || k.cls !== d.cls || r.ko) return false;
   if (!learned(d).includes(id)) {
-    err(p, `${k.name}は Lv${k.lv} で覚えます`);
+    err(p, `${k.name}はLv${k.lv}で覚えます`);
     return false;
   }
   const left = (r.cd[id] ?? 0) - t;
@@ -357,7 +357,7 @@ export function cast(p, id) {
     return false;
   }
   if (d.mp < k.mp) {
-    err(p, `MPが足りない (${k.mp}必要)`);
+    err(p, `MPが足りない (必要なMP ${k.mp})`);
     return false;
   }
   if (DO[id](p, k.pow ? skillPow(p, id) : 0) === false) {

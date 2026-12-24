@@ -60,7 +60,9 @@ export function join(p, first) {
       later(20, () => p.isValid && warpTo(p, placeOf('town')));
     }
     if (first)
-      p.sendMessage('§6『星灯のアステリア』§f おかえりなさい、灯守さん。§7(手帳を「使う」とメニューが開きます)');
+      p.sendMessage(
+        '§6『星灯のアステリア』§f おかえりなさい、灯守さん。\n§7「灯守の手帳」を手に持ち、「使う」で旅の続きを確認できます。',
+      );
   }
 }
 /** データを消して最初から始める */
@@ -123,7 +125,7 @@ export function consume(p, id) {
   if ((r.cd.item ?? 0) > t) return false;
   if (id === 'feather') {
     if (r.dg && DG[r.dg].boss) {
-      say(p, '§cボスの力で、羽が光らない!');
+      say(p, '§c羽が光らない! ボス戦中は帰還できない');
       return false;
     }
     if (r.warping) return false;
@@ -145,7 +147,7 @@ export function consume(p, id) {
   if (I.buff) {
     r.bento = t + I.buff * 20;
     heal(p, s.maxHp * 0.2);
-    p.sendMessage('§e力がわいてきた! §73分間、攻撃力+10%・自然回復アップ');
+    p.sendMessage('§eおなかが満ちて、力がわいてきた! §73分間、攻撃力+10%・HPの自然回復量アップ');
   }
   r.poison = null;
   psnd(p, I.buff ? 'random.eat' : 'random.drink', 0.8, 1.1);
@@ -169,7 +171,7 @@ export function knockout(p, f) {
   safe(() => {
     for (const c of [2, 6]) p.inputPermissions.setPermissionCategory(c, false);
   });
-  banner(p, '§c力尽きた……', '§7灯は、まだ消えていない', 40, 6, 10);
+  banner(p, '§c力尽きた……', '§7それでも、灯火は消えず', 40, 6, 10);
   fade(p, 1, 1, 1);
   later(
     26,
@@ -185,7 +187,7 @@ export function knockout(p, f) {
       r.dg = null;
       safe(() => p.extinguishFire());
       p.sendMessage(
-        `§e「${l.name}」で目をさました。${lost ? `§7 (${fmt(lost)}G を落とした)` : ''}${f?.boss ? '\n§7ヒント: レベルを上げたり、装備を強化してから挑むと楽になります。' : ''}`,
+        `§e「${l.name}」で目を覚ました。${lost ? `§7 (${fmt(lost)}Gを落とした)` : ''}${f?.boss ? '\n§7街で装備を強化するか、レベルを上げてからもう一度挑もう。' : ''}`,
       );
       save(p);
     },
@@ -246,7 +248,7 @@ export function tickPlayer(p) {
     if (g.id === 'town' && !d.warps.includes('town') && d.main >= STEP.ELDER)
       later(
         60,
-        () => p.isValid && p.sendMessage('§7広場の青い水晶「星門」に触れると、この街へいつでも飛べるようになります。'),
+        () => p.isValid && p.sendMessage('§7広場の青い水晶は「星門」。触れておくと、旅先の星門から街に帰れます。'),
       );
     if (g.id !== 'sea' && !first) banner(p, `${g.color}${g.name}`, `§7${g.sub}${g.lv ? `  Lv${g.lv}` : ''}`, 36, 8, 14);
   }
@@ -286,7 +288,7 @@ function bounds(p, r, l, g) {
     m = 7;
   if (l.x < B.x0 + m || l.x > B.x1 - m || l.z < B.z0 + m || l.z > B.z1 - m) {
     if (p.getGameMode() === GameMode.Creative) return;
-    say(p, '§7…濃い霧で、これ以上は進めない', 40);
+    say(p, '§7霧が深くて、これ以上は進めない', 40);
     const q = {
       x: Math.max(B.x0 + m + 4, Math.min(B.x1 - m - 4, l.x)),
       y: l.y,
@@ -303,7 +305,7 @@ function bounds(p, r, l, g) {
       p,
       r.d.warps.includes('castle') && l.z < -285 ? placeOf('castle') : l.z < -200 ? placeOf('cape') : MD.warps.town,
     );
-    p.sendMessage('§7やわらかな光に、すくい上げられた。');
+    p.sendMessage('§7落ちていく体を、やわらかな光がすくい上げた。');
   } else r.fall = 0;
 }
 export function initPlayers() {

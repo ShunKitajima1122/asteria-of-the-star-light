@@ -16,7 +16,7 @@ const next = p => {
   const d = P(p).d,
     m = main(d);
   if (!m) return;
-  p.sendMessage(`§6${G.quest} 次の目的: §e${m.title}\n§7   ${m.goal}`);
+  p.sendMessage(`§6${G.quest} 次の目的 §e${m.title}\n§7   ${m.goal}`);
 };
 /** 本編を1つ進める */
 export function advance(p, from) {
@@ -65,7 +65,7 @@ export function subFinish(p, k) {
   d.sub[k] = 'done';
   d.gp += 2;
   psnd(p, 'random.levelup', 0.7, 1.5);
-  p.sendMessage(`§6${G.check} クエスト「${s.name}」を達成した!`);
+  p.sendMessage(`§6${G.check} 「${s.name}」を終えた!`);
   reward(p, s.reward);
   return true;
 }
@@ -109,7 +109,7 @@ export function rankUp(p) {
   while (d.rank + 1 < RANKS.length && d.gp >= RANKS[d.rank + 1].p) {
     d.rank++;
     const r = RANKS[d.rank];
-    banner(p, `§6ギルドランク ${r.n}`, '§eランクが上がった!', 40, 5, 10);
+    banner(p, `§6ギルドランク ${r.n}`, '§eギルドでの働きが認められた!', 40, 5, 10);
     psnd(p, 'random.totem', 0.5, 1.2);
     reward(p, r.reward, `ランク${r.n}のごほうび`);
   }
@@ -149,7 +149,7 @@ export function onKill(p, f) {
       ch = true;
       pop2(p, `§e討伐 ${h.c}/${h.n}`);
       if (h.c === h.n) {
-        p.sendMessage(`§a${G.check} 討伐依頼「${ENEMIES[k].name}」を達成! ギルドへ報告しよう。`);
+        p.sendMessage(`§a${G.check} ${ENEMIES[k].name}の討伐完了! ギルドのミナに報告しよう。`);
         psnd(p, 'random.orb', 0.8, 0.9);
       }
     }
