@@ -1,0 +1,29 @@
+name: 参加の申し出
+description: 自分で（またはAIを使って）ソースを直し、提案したい方はこちら
+title: '参加: '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        このワールドの改変と公開は、作者の許可を受けた方だけができます。作者がこのIssueで許可してから、直し始めてください。
+  - type: textarea
+    id: plan
+    attributes:
+      label: 直したいこと
+      description: 直す場所や内容を、分かる範囲で書いてください
+    validations:
+      required: true
+  - type: input
+    id: ai
+    attributes:
+      label: 使うAI（使う場合）
+      placeholder: 例）Claude Code
+  - type: checkboxes
+    id: agree
+    attributes:
+      label: 確認
+      options:
+        - label: '[利用条件](https://github.com/ShunKitajima1122/asteria-of-the-star-light/blob/main/LICENSE.md)と[参加の手引き](https://github.com/ShunKitajima1122/asteria-of-the-star-light/blob/main/CONTRIBUTING.md)を読みました'
+          required: true
+        - label: 許可を受けても、直したワールドを配布したり、ほかの場所で公開したりしません
+          required: true

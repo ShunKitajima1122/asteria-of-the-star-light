@@ -1,0 +1,2 @@
+# 書式だけをそろえたコミット。git blame で飛ばすための一覧(git config blame.ignoreRevsFile .git-blame-ignore-revs)
+6b03791de8aeb1bb2c310aff05d891dfa10f9be6

@@ -1,0 +1,6 @@
+# GitHubで自動プレイの試験を行うための、作者の同意
+#   true にすると、提案のたびに、Minecraftの公式サーバーをGitHubのパソコンにダウンロードして試験します。
+#   次の2つを読み、同意できる場合だけ、作者(リポジトリの持ち主)が true に変えてください。
+#     Minecraftの利用規約     https://www.minecraft.net/eula
+#     プライバシーポリシー    https://go.microsoft.com/fwlink/?LinkId=521839
+eula=false

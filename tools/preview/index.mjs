@@ -61,7 +61,8 @@ if (what === 'models' && rest[0]) {
   sheet(ENEMIES, k => k.startsWith('npc_'), 'models-people');
   sheet(DEVICES, k => !k.endsWith('_on'), 'models-devices');
 } else if (what === 'icons') save(drawIcons(), 'icons');
-else if (what === 'map') await see({ w: 1088, h: 1440, eye: [0, 400, -88], at: [0, 0, -88], ortho: 360 }, 'map');
+// 次の2つは、遊び方ガイド(generator/guide.mjs)の地図と同じ範囲
+else if (what === 'map') await see({ w: 1400, h: 1966, eye: [0, 420, -90], at: [0, 0, -90], ortho: 330 }, 'map');
 else if (what === 'town') await see({ w: 1200, h: 1200, eye: [0.5, 300, 0.5], at: [0.5, 0, 0.5], ortho: 72 }, 'town');
 else if (what === 'room') {
   const D = readJson(path.join(ROOT, 'build/mapdata.json')).dungeons[rest[0]],

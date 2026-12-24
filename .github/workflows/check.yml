@@ -1,0 +1,132 @@
+# 提案(プルリクエスト)と main への反映のたびに、作り直しと点検を行い、遊べるワールドを添付する
+name: 点検
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 作り直しと点検
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      play: ${{ steps.eula.outputs.accepted }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 提案のときは、取り込んだ後の姿(HEAD)と、取り込む前の main(HEAD^1)の両方を使う
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: 確認用の印を決める(例 pr12-ab12cd3)
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: echo "LABEL=${PR:+pr$PR-}${SHA::7}" >> "$GITHUB_ENV"
+      - name: 作り直す
+        run: npm run build -- --trial "$LABEL"
+      - name: 点検する
+        run: npm run check
+
+      - name: 遊べるワールドを添付する
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/Asteria-${{ env.LABEL }}.mcworld
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: 前の版との違いを一覧にする
+        if: github.event_name == 'pull_request'
+        # 前の版のほうが壊れていて比べられないときも、直す提案を止めない
+        continue-on-error: true
+        run: |
+          git worktree add -q ../base HEAD^1
+          (cd ../base && npm ci && npm run build -- --trial "$LABEL") > ../base.log 2>&1 || { tail -30 ../base.log; exit 1; }
+          npm run --silent compare -- ../base | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # 公式サーバーを使う試験は、作者が利用規約に同意しているときだけ行う。提案の中で書きかえられても効かないように、main の内容を見る
+      - name: 自動プレイの試験を行うかを決める
+        id: eula
+        run: |
+          ref=HEAD
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then ref=HEAD^1; fi
+          if git show "$ref:.github/minecraft-eula.txt" | tr -d '\r' | grep -qx 'eula=true'; then
+            echo 'accepted=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::notice::自動プレイの試験は飛ばします。行うには、作者の同意が必要です(docs/release.md)'
+          fi
+      - name: 試験に使う物を渡す
+        if: steps.eula.outputs.accepted == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: build
+          path: |
+            build/world
+            build/mapdata.json
+            build/routes.js
+          retention-days: 1
+
+  play:
+    name: 自動プレイ ${{ matrix.part }}/4
+    needs: build
+    if: needs.build.outputs.play == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: build
+          path: build
+      - uses: actions/cache@v6
+        with:
+          path: .bds
+          key: bedrock-server-${{ hashFiles('tools/server/files.mjs') }}
+      - name: 公式サーバーを用意する
+        run: npm run server -- --download --accept-eula
+      - name: 試験する
+        run: npm test -- --shard ${{ matrix.part }}/4 --jobs 3
+      - name: 不合格のときは、記録を添付する
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: play-log-${{ matrix.part }}
+          path: build/test/logs
+          retention-days: 7
+
+  result:
+    name: 結果
+    needs: [build, play]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 作り直しと点検が合格し、試験に不合格がないこと
+        env:
+          BUILD: ${{ needs.build.result }}
+          PLAY: ${{ needs.play.result }}
+        run: |
+          echo "作り直しと点検: $BUILD / 自動プレイ: $PLAY"
+          [ "$BUILD" = success ] && { [ "$PLAY" = success ] || [ "$PLAY" = skipped ]; }
