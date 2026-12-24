@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+.bds/
+package-lock.json
+
+# データと、道具が書き出すファイル
+generator/data/
+src/test/routes.js
+
+# 文書は手で折り返しを決める
+*.md

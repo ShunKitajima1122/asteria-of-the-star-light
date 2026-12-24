@@ -1,28 +1,478 @@
 // 街の施設
-import { P, dirty, save } from '../core/store.js'; import { S, derive, refresh, gold, mat, hasMats, give, full, reward, learned } from '../core/stats.js'; import { loop, menu, confirm, pages, session } from '../core/ui.js'; import { TIERS, plusCost, PLUS_MAX, MATS, ITEMS, ACCS, WEAPON_ATK, ARMOR_DEF, weaponName, armorName } from '../data/items.js'; import { CLASSES } from '../data/classes.js'; import { ENEMIES, BOSSES } from '../data/enemies.js'; import { RANKS, STAR_REWARDS, STEP } from '../data/quests.js'; import { LIGHTS, LIGHT_IDS } from '../data/world.js'; import MD from '../data/mapdata.js'; import { cleared, huntOffers, huntAccept, huntFinish, starReady } from './quest.js'; import { setRest, fade, warpTo, register } from './warp.js'; import { fmt, later } from '../core/util.js'; import { banner } from '../core/screen.js'; import { psnd, fx } from '../core/fx.js'; import G from '../data/glyph.js'; import { gearSync } from './gear.js'; import { rematch } from './dungeon.js';
-const D = p => P(p).d, wallet = d => `${G.gold} 所持金 §e${fmt(d.gold)}G§r`; const no = p => psnd(p, 'note.bass', .7, .7); const need = (d, m) => Object.entries(m ?? {}).map(([k, n]) => `${(d.mats[k] ?? 0) >= n ? '§a' : '§c'}${MATS[k].name} ${d.mats[k] ?? 0}/${n}§r §8(${MATS[k].from})§r`).join('\n  '); const cost = (d, g) => `${d.gold >= g ? '§a' : '§c'}${fmt(g)}G§r`;
-export const statLine = (a, b, k, t, f = Math.round) => f(a[k]) === f(b[k]) ? '' : `${t} ${f(a[k])} ${G.to} §a${f(b[k])}§r`;
-function forge(p, w) { const T = w ? 'wT' : 'aT', L = w ? 'wP' : 'aP'; return loop(p, () => { const d = D(p), t = d[T], n = d[L], nm = w ? weaponName(CLASSES[d.cls].weapon, t, n) : armorName(t, n), s = S(p), k = w ? 'atk' : 'def', kn = w ? '攻撃力' : '守り'; const c = n < PLUS_MAX ? plusCost(t, n) : null, u = TIERS[t + 1]; const a = c && derive({ ...d, [L]: n + 1 }), b = u && derive({ ...d, [T]: t + 1, [L]: Math.floor(n / 2) });
-  const body = `${wallet(d)}\n\n§f装備中: §b${nm}§r\n\n` + (c ? `§e${G.mark} 強化 +${n + 1}§r  ${statLine(s, a, k, kn)}\n  ${cost(d, c.gold)}\n  ${need(d, { [c.mat]: c.count })}\n\n` : '§7これ以上は強化できません。§r\n\n') + (u ? `§e${G.mark} ${w ? u.w[CLASSES[d.cls].weapon] : u.a}§r  ${statLine(s, b, k, kn)}\n  ${cost(d, u.gold)}\n  ${need(d, u.mats)}\n  §7(いまの強化値の半分を引きつぎます)§r` : '§6最高の装備です。§r');
-  return { title: w ? '鍛冶屋' : '防具工房', body, buttons: [c && { t: `強化する (+${n + 1})`, i: w ? `${CLASSES[d.cls].weapon}_${t}` : `chest_${t}`, f: () => { if (d.gold < c.gold || !hasMats(d, { [c.mat]: c.count })) { no(p); p.sendMessage('§cお金か素材が足りません。'); return; } gold(p, -c.gold); mat(p, c.mat, -c.count); d[L]++; done(p, `${nm} を +${n + 1} に強化した!`); } }, u && { t: '新しく作る', i: w ? `${CLASSES[d.cls].weapon}_${t + 1}` : `chest_${t + 1}`, f: () => { if (d.gold < u.gold || !hasMats(d, u.mats)) { no(p); p.sendMessage('§cお金か素材が足りません。'); return; } gold(p, -u.gold); for (const m in u.mats) mat(p, m, -u.mats[m]); d[T]++; d[L] = Math.floor(n / 2); done(p, `${w ? weaponName(CLASSES[d.cls].weapon, d[T], d[L]) : armorName(d[T], d[L])} を手に入れた!`); } }, { t: '素材を売る', i: 'coin', f: () => sell(p) }, { t: 'やめる', i: 'm_exit', v: 'end' }] }; }); }
-const done = (p, t) => { refresh(p); gearSync(p, true); save(p); psnd(p, 'random.anvil_use', .8, 1.1); fx.burst('sparks', { ...p.location, y: p.location.y + 1.2 }, 'gold', 18, .6); p.sendMessage(`§6${G.star} ${t}`); };
-const sell = p => loop(p, () => { const d = D(p), l = Object.keys(MATS).filter(k => d.mats[k] > 0); return { title: '素材を売る', body: `${wallet(d)}\n\n${l.length ? '売る素材を選んでください。§7強化や製作に使うので、売りすぎに注意。§r' : '売れる素材がありません。'}`, buttons: [...l.map(k => ({ t: `${MATS[k].name} ×${d.mats[k]}\n§81つ ${MATS[k].sell}G`, i: k, f: async () => { const n = d.mats[k], v = await menu(p, MATS[k].name, `いくつ売りますか?  §7(所持 ${n})`, [...new Set([1, 5, 10, n])].filter(x => x <= n).map(x => ({ t: `${x === n ? 'ぜんぶ ' : ''}${x}個  ${fmt(x * MATS[k].sell)}G`, v: x })).concat([{ t: 'もどる', v: 0 }])); if (v) { mat(p, k, -v); gold(p, v * MATS[k].sell); psnd(p, 'random.orb', .7, 1.2); } } })), { t: 'もどる', i: 'm_exit', v: 'end' }] }; });
-export function healCost(d) { return d.flags.freeInn ? 0 : 6 + d.lv * 2; }
-const buy = (p, title, ids) => loop(p, () => { const d = D(p); return { title, body: `${wallet(d)}\n\n何にしますか?`, buttons: [...ids(d).map(k => ({ t: `${ITEMS[k].name}  §2${ITEMS[k].price}G\n§8${ITEMS[k].desc}`, i: k, f: async () => { const v = await menu(p, ITEMS[k].name, `${wallet(d)}\n\n${ITEMS[k].desc}\n\nいくつ買いますか?`, [1, 3, 5, 10].map(n => ({ t: `${n}個  ${d.gold >= n * ITEMS[k].price ? '' : '§c'}${fmt(n * ITEMS[k].price)}G`, v: n })).concat([{ t: 'もどる', v: 0 }])); if (!v) return; if (d.gold < v * ITEMS[k].price) { no(p); p.sendMessage('§cお金が足りません。'); return; } gold(p, -v * ITEMS[k].price); give(p, k, v); psnd(p, 'random.orb', .7, 1); } })), { t: '素材を売る', i: 'coin', f: () => sell(p) }, { t: 'やめる', i: 'm_exit', v: 'end' }] }; });
+import { P, dirty, save } from '../core/store.js';
+import { S, derive, refresh, gold, mat, hasMats, give, full, reward, learned } from '../core/stats.js';
+import { loop, menu, confirm, pages, session } from '../core/ui.js';
+import {
+  TIERS,
+  plusCost,
+  PLUS_MAX,
+  MATS,
+  ITEMS,
+  ACCS,
+  WEAPON_ATK,
+  ARMOR_DEF,
+  weaponName,
+  armorName,
+} from '../data/items.js';
+import { CLASSES } from '../data/classes.js';
+import { ENEMIES, BOSSES } from '../data/enemies.js';
+import { RANKS, STAR_REWARDS, STEP } from '../data/quests.js';
+import { LIGHTS, LIGHT_IDS } from '../data/world.js';
+import MD from '../data/mapdata.js';
+import { cleared, huntOffers, huntAccept, huntFinish, starReady } from './quest.js';
+import { setRest, fade, warpTo, register } from './warp.js';
+import { fmt, later } from '../core/util.js';
+import { banner } from '../core/screen.js';
+import { psnd, fx } from '../core/fx.js';
+import G from '../data/glyph.js';
+import { gearSync } from './gear.js';
+import { rematch } from './dungeon.js';
+const D = p => P(p).d,
+  wallet = d => `${G.gold} 所持金 §e${fmt(d.gold)}G§r`;
+const no = p => psnd(p, 'note.bass', 0.7, 0.7);
+const need = (d, m) =>
+  Object.entries(m ?? {})
+    .map(
+      ([k, n]) =>
+        `${(d.mats[k] ?? 0) >= n ? '§a' : '§c'}${MATS[k].name} ${d.mats[k] ?? 0}/${n}§r §8(${MATS[k].from})§r`,
+    )
+    .join('\n  ');
+const cost = (d, g) => `${d.gold >= g ? '§a' : '§c'}${fmt(g)}G§r`;
+export const statLine = (a, b, k, t, f = Math.round) =>
+  f(a[k]) === f(b[k]) ? '' : `${t} ${f(a[k])} ${G.to} §a${f(b[k])}§r`;
+function forge(p, w) {
+  const T = w ? 'wT' : 'aT',
+    L = w ? 'wP' : 'aP';
+  return loop(p, () => {
+    const d = D(p),
+      t = d[T],
+      n = d[L],
+      nm = w ? weaponName(CLASSES[d.cls].weapon, t, n) : armorName(t, n),
+      s = S(p),
+      k = w ? 'atk' : 'def',
+      kn = w ? '攻撃力' : '守り';
+    const c = n < PLUS_MAX ? plusCost(t, n) : null,
+      u = TIERS[t + 1];
+    const a = c && derive({ ...d, [L]: n + 1 }),
+      b = u && derive({ ...d, [T]: t + 1, [L]: Math.floor(n / 2) });
+    const body =
+      `${wallet(d)}\n\n§f装備中: §b${nm}§r\n\n` +
+      (c
+        ? `§e${G.mark} 強化 +${n + 1}§r  ${statLine(s, a, k, kn)}\n  ${cost(d, c.gold)}\n  ${need(d, { [c.mat]: c.count })}\n\n`
+        : '§7これ以上は強化できません。§r\n\n') +
+      (u
+        ? `§e${G.mark} ${w ? u.w[CLASSES[d.cls].weapon] : u.a}§r  ${statLine(s, b, k, kn)}\n  ${cost(d, u.gold)}\n  ${need(d, u.mats)}\n  §7(いまの強化値の半分を引きつぎます)§r`
+        : '§6最高の装備です。§r');
+    return {
+      title: w ? '鍛冶屋' : '防具工房',
+      body,
+      buttons: [
+        c && {
+          t: `強化する (+${n + 1})`,
+          i: w ? `${CLASSES[d.cls].weapon}_${t}` : `chest_${t}`,
+          f: () => {
+            if (d.gold < c.gold || !hasMats(d, { [c.mat]: c.count })) {
+              no(p);
+              p.sendMessage('§cお金か素材が足りません。');
+              return;
+            }
+            gold(p, -c.gold);
+            mat(p, c.mat, -c.count);
+            d[L]++;
+            done(p, `${nm} を +${n + 1} に強化した!`);
+          },
+        },
+        u && {
+          t: '新しく作る',
+          i: w ? `${CLASSES[d.cls].weapon}_${t + 1}` : `chest_${t + 1}`,
+          f: () => {
+            if (d.gold < u.gold || !hasMats(d, u.mats)) {
+              no(p);
+              p.sendMessage('§cお金か素材が足りません。');
+              return;
+            }
+            gold(p, -u.gold);
+            for (const m in u.mats) mat(p, m, -u.mats[m]);
+            d[T]++;
+            d[L] = Math.floor(n / 2);
+            done(p, `${w ? weaponName(CLASSES[d.cls].weapon, d[T], d[L]) : armorName(d[T], d[L])} を手に入れた!`);
+          },
+        },
+        { t: '素材を売る', i: 'coin', f: () => sell(p) },
+        { t: 'やめる', i: 'm_exit', v: 'end' },
+      ],
+    };
+  });
+}
+const done = (p, t) => {
+  refresh(p);
+  gearSync(p, true);
+  save(p);
+  psnd(p, 'random.anvil_use', 0.8, 1.1);
+  fx.burst('sparks', { ...p.location, y: p.location.y + 1.2 }, 'gold', 18, 0.6);
+  p.sendMessage(`§6${G.star} ${t}`);
+};
+const sell = p =>
+  loop(p, () => {
+    const d = D(p),
+      l = Object.keys(MATS).filter(k => d.mats[k] > 0);
+    return {
+      title: '素材を売る',
+      body: `${wallet(d)}\n\n${l.length ? '売る素材を選んでください。§7強化や製作に使うので、売りすぎに注意。§r' : '売れる素材がありません。'}`,
+      buttons: [
+        ...l.map(k => ({
+          t: `${MATS[k].name} ×${d.mats[k]}\n§81つ ${MATS[k].sell}G`,
+          i: k,
+          f: async () => {
+            const n = d.mats[k],
+              v = await menu(
+                p,
+                MATS[k].name,
+                `いくつ売りますか?  §7(所持 ${n})`,
+                [...new Set([1, 5, 10, n])]
+                  .filter(x => x <= n)
+                  .map(x => ({ t: `${x === n ? 'ぜんぶ ' : ''}${x}個  ${fmt(x * MATS[k].sell)}G`, v: x }))
+                  .concat([{ t: 'もどる', v: 0 }]),
+              );
+            if (v) {
+              mat(p, k, -v);
+              gold(p, v * MATS[k].sell);
+              psnd(p, 'random.orb', 0.7, 1.2);
+            }
+          },
+        })),
+        { t: 'もどる', i: 'm_exit', v: 'end' },
+      ],
+    };
+  });
+export function healCost(d) {
+  return d.flags.freeInn ? 0 : 6 + d.lv * 2;
+}
+const buy = (p, title, ids) =>
+  loop(p, () => {
+    const d = D(p);
+    return {
+      title,
+      body: `${wallet(d)}\n\n何にしますか?`,
+      buttons: [
+        ...ids(d).map(k => ({
+          t: `${ITEMS[k].name}  §2${ITEMS[k].price}G\n§8${ITEMS[k].desc}`,
+          i: k,
+          f: async () => {
+            const v = await menu(
+              p,
+              ITEMS[k].name,
+              `${wallet(d)}\n\n${ITEMS[k].desc}\n\nいくつ買いますか?`,
+              [1, 3, 5, 10]
+                .map(n => ({
+                  t: `${n}個  ${d.gold >= n * ITEMS[k].price ? '' : '§c'}${fmt(n * ITEMS[k].price)}G`,
+                  v: n,
+                }))
+                .concat([{ t: 'もどる', v: 0 }]),
+            );
+            if (!v) return;
+            if (d.gold < v * ITEMS[k].price) {
+              no(p);
+              p.sendMessage('§cお金が足りません。');
+              return;
+            }
+            gold(p, -v * ITEMS[k].price);
+            give(p, k, v);
+            psnd(p, 'random.orb', 0.7, 1);
+          },
+        })),
+        { t: '素材を売る', i: 'coin', f: () => sell(p) },
+        { t: 'やめる', i: 'm_exit', v: 'end' },
+      ],
+    };
+  });
 const stock = d => Object.keys(ITEMS).filter(k => (ITEMS[k].need ?? 0) <= cleared(d));
 export const MENUS = {
-  smith: { t: '武器を鍛える', i: 'm_sword', f: p => forge(p, true) }, armorer: { t: '防具を仕立てる', i: 'chest_3', f: p => forge(p, false) }, item: { t: '買い物をする', i: 'm_bag', f: p => buy(p, 'ポポの道具屋', stock) },
-  inn: { t: '宿に泊まる', i: 'm_bed', f: async p => { const d = D(p), c = healCost(d); if (!await confirm(p, '灯火亭', `${wallet(d)}\n\n一晩 ${c ? c + 'G' : '§a無料§r'} です。休むとHPとMPが全回復し、\n倒れたときは街で目をさますようになります。`, '泊まる')) return; if (d.gold < c) { no(p); p.sendMessage('§cお金が足りません。'); return; } gold(p, -c); fade(p, .5, 1.2, .8); later(20, () => { if (!p.isValid) return; full(p); setRest(p, 'town'); psnd(p, 'random.levelup', .5, 1.8); p.sendMessage('§aぐっすり眠って、すっかり元気になった!'); save(p); }); return 'end'; } },
-  camp: { t: 'ひと休み・買い物', i: 'm_bed', f: p => menu(p, '旅の宿営地', `${wallet(D(p))}\n\nたき火にあたれば、HPとMPが全回復します。`, [{ t: '休む(無料)', i: 'm_bed', f: () => { full(p); setRest(p, 'c_' + nearCamp(p)); register(p, nearCamp(p)); fx.burst('rise', p.location, 'gold', 20, .8); psnd(p, 'beacon.power', .7, 1.6); p.sendMessage('§aHPとMPが全回復した!'); save(p); } }, { t: '道具を買う', i: 'm_bag', f: () => buy(p, '旅の道具', d => stock(d).filter(k => k !== 'elixir')) }, { t: 'やめる', i: 'm_exit' }]) },
-  class: { t: '導師に教えを請う', i: 'm_star', f: p => loop(p, () => { const d = D(p), a = 20 * d.lv, b = 60 * d.lv; return { title: '導師オルド', body: `${wallet(d)}\n\n職業: §b${CLASSES[d.cls].name}§r  Lv${d.lv}\n能力点 §e${d.ap}§r  スキル点 §e${d.sp}§r\n\n§7割りふりは手帳の「能力・スキル」から行えます。`, buttons: [{ t: `ふり直し  §2${a}G\n§8能力とスキルの点をすべて戻す`, i: 'm_status', f: async () => { if (d.gold < a) return void (no(p), p.sendMessage('§cお金が足りません。')); if (!await confirm(p, 'ふり直し', '割りふった能力点とスキル点をすべて戻します。\nよろしいですか?')) return; gold(p, -a); respec(d); refresh(p); save(p); psnd(p, 'random.levelup', .6, .9); p.sendMessage('§a能力点とスキル点が戻った。手帳から割りふろう。'); } }, { t: `転職  §2${b}G\n§8レベルと装備の強さはそのまま`, i: 'cls_' + d.cls, f: async () => { if (d.gold < b) return void (no(p), p.sendMessage('§cお金が足りません。')); const c = await pickClass(p, `いまは ${CLASSES[d.cls].name} です。\n能力点とスキル点も戻ります。`, d.cls); if (!c || c === 'no') return; gold(p, -b); respec(d); setClass(p, c); } }, { t: 'やめる', i: 'm_exit', v: 'end' }] }; }) },
-  guild: { t: 'ギルドの仕事', i: 'm_quest', f: p => loop(p, () => { const d = D(p); if (d.main < STEP.LIGHTS) return void p.sendMessage('§7まずは登録をすませよう。'); const n = RANKS[d.rank + 1], of = huntOffers(d); return { title: '冒険者ギルド', body: `ランク §6${RANKS[d.rank].n}§r  点数 ${d.gp}${n ? ` / ${n.p}(次のランク)` : ''}\n\n§e${G.mark} 受けている依頼§r\n${d.hunts.map(h => ` ${ENEMIES[h.k].name} ${h.c}/${h.n}${h.c >= h.n ? ' §a達成!§r' : ''}`).join('\n') || ' §7なし§r'}\n\n§e${G.mark} 新しい依頼§r §7(同時に3つまで)`, buttons: [...d.hunts.map((h, i) => h.c >= h.n ? { t: `§2報告: ${ENEMIES[h.k].name}討伐`, i: 'coin', f: () => { huntFinish(p, i); psnd(p, 'random.levelup', .6, 1.4); } } : { t: `取り消す: ${ENEMIES[h.k].name} ${h.c}/${h.n}`, i: 'm_exit', f: async () => { if (await confirm(p, '依頼の取り消し', 'この依頼をやめますか?')) { d.hunts.splice(i, 1); dirty(p); } } }), ...(d.hunts.length < 3 ? of.map(o => ({ t: `${ENEMIES[o.k].name} ×${o.n}  §8Lv${ENEMIES[o.k].lv}\n§8${fmt(o.r.gold)}G / 経験値${fmt(o.r.exp)}`, i: 'm_sword', f: () => { huntAccept(p, o); psnd(p, 'random.orb', .7, 1.3); } })) : []), d.main >= STEP.FREE && { t: '§5追憶の戦い§r\n§8強くなったボスと再び戦う', i: 'm_star', f: () => memory(p) }, { t: 'やめる', i: 'm_exit', v: 'end' }] }; }) },
-  astro: { t: '星のかけらをわたす', i: 'm_star', f: async p => { const d = D(p); let i = starReady(d); if (i < 0) { const n = STAR_REWARDS[d.starR]; await pages(p, '星読みルナ', [`見つけた星のかけら: §e${d.stars.length} / ${MD.stars.length}§r\n\n${n ? `あと ${n.n - d.stars.length} つで、お礼をあげられるわ。\n星は、高い所や道の外れでよく光っているの。` : 'ぜんぶ見つけてくれたのね。ありがとう。'}`]); return; } while (i >= 0) { d.starR = i + 1; await pages(p, '星読みルナ', [STAR_REWARDS[i].text]); reward(p, STAR_REWARDS[i].reward, '星のお礼'); i = starReady(d); } } },
+  smith: { t: '武器を鍛える', i: 'm_sword', f: p => forge(p, true) },
+  armorer: { t: '防具を仕立てる', i: 'chest_3', f: p => forge(p, false) },
+  item: { t: '買い物をする', i: 'm_bag', f: p => buy(p, 'ポポの道具屋', stock) },
+  inn: {
+    t: '宿に泊まる',
+    i: 'm_bed',
+    f: async p => {
+      const d = D(p),
+        c = healCost(d);
+      if (
+        !(await confirm(
+          p,
+          '灯火亭',
+          `${wallet(d)}\n\n一晩 ${c ? c + 'G' : '§a無料§r'} です。休むとHPとMPが全回復し、\n倒れたときは街で目をさますようになります。`,
+          '泊まる',
+        ))
+      )
+        return;
+      if (d.gold < c) {
+        no(p);
+        p.sendMessage('§cお金が足りません。');
+        return;
+      }
+      gold(p, -c);
+      fade(p, 0.5, 1.2, 0.8);
+      later(20, () => {
+        if (!p.isValid) return;
+        full(p);
+        setRest(p, 'town');
+        psnd(p, 'random.levelup', 0.5, 1.8);
+        p.sendMessage('§aぐっすり眠って、すっかり元気になった!');
+        save(p);
+      });
+      return 'end';
+    },
+  },
+  camp: {
+    t: 'ひと休み・買い物',
+    i: 'm_bed',
+    f: p =>
+      menu(p, '旅の宿営地', `${wallet(D(p))}\n\nたき火にあたれば、HPとMPが全回復します。`, [
+        {
+          t: '休む(無料)',
+          i: 'm_bed',
+          f: () => {
+            full(p);
+            setRest(p, 'c_' + nearCamp(p));
+            register(p, nearCamp(p));
+            fx.burst('rise', p.location, 'gold', 20, 0.8);
+            psnd(p, 'beacon.power', 0.7, 1.6);
+            p.sendMessage('§aHPとMPが全回復した!');
+            save(p);
+          },
+        },
+        { t: '道具を買う', i: 'm_bag', f: () => buy(p, '旅の道具', d => stock(d).filter(k => k !== 'elixir')) },
+        { t: 'やめる', i: 'm_exit' },
+      ]),
+  },
+  class: {
+    t: '導師に教えを請う',
+    i: 'm_star',
+    f: p =>
+      loop(p, () => {
+        const d = D(p),
+          a = 20 * d.lv,
+          b = 60 * d.lv;
+        return {
+          title: '導師オルド',
+          body: `${wallet(d)}\n\n職業: §b${CLASSES[d.cls].name}§r  Lv${d.lv}\n能力点 §e${d.ap}§r  スキル点 §e${d.sp}§r\n\n§7割りふりは手帳の「能力・スキル」から行えます。`,
+          buttons: [
+            {
+              t: `ふり直し  §2${a}G\n§8能力とスキルの点をすべて戻す`,
+              i: 'm_status',
+              f: async () => {
+                if (d.gold < a) return void (no(p), p.sendMessage('§cお金が足りません。'));
+                if (!(await confirm(p, 'ふり直し', '割りふった能力点とスキル点をすべて戻します。\nよろしいですか?')))
+                  return;
+                gold(p, -a);
+                respec(d);
+                refresh(p);
+                save(p);
+                psnd(p, 'random.levelup', 0.6, 0.9);
+                p.sendMessage('§a能力点とスキル点が戻った。手帳から割りふろう。');
+              },
+            },
+            {
+              t: `転職  §2${b}G\n§8レベルと装備の強さはそのまま`,
+              i: 'cls_' + d.cls,
+              f: async () => {
+                if (d.gold < b) return void (no(p), p.sendMessage('§cお金が足りません。'));
+                const c = await pickClass(
+                  p,
+                  `いまは ${CLASSES[d.cls].name} です。\n能力点とスキル点も戻ります。`,
+                  d.cls,
+                );
+                if (!c || c === 'no') return;
+                gold(p, -b);
+                respec(d);
+                setClass(p, c);
+              },
+            },
+            { t: 'やめる', i: 'm_exit', v: 'end' },
+          ],
+        };
+      }),
+  },
+  guild: {
+    t: 'ギルドの仕事',
+    i: 'm_quest',
+    f: p =>
+      loop(p, () => {
+        const d = D(p);
+        if (d.main < STEP.LIGHTS) return void p.sendMessage('§7まずは登録をすませよう。');
+        const n = RANKS[d.rank + 1],
+          of = huntOffers(d);
+        return {
+          title: '冒険者ギルド',
+          body: `ランク §6${RANKS[d.rank].n}§r  点数 ${d.gp}${n ? ` / ${n.p}(次のランク)` : ''}\n\n§e${G.mark} 受けている依頼§r\n${d.hunts.map(h => ` ${ENEMIES[h.k].name} ${h.c}/${h.n}${h.c >= h.n ? ' §a達成!§r' : ''}`).join('\n') || ' §7なし§r'}\n\n§e${G.mark} 新しい依頼§r §7(同時に3つまで)`,
+          buttons: [
+            ...d.hunts.map((h, i) =>
+              h.c >= h.n
+                ? {
+                    t: `§2報告: ${ENEMIES[h.k].name}討伐`,
+                    i: 'coin',
+                    f: () => {
+                      huntFinish(p, i);
+                      psnd(p, 'random.levelup', 0.6, 1.4);
+                    },
+                  }
+                : {
+                    t: `取り消す: ${ENEMIES[h.k].name} ${h.c}/${h.n}`,
+                    i: 'm_exit',
+                    f: async () => {
+                      if (await confirm(p, '依頼の取り消し', 'この依頼をやめますか?')) {
+                        d.hunts.splice(i, 1);
+                        dirty(p);
+                      }
+                    },
+                  },
+            ),
+            ...(d.hunts.length < 3
+              ? of.map(o => ({
+                  t: `${ENEMIES[o.k].name} ×${o.n}  §8Lv${ENEMIES[o.k].lv}\n§8${fmt(o.r.gold)}G / 経験値${fmt(o.r.exp)}`,
+                  i: 'm_sword',
+                  f: () => {
+                    huntAccept(p, o);
+                    psnd(p, 'random.orb', 0.7, 1.3);
+                  },
+                }))
+              : []),
+            d.main >= STEP.FREE && { t: '§5追憶の戦い§r\n§8強くなったボスと再び戦う', i: 'm_star', f: () => memory(p) },
+            { t: 'やめる', i: 'm_exit', v: 'end' },
+          ],
+        };
+      }),
+  },
+  astro: {
+    t: '星のかけらをわたす',
+    i: 'm_star',
+    f: async p => {
+      const d = D(p);
+      let i = starReady(d);
+      if (i < 0) {
+        const n = STAR_REWARDS[d.starR];
+        await pages(p, '星読みルナ', [
+          `見つけた星のかけら: §e${d.stars.length} / ${MD.stars.length}§r\n\n${n ? `あと ${n.n - d.stars.length} つで、お礼をあげられるわ。\n星は、高い所や道の外れでよく光っているの。` : 'ぜんぶ見つけてくれたのね。ありがとう。'}`,
+        ]);
+        return;
+      }
+      while (i >= 0) {
+        d.starR = i + 1;
+        await pages(p, '星読みルナ', [STAR_REWARDS[i].text]);
+        reward(p, STAR_REWARDS[i].reward, '星のお礼');
+        i = starReady(d);
+      }
+    },
+  },
   library: { t: '魔物図鑑を見る', i: 'm_book', f: p => book(p) },
 };
-const nearCamp = p => MD.rests.map(r => [r.id, Math.hypot(r.x - p.location.x, r.z - p.location.z)]).sort((a, b) => a[1] - b[1])[0][0];
-export const book = p => loop(p, () => { const d = D(p); return { title: '魔物図鑑', body: `出会った魔物: ${Object.keys(d.book).filter(k => ENEMIES[k] && !ENEMIES[k].prop).length} / ${Object.values(ENEMIES).filter(e => !e.prop).length}`, buttons: [...Object.entries({ ...ENEMIES, ...BOSSES }).filter(([, e]) => !e.prop).map(([k, e]) => d.book[k] ? { t: `${e.name}  §8Lv${e.lv}`, f: () => pages(p, e.name, [`Lv${e.lv}  倒した数: ${fmt(d.book[k])}\n\n${e.note ?? `〈${e.title}〉`}${e.drops && Object.keys(e.drops).length ? `\n\n落とす物: ${Object.keys(e.drops).map(m => MATS[m].name).join('、')}` : ''}`]).then(() => { }) } : BOSSES[k] ? null : { t: '§8? ? ?', f: () => { } }).filter(Boolean), { t: 'とじる', i: 'm_exit', v: 'end' }] }; });
+const nearCamp = p =>
+  MD.rests.map(r => [r.id, Math.hypot(r.x - p.location.x, r.z - p.location.z)]).sort((a, b) => a[1] - b[1])[0][0];
+export const book = p =>
+  loop(p, () => {
+    const d = D(p);
+    return {
+      title: '魔物図鑑',
+      body: `出会った魔物: ${Object.keys(d.book).filter(k => ENEMIES[k] && !ENEMIES[k].prop).length} / ${Object.values(ENEMIES).filter(e => !e.prop).length}`,
+      buttons: [
+        ...Object.entries({ ...ENEMIES, ...BOSSES })
+          .filter(([, e]) => !e.prop)
+          .map(([k, e]) =>
+            d.book[k]
+              ? {
+                  t: `${e.name}  §8Lv${e.lv}`,
+                  f: () =>
+                    pages(p, e.name, [
+                      `Lv${e.lv}  倒した数: ${fmt(d.book[k])}\n\n${e.note ?? `〈${e.title}〉`}${
+                        e.drops && Object.keys(e.drops).length
+                          ? `\n\n落とす物: ${Object.keys(e.drops)
+                              .map(m => MATS[m].name)
+                              .join('、')}`
+                          : ''
+                      }`,
+                    ]).then(() => {}),
+                }
+              : BOSSES[k]
+                ? null
+                : { t: '§8? ? ?', f: () => {} },
+          )
+          .filter(Boolean),
+        { t: 'とじる', i: 'm_exit', v: 'end' },
+      ],
+    };
+  });
 /** 使った能力点・スキル点をすべて戻す(スキルは Lv n→n+1 に n 点) */
-export const respec = d => { for (const k in d.st) d.ap += d.st[k]; for (const k in d.sk) d.sp += d.sk[k] * (d.sk[k] - 1) / 2; d.st = { str: 0, vit: 0, dex: 0, int: 0 }; d.sk = {}; };
-export async function pickClass(p, text, now) { while (p.isValid) { const c = await menu(p, '灯の力をえらぶ', text, Object.entries(CLASSES).filter(([k]) => k !== now).map(([k, c]) => ({ t: `§l${c.name}`, i: c.icon, v: k })).concat(now ? [{ t: 'やめる', i: 'm_exit', v: 'no' }] : [])); if (c === 'no') return 'no'; if (!CLASSES[c]) { if (now) return 'no'; continue; } const K = CLASSES[c]; if (await confirm(p, K.name, `\n${K.desc}\n\n§b操作§r\n${K.how}\n\nスキルはホットバー2〜5番目に入ります。\n持って「使う」で発動します。\n\nこの力でよろしいですか?`, 'この力にする', 'ほかも見る')) return c; } return 'no'; }
-export function setClass(p, c) { const d = D(p); d.cls = c; d.sk = {}; refresh(p); full(p); gearSync(p, true); save(p); psnd(p, 'random.totem', .5, 1.3); fx.beam(p.location, 'gold', 5, 1.2, 1.4); banner(p, `§6${CLASSES[c].name}`, '§e灯の力が目ざめた'); }
-const memory = p => menu(p, '追憶の戦い', '倒したボスの記憶と、もう一度戦えます。\n記憶の中のボスは、いまのあなたに合わせて強くなります。\n(仲間がいるときは、同じ部屋にいる全員で戦えます)', [...LIGHT_IDS.map(k => ({ t: `${BOSSES[LIGHTS[k].boss].name}\n§8${LIGHTS[k].place}`, i: 'light_' + k, f: () => { rematch(p, k); return 'end'; } })), { t: `${BOSSES.boss_nox.name}\n§8常夜の城・決戦の間`, i: 'night', f: () => { rematch(p, 'castle'); return 'end'; } }, { t: 'もどる', i: 'm_exit' }]);
+export const respec = d => {
+  for (const k in d.st) d.ap += d.st[k];
+  for (const k in d.sk) d.sp += (d.sk[k] * (d.sk[k] - 1)) / 2;
+  d.st = { str: 0, vit: 0, dex: 0, int: 0 };
+  d.sk = {};
+};
+export async function pickClass(p, text, now) {
+  while (p.isValid) {
+    const c = await menu(
+      p,
+      '灯の力をえらぶ',
+      text,
+      Object.entries(CLASSES)
+        .filter(([k]) => k !== now)
+        .map(([k, c]) => ({ t: `§l${c.name}`, i: c.icon, v: k }))
+        .concat(now ? [{ t: 'やめる', i: 'm_exit', v: 'no' }] : []),
+    );
+    if (c === 'no') return 'no';
+    if (!CLASSES[c]) {
+      if (now) return 'no';
+      continue;
+    }
+    const K = CLASSES[c];
+    if (
+      await confirm(
+        p,
+        K.name,
+        `\n${K.desc}\n\n§b操作§r\n${K.how}\n\nスキルはホットバー2〜5番目に入ります。\n持って「使う」で発動します。\n\nこの力でよろしいですか?`,
+        'この力にする',
+        'ほかも見る',
+      )
+    )
+      return c;
+  }
+  return 'no';
+}
+export function setClass(p, c) {
+  const d = D(p);
+  d.cls = c;
+  d.sk = {};
+  refresh(p);
+  full(p);
+  gearSync(p, true);
+  save(p);
+  psnd(p, 'random.totem', 0.5, 1.3);
+  fx.beam(p.location, 'gold', 5, 1.2, 1.4);
+  banner(p, `§6${CLASSES[c].name}`, '§e灯の力が目ざめた');
+}
+const memory = p =>
+  menu(
+    p,
+    '追憶の戦い',
+    '倒したボスの記憶と、もう一度戦えます。\n記憶の中のボスは、いまのあなたに合わせて強くなります。\n(仲間がいるときは、同じ部屋にいる全員で戦えます)',
+    [
+      ...LIGHT_IDS.map(k => ({
+        t: `${BOSSES[LIGHTS[k].boss].name}\n§8${LIGHTS[k].place}`,
+        i: 'light_' + k,
+        f: () => {
+          rematch(p, k);
+          return 'end';
+        },
+      })),
+      {
+        t: `${BOSSES.boss_nox.name}\n§8常夜の城・決戦の間`,
+        i: 'night',
+        f: () => {
+          rematch(p, 'castle');
+          return 'end';
+        },
+      },
+      { t: 'もどる', i: 'm_exit' },
+    ],
+  );

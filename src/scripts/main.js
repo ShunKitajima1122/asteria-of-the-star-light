@@ -1,5 +1,79 @@
 // 『星灯のアステリア』 スクリプト入口
-import { world, system } from '@minecraft/server'; import { every, players, safe, now, later } from './core/util.js'; import { P, saveAll } from './core/store.js'; import { initCombat, tickShots, tickTags, on } from './core/combat.js'; import { tickText } from './core/fx.js'; import { hud } from './core/hud.js'; import { initEntities, syncEntities, cleanup } from './systems/entities.js'; import { initDungeons, tickDungeon, tickTraps } from './systems/dungeon.js'; import { tickSpawner } from './systems/spawner.js'; import { tickAI } from './systems/ai.js'; import { onKill } from './systems/quest.js'; import { initPlayers, tickPlayer, knockout, join } from './systems/player.js'; import { syncWorld } from './systems/story.js';
-initCombat(); initEntities(); initDungeons(); initPlayers(); on.kill.push(onKill); on.knockout = knockout;
-world.afterEvents.worldLoad.subscribe(() => { safe(() => { const g = world.gameRules; g.naturalRegeneration = false; g.doMobSpawning = false; g.keepInventory = true; g.mobGriefing = false; g.pvp = false; g.showCoordinates = false; g.doWeatherCycle = false; g.doImmediateRespawn = true; g.sendCommandFeedback = false; g.showDeathMessages = false; g.doFireTick = false; g.doTileDrops = false; g.doEntityDrops = false; g.randomTickSpeed = 0; }, 'rules'); safe(() => { for (const e of world.getDimension('overworld').getEntities()) if (e.typeId !== 'minecraft:player') cleanup(e); }, 'clean'); syncWorld(true);
-  every(1, () => { tickShots(); tickText(); }, 'shots'); every(4, () => tickAI(), 'ai'); every(5, () => { for (const p of players()) safe(() => hud(p), 'hud'); tickTraps(); }, 'hud'); every(10, () => tickDungeon(), 'dungeon'); every(10, () => tickTags(), 'tags'); every(20, () => { for (const p of players()) safe(() => tickPlayer(p), 'player'); }, 'player'); every(20, () => syncEntities(now() % 200 < 20), 'entities'); every(40, () => { tickSpawner(); syncWorld(); }, 'spawner'); every(200, () => saveAll(), 'save'); });
+import { world, system } from '@minecraft/server';
+import { every, players, safe, now, later } from './core/util.js';
+import { P, saveAll } from './core/store.js';
+import { initCombat, tickShots, tickTags, on } from './core/combat.js';
+import { tickText } from './core/fx.js';
+import { hud } from './core/hud.js';
+import { initEntities, syncEntities, cleanup } from './systems/entities.js';
+import { initDungeons, tickDungeon, tickTraps } from './systems/dungeon.js';
+import { tickSpawner } from './systems/spawner.js';
+import { tickAI } from './systems/ai.js';
+import { onKill } from './systems/quest.js';
+import { initPlayers, tickPlayer, knockout, join } from './systems/player.js';
+import { syncWorld } from './systems/story.js';
+initCombat();
+initEntities();
+initDungeons();
+initPlayers();
+on.kill.push(onKill);
+on.knockout = knockout;
+world.afterEvents.worldLoad.subscribe(() => {
+  safe(() => {
+    const g = world.gameRules;
+    g.naturalRegeneration = false;
+    g.doMobSpawning = false;
+    g.keepInventory = true;
+    g.mobGriefing = false;
+    g.pvp = false;
+    g.showCoordinates = false;
+    g.doWeatherCycle = false;
+    g.doImmediateRespawn = true;
+    g.sendCommandFeedback = false;
+    g.showDeathMessages = false;
+    g.doFireTick = false;
+    g.doTileDrops = false;
+    g.doEntityDrops = false;
+    g.randomTickSpeed = 0;
+  }, 'rules');
+  safe(() => {
+    for (const e of world.getDimension('overworld').getEntities()) if (e.typeId !== 'minecraft:player') cleanup(e);
+  }, 'clean');
+  syncWorld(true);
+  every(
+    1,
+    () => {
+      tickShots();
+      tickText();
+    },
+    'shots',
+  );
+  every(4, () => tickAI(), 'ai');
+  every(
+    5,
+    () => {
+      for (const p of players()) safe(() => hud(p), 'hud');
+      tickTraps();
+    },
+    'hud',
+  );
+  every(10, () => tickDungeon(), 'dungeon');
+  every(10, () => tickTags(), 'tags');
+  every(
+    20,
+    () => {
+      for (const p of players()) safe(() => tickPlayer(p), 'player');
+    },
+    'player',
+  );
+  every(20, () => syncEntities(now() % 200 < 20), 'entities');
+  every(
+    40,
+    () => {
+      tickSpawner();
+      syncWorld();
+    },
+    'spawner',
+  );
+  every(200, () => saveAll(), 'save');
+});
