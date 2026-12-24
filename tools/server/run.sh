@@ -64,6 +64,11 @@ one)
       grep -qE 'TESTDONE|ran with error|failed to create context' out.log && break
       sleep 0.2
     done
+    if ! kill -0 "$pid" 2>/dev/null; then
+      wait "$pid"
+      # サーバーの記録は、改行なしで終わることがある
+      printf '\n[run.sh] サーバーが途中で終わりました(終了コード %s)\n' $? >>out.log
+    fi
     echo stop >&3
     for _ in $(seq 100); do
       kill -0 "$pid" 2>/dev/null || break
