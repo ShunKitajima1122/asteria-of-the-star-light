@@ -1,0 +1,18 @@
+name: 改善のアイデア
+description: もっと遊びやすく、おもしろくするための案を出す
+title: 'アイデア: '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: どう変えるとよいと思いますか
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: そう思った場面
+      description: 困ったことや、物足りなかったことがあれば書いてください
+    validations:
+      required: true

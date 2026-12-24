@@ -2,7 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
-import { ROOT, walk } from '../lib/files.mjs';
+import { ROOT, readJson, walk } from '../lib/files.mjs';
 import { scoreHash } from '../../generator/music.mjs';
 const at = f => path.join(ROOT, f);
 const BINARY = /\.(ogg|webp|jpe?g|png|gif|bin)$/i;
@@ -48,6 +48,11 @@ export function checkRepo() {
     : '';
   if (saved.trim() !== scoreHash())
     bad.push('曲の譜面(generator/music.mjs)が、書き出してある曲と合いません。npm run music で書き出してください');
+  // 型を調べる版と、ゲームに求める版がずれていると、存在しない命令を見のがす
+  const types = readJson(at('package.json')).devDependencies;
+  for (const { module_name: m, version: v } of readJson(at('build/BP/manifest.json')).dependencies)
+    if (m && types[m] !== v)
+      bad.push(`${m} の版が合いません: パック ${v}(generator/packs.mjs)、型 ${types[m]}(package.json)`);
   return bad;
 }
 

@@ -1,0 +1,59 @@
+name: 不具合の報告
+description: 遊んでいて気づいた、おかしな動きや見え方を知らせる
+title: '不具合: '
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きましたか
+      description: 本当はどうなるはずだったかも、分かれば書いてください
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: 起きた場所と、そのときしていたこと
+      placeholder: 例）街の西門を出て、川の橋を渡っていたとき
+    validations:
+      required: true
+  - type: dropdown
+    id: again
+    attributes:
+      label: もう一度やっても起きますか
+      options: [毎回起きる, ときどき起きる, 1回だけ, 試していない]
+    validations:
+      required: true
+  - type: input
+    id: world
+    attributes:
+      label: ワールドの版
+      placeholder: 例）v1.0.0（ダウンロードしたファイルの名前に書いてあります）
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Minecraftの版
+      placeholder: 例）1.26.71（タイトル画面の右下に出ています）
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: 機種
+      options: [Windows, iPhone・iPad, Android, ゲーム機]
+    validations:
+      required: true
+  - type: dropdown
+    id: players
+    attributes:
+      label: 遊んでいた人数
+      options: [1人, 複数人（自分のワールド）, 複数人（ほかの人のワールドに参加）]
+    validations:
+      required: true
+  - type: textarea
+    id: image
+    attributes:
+      label: 画像や動画
+      description: 見え方の不具合では、画像があるととても助かります。プレイヤー名などが写っていないかを、先に確かめてください
