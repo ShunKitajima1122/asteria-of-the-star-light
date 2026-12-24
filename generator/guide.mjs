@@ -1,46 +1,171 @@
 // 遊び方ガイド: node generator/guide.mjs → dist/あそびかた.html
 // 数値・素材・場所はゲーム本体のデータから取り出すので、調整したら作り直すだけでそろう
-import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { CLASSES, SKILLS, skillsOf } from '../src/scripts/data/classes.js';
 import { TIERS, MATS, ITEMS, ACCS } from '../src/scripts/data/items.js';
 import { SUBS, STAR_REWARDS } from '../src/scripts/data/quests.js';
 import { LIGHTS, DUNGEONS } from '../src/scripts/data/world.js';
 import { BOSSES } from '../src/scripts/data/enemies.js';
 import { NPCS } from '../src/scripts/data/npcs.js';
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), MD = JSON.parse(fs.readFileSync(path.join(ROOT, 'build/mapdata.json'), 'utf8'));
-const img = (f, t) => `data:image/${t};base64,${fs.readFileSync(path.join(ROOT, 'generator/data', f)).toString('base64')}`;
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
+  MD = JSON.parse(fs.readFileSync(path.join(ROOT, 'build/mapdata.json'), 'utf8'));
+const img = (f, t) =>
+  `data:image/${t};base64,${fs.readFileSync(path.join(ROOT, 'generator/data', f)).toString('base64')}`;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // ---- 地図の印 ----
-const M = { x0: -235, w: 470, z0: -420, h: 660 }, T = { x0: -71.5, w: 144, z0: -71.5, h: 144 };
-const pos = (b, p) => `left:${((p.x - b.x0) / b.w * 100).toFixed(2)}%;top:${((p.z - b.z0) / b.h * 100).toFixed(2)}%`;
+const M = { x0: -235, w: 470, z0: -420, h: 660 },
+  T = { x0: -71.5, w: 144, z0: -71.5, h: 144 };
+const pos = (b, p) =>
+  `left:${(((p.x - b.x0) / b.w) * 100).toFixed(2)}%;top:${(((p.z - b.z0) / b.h) * 100).toFixed(2)}%`;
 const ORDER = ['forest', 'desert', 'snow', 'volcano', 'castle'];
-const place = { forest: 'エルダの森', desert: 'サフラ砂漠', snow: '白銀山脈', volcano: 'ヴォルガ火山', castle: '常夜の城' };
-const bossOf = { forest: 'boss_granbel', desert: 'boss_anubir', snow: 'boss_fenris', volcano: 'boss_volga', castle: 'boss_zephyr' };
-const areaNames = [['エルダの森', -150, -178], ['サフラ砂漠', -170, 60], ['白銀山脈', 128, -178], ['ヴォルガ火山', 158, 186], ['ルーメン平原', 62, 172], ['灯の街ルーメン', 0, -34], ['常夜の城', 0, -270], ['星わたりの岬', 44, -222], ['はじまりの祠', -44, 214]];
+const place = {
+  forest: 'エルダの森',
+  desert: 'サフラ砂漠',
+  snow: '白銀山脈',
+  volcano: 'ヴォルガ火山',
+  castle: '常夜の城',
+};
+const bossOf = {
+  forest: 'boss_granbel',
+  desert: 'boss_anubir',
+  snow: 'boss_fenris',
+  volcano: 'boss_volga',
+  castle: 'boss_zephyr',
+};
+const areaNames = [
+  ['エルダの森', -150, -178],
+  ['サフラ砂漠', -170, 60],
+  ['白銀山脈', 128, -178],
+  ['ヴォルガ火山', 158, 186],
+  ['ルーメン平原', 62, 172],
+  ['灯の街ルーメン', 0, -34],
+  ['常夜の城', 0, -270],
+  ['星わたりの岬', 44, -222],
+  ['はじまりの祠', -44, 214],
+];
 const worldPins = [
   ...areaNames.map(([t, x, z]) => `<span class="area" style="${pos(M, { x, z })}">${t}</span>`),
-  ...Object.entries(MD.warps).map(([, w]) => `<span class="gate" style="${pos(M, w.crystal ?? w)}" title="星門: ${esc(w.name)}"></span>`),
-  ...ORDER.map((k, i) => `<span class="pin c-${k}" style="${pos(M, MD.dungeons[k].entry)}" title="${DUNGEONS[k].name}">${i + 1}</span>`),
+  ...Object.entries(MD.warps).map(
+    ([, w]) => `<span class="gate" style="${pos(M, w.crystal ?? w)}" title="星門: ${esc(w.name)}"></span>`,
+  ),
+  ...ORDER.map(
+    (k, i) =>
+      `<span class="pin c-${k}" style="${pos(M, MD.dungeons[k].entry)}" title="${DUNGEONS[k].name}">${i + 1}</span>`,
+  ),
   ...MD.stars.map((s, i) => `<span class="star" style="${pos(M, s)}" title="星のかけら ${i + 1}">${i + 1}</span>`),
 ].join('\n');
-const TOWN = [['elder', '長老の館', '物語を進める'], ['guild', '冒険者ギルド', '討伐依頼・ランク・追憶の戦い'], ['inn', '灯火亭(宿屋)', '全回復と復帰地点'], ['smith', '鍛冶屋', '武器を作る・強化する'], ['armorer', '防具工房', '防具を作る・強化する'], ['item', '道具屋', '薬・エーテル・帰還の羽'], ['class', '灯の神殿', '能力とスキルのふり直し・転職'], ['astro', '星読みの塔', '星のかけらのお礼'], ['library', '図書館', '魔物図鑑の頼みごと'], ['farmer', '畑', '頼みごと'], ['kid', '広場', '頼みごと'], ['guard_s', '南門', '頼みごと']];
-const townPins = TOWN.map(([k], i) => `<span class="pin c-town" style="${pos(T, MD.npcs[k])}">${i + 1}</span>`).join('') + `<span class="gate" style="${pos(T, MD.warps.town.crystal)}"></span>`;
+const TOWN = [
+  ['elder', '長老の館', '物語を進める'],
+  ['guild', '冒険者ギルド', '討伐依頼・ランク・追憶の戦い'],
+  ['inn', '灯火亭(宿屋)', '全回復と復帰地点'],
+  ['smith', '鍛冶屋', '武器を作る・強化する'],
+  ['armorer', '防具工房', '防具を作る・強化する'],
+  ['item', '道具屋', '薬・エーテル・帰還の羽'],
+  ['class', '灯の神殿', '能力とスキルのふり直し・転職'],
+  ['astro', '星読みの塔', '星のかけらのお礼'],
+  ['library', '図書館', '魔物図鑑の頼みごと'],
+  ['farmer', '畑', '頼みごと'],
+  ['kid', '広場', '頼みごと'],
+  ['guard_s', '南門', '頼みごと'],
+];
+const townPins =
+  TOWN.map(([k], i) => `<span class="pin c-town" style="${pos(T, MD.npcs[k])}">${i + 1}</span>`).join('') +
+  `<span class="gate" style="${pos(T, MD.warps.town.crystal)}"></span>`;
 
 // ---- 星のかけらの見つけ方 ----
-const MARK = { 街の広場: MD.townCenter ?? { x: 0, z: 0 }, はじまりの祠: MD.warps.shrine, 星わたりの岬: MD.cape, 森の隠者の庵: MD.warps.forest, 砂漠のオアシス: MD.warps.desert, 雪山の山小屋: MD.warps.snow, 火山の観測所: MD.warps.volcano };
-const DIR = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'], dir = (a, b) => DIR[Math.round(((Math.atan2(b.x - a.x, -(b.z - a.z)) * 180 / Math.PI + 360) % 360) / 45) % 8];
-const SPECIAL = { 15: '街の北、星読みの塔のてっぺん', 16: '街の南西、城壁の見張り塔の上', 17: '街の南東、まるい湖のまん中', 18: '砂漠のピラミッドの頂上' };
-const starText = (s, i) => { if (SPECIAL[i]) return SPECIAL[i]; const [n, p] = Object.entries(MARK).sort((a, b) => Math.hypot(a[1].x - s.x, a[1].z - s.z) - Math.hypot(b[1].x - s.x, b[1].z - s.z))[0]; return `${n}から${dir(p, s)}へ 約${Math.round(Math.hypot(p.x - s.x, p.z - s.z) / 5) * 5}マス`; };
+const MARK = {
+  街の広場: MD.townCenter ?? { x: 0, z: 0 },
+  はじまりの祠: MD.warps.shrine,
+  星わたりの岬: MD.cape,
+  森の隠者の庵: MD.warps.forest,
+  砂漠のオアシス: MD.warps.desert,
+  雪山の山小屋: MD.warps.snow,
+  火山の観測所: MD.warps.volcano,
+};
+const DIR = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'],
+  dir = (a, b) => DIR[Math.round((((Math.atan2(b.x - a.x, -(b.z - a.z)) * 180) / Math.PI + 360) % 360) / 45) % 8];
+const SPECIAL = {
+  15: '街の北、星読みの塔のてっぺん',
+  16: '街の南西、城壁の見張り塔の上',
+  17: '街の南東、まるい湖のまん中',
+  18: '砂漠のピラミッドの頂上',
+};
+const starText = (s, i) => {
+  if (SPECIAL[i]) return SPECIAL[i];
+  const [n, p] = Object.entries(MARK).sort(
+    (a, b) => Math.hypot(a[1].x - s.x, a[1].z - s.z) - Math.hypot(b[1].x - s.x, b[1].z - s.z),
+  )[0];
+  return `${n}から${dir(p, s)}へ 約${Math.round(Math.hypot(p.x - s.x, p.z - s.z) / 5) * 5}マス`;
+};
 
 // ---- 表の部品 ----
-const rewardText = r => [r.gold && `${r.gold}G`, r.exp && `経験値${r.exp}`, r.sp && `スキル点${r.sp}`, r.ap && `能力点${r.ap}`, ...(r.items ?? []).map(([k, n]) => `${ITEMS[k].name}×${n}`), r.acc && `<b>${ACCS[r.acc].name}</b>(${ACCS[r.acc].desc})`, r.flag === 'freeInn' && '<b>宿代がずっと無料</b>'].filter(Boolean).join('、');
-const need = { toto: '草原', rob: '草原', hanna: '森', balt: 'どこでも(名前に★の付いた敵)', gand: '森', hermit: '森', gen: '草原・森', popo: '砂漠', salim: '砂漠', noel: 'いろいろな地方', yuki: '雪山', igna: '火山' };
-const subRows = Object.entries(SUBS).map(([k, s]) => `<tr><td><b>${s.name}</b><br><small>${NPCS[s.npc].name}</small></td><td>${need[k]}</td><td>${s.type === 'mat' ? `${MATS[s.mat].name}を${s.n}個わたす` : s.type === 'book' ? `${s.n}種類の魔物をたおす` : s.type === 'elite' ? `★の魔物を${s.n}体たおす` : `対象の魔物を${s.n}体たおす`}</td><td>${rewardText(s.reward)}</td></tr>`).join('');
-const tierRows = TIERS.map((t, i) => t && t.mats ? `<tr><td class="num">${i}</td><td>${t.w.sword.replace(/の剣$/, '')}の武器<br><small>${t.a}</small></td><td>${Object.entries(t.mats).map(([m, n]) => `${MATS[m].name}×${n}`).join('、')}<br><small>${[...new Set(Object.keys(t.mats).map(m => MATS[m].from))].join(' / ')}</small></td><td class="num">${t.gold.toLocaleString()}G</td></tr>` : '').join('');
-const classCards = Object.entries(CLASSES).map(([k, c]) => `<article class="card"><h3>${c.name}</h3><p>${c.desc}</p><p class="how">${c.how.replace(' / ', '<br>')}</p><ul>${skillsOf(k).map(s => `<li><b>${SKILLS[s].name}</b><small>Lv${SKILLS[s].lv}</small><br>${SKILLS[s].desc}</li>`).join('')}</ul></article>`).join('');
-const route = { forest: '街の西門を出て、分かれ道を北へ。隠者の庵の先、いちばん大きな木の根もとに入口。', desert: '街の西門を出て、分かれ道を南へ。オアシスの先、大きなピラミッドの北側から中へ。', snow: '街の東門を出て、分かれ道を北へ。山小屋の先、山腹の洞窟。', volcano: '街の東門を出て、分かれ道を南へ。観測所の先、ふもとの洞窟から火口へ登る。', castle: '四つの星灯をそろえて長老に報告し、北の岬へ。光の橋がかかる。' };
-const stepRows = ORDER.map((k, i) => `<tr><td><span class="pin c-${k} inline">${i + 1}</span></td><td><b>${place[k]}</b><br><small>${DUNGEONS[k].name}</small></td><td class="num">Lv${DUNGEONS[k].lv}</td><td>${route[k]}</td><td>${BOSSES[bossOf[k]].name}${k === 'castle' ? `<br>${BOSSES.boss_nox.name}` : ''}</td></tr>`).join('');
+const rewardText = r =>
+  [
+    r.gold && `${r.gold}G`,
+    r.exp && `経験値${r.exp}`,
+    r.sp && `スキル点${r.sp}`,
+    r.ap && `能力点${r.ap}`,
+    ...(r.items ?? []).map(([k, n]) => `${ITEMS[k].name}×${n}`),
+    r.acc && `<b>${ACCS[r.acc].name}</b>(${ACCS[r.acc].desc})`,
+    r.flag === 'freeInn' && '<b>宿代がずっと無料</b>',
+  ]
+    .filter(Boolean)
+    .join('、');
+const need = {
+  toto: '草原',
+  rob: '草原',
+  hanna: '森',
+  balt: 'どこでも(名前に★の付いた敵)',
+  gand: '森',
+  hermit: '森',
+  gen: '草原・森',
+  popo: '砂漠',
+  salim: '砂漠',
+  noel: 'いろいろな地方',
+  yuki: '雪山',
+  igna: '火山',
+};
+const subRows = Object.entries(SUBS)
+  .map(
+    ([k, s]) =>
+      `<tr><td><b>${s.name}</b><br><small>${NPCS[s.npc].name}</small></td><td>${need[k]}</td><td>${s.type === 'mat' ? `${MATS[s.mat].name}を${s.n}個わたす` : s.type === 'book' ? `${s.n}種類の魔物をたおす` : s.type === 'elite' ? `★の魔物を${s.n}体たおす` : `対象の魔物を${s.n}体たおす`}</td><td>${rewardText(s.reward)}</td></tr>`,
+  )
+  .join('');
+const tierRows = TIERS.map((t, i) =>
+  t && t.mats
+    ? `<tr><td class="num">${i}</td><td>${t.w.sword.replace(/の剣$/, '')}の武器<br><small>${t.a}</small></td><td>${Object.entries(
+        t.mats,
+      )
+        .map(([m, n]) => `${MATS[m].name}×${n}`)
+        .join(
+          '、',
+        )}<br><small>${[...new Set(Object.keys(t.mats).map(m => MATS[m].from))].join(' / ')}</small></td><td class="num">${t.gold.toLocaleString()}G</td></tr>`
+    : '',
+).join('');
+const classCards = Object.entries(CLASSES)
+  .map(
+    ([k, c]) =>
+      `<article class="card"><h3>${c.name}</h3><p>${c.desc}</p><p class="how">${c.how.replace(' / ', '<br>')}</p><ul>${skillsOf(
+        k,
+      )
+        .map(s => `<li><b>${SKILLS[s].name}</b><small>Lv${SKILLS[s].lv}</small><br>${SKILLS[s].desc}</li>`)
+        .join('')}</ul></article>`,
+  )
+  .join('');
+const route = {
+  forest: '街の西門を出て、分かれ道を北へ。隠者の庵の先、いちばん大きな木の根もとに入口。',
+  desert: '街の西門を出て、分かれ道を南へ。オアシスの先、大きなピラミッドの北側から中へ。',
+  snow: '街の東門を出て、分かれ道を北へ。山小屋の先、山腹の洞窟。',
+  volcano: '街の東門を出て、分かれ道を南へ。観測所の先、ふもとの洞窟から火口へ登る。',
+  castle: '四つの星灯をそろえて長老に報告し、北の岬へ。光の橋がかかる。',
+};
+const stepRows = ORDER.map(
+  (k, i) =>
+    `<tr><td><span class="pin c-${k} inline">${i + 1}</span></td><td><b>${place[k]}</b><br><small>${DUNGEONS[k].name}</small></td><td class="num">Lv${DUNGEONS[k].lv}</td><td>${route[k]}</td><td>${BOSSES[bossOf[k]].name}${k === 'castle' ? `<br>${BOSSES.boss_nox.name}` : ''}</td></tr>`,
+).join('');
 
 const html = `<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>星灯のアステリア あそびかた</title>
@@ -120,4 +245,7 @@ ${worldPins}</div>
 <h3>ボスの間の扉が閉まった</h3><p>戦いのあいだ、扉は内側からは開きません。外から近づけば、途中からでも中へ入れます。遅れて来た友だちも、倒れてもどった人も参加できます。中にいた全員が倒れるか離れると、扉が開き、ボスは最初からやり直しになります。</p>
 <footer><p>このワールドは個人が作成した非公式のコンテンツです。NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p></footer>
 </main></body></html>`;
-const out = path.join(ROOT, 'dist', 'あそびかた.html'); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html); console.log(`${path.relative(ROOT, out)}  ${(html.length / 1048576).toFixed(1)}MB`);
+const out = path.join(ROOT, 'dist', 'あそびかた.html');
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, html);
+console.log(`${path.relative(ROOT, out)}  ${(html.length / 1048576).toFixed(1)}MB`);

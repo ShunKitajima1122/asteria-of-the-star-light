@@ -1,26 +1,208 @@
 // 本編・サブクエスト・討伐依頼の進行と、画面に出す目的地
-import MD from '../data/mapdata.js'; import { MAIN, STEP, SUBS, RANKS, STAR_REWARDS, huntReward } from '../data/quests.js'; import { LIGHTS, LIGHT_IDS, REGIONS } from '../data/world.js'; import { ENEMIES } from '../data/enemies.js'; import { P, dirty, save } from '../core/store.js'; import { reward } from '../core/stats.js'; import { banner, pop2 } from '../core/screen.js'; import { hd, d3, later, players } from '../core/util.js'; import { psnd, fx } from '../core/fx.js'; import G from '../data/glyph.js';
-export const cleared = d => LIGHT_IDS.filter(k => d.clear[k]).length; export const main = d => MAIN[d.main]; export const evt = { step: [] };
-const next = p => { const d = P(p).d, m = main(d); if (!m) return; p.sendMessage(`§6${G.quest} 次の目的: §e${m.title}\n§7   ${m.goal}`); };
+import MD from '../data/mapdata.js';
+import { MAIN, STEP, SUBS, RANKS, STAR_REWARDS, huntReward } from '../data/quests.js';
+import { LIGHTS, LIGHT_IDS, REGIONS } from '../data/world.js';
+import { ENEMIES } from '../data/enemies.js';
+import { P, dirty, save } from '../core/store.js';
+import { reward } from '../core/stats.js';
+import { banner, pop2 } from '../core/screen.js';
+import { hd, d3, later, players } from '../core/util.js';
+import { psnd, fx } from '../core/fx.js';
+import G from '../data/glyph.js';
+export const cleared = d => LIGHT_IDS.filter(k => d.clear[k]).length;
+export const main = d => MAIN[d.main];
+export const evt = { step: [] };
+const next = p => {
+  const d = P(p).d,
+    m = main(d);
+  if (!m) return;
+  p.sendMessage(`§6${G.quest} 次の目的: §e${m.title}\n§7   ${m.goal}`);
+};
 /** 本編を1つ進める */
-export function advance(p, from) { const r = P(p), d = r.d; if (d.main !== from) return false; const m = MAIN[from]; d.main++; d.cnt = 0; dirty(p); banner(p, '§6クエスト達成', `§e${m.title}`, 40, 5, 10); psnd(p, 'random.levelup', .7, 1.3); if (m.after) p.sendMessage(`§f${m.after}`); reward(p, m.reward, 'クエスト報酬'); save(p); for (const f of evt.step) f(p, d.main); later(30, () => p.isValid && next(p)); return true; }
-export const subState = (d, k) => { const s = SUBS[k], v = d.sub[k]; if (v === 'done') return 'done'; if (v === undefined) return d.main >= s.need && cleared(d) >= (s.light ?? 0) ? 'open' : 'hidden'; return subHave(d, k) >= s.n ? 'ready' : 'active'; };
-export const subHave = (d, k) => { const s = SUBS[k]; return s.type === 'mat' ? d.mats[s.mat] ?? 0 : s.type === 'book' ? Object.keys(d.book).filter(e => ENEMIES[e] && !ENEMIES[e].prop).length : d.sub[k] ?? 0; };
-export function subAccept(p, k) { P(p).d.sub[k] = 0; dirty(p); p.sendMessage(`§e${G.quest} 「${SUBS[k].name}」を引き受けた。`); psnd(p, 'random.orb', .7, 1.4); }
-export function subFinish(p, k) { const d = P(p).d, s = SUBS[k]; if (subState(d, k) !== 'ready') return false; if (s.type === 'mat') d.mats[s.mat] -= s.n; d.sub[k] = 'done'; d.gp += 2; psnd(p, 'random.levelup', .7, 1.5); p.sendMessage(`§6${G.check} クエスト「${s.name}」を達成した!`); reward(p, s.reward); return true; }
+export function advance(p, from) {
+  const r = P(p),
+    d = r.d;
+  if (d.main !== from) return false;
+  const m = MAIN[from];
+  d.main++;
+  d.cnt = 0;
+  dirty(p);
+  banner(p, '§6クエスト達成', `§e${m.title}`, 40, 5, 10);
+  psnd(p, 'random.levelup', 0.7, 1.3);
+  if (m.after) p.sendMessage(`§f${m.after}`);
+  reward(p, m.reward, 'クエスト報酬');
+  save(p);
+  for (const f of evt.step) f(p, d.main);
+  later(30, () => p.isValid && next(p));
+  return true;
+}
+export const subState = (d, k) => {
+  const s = SUBS[k],
+    v = d.sub[k];
+  if (v === 'done') return 'done';
+  if (v === undefined) return d.main >= s.need && cleared(d) >= (s.light ?? 0) ? 'open' : 'hidden';
+  return subHave(d, k) >= s.n ? 'ready' : 'active';
+};
+export const subHave = (d, k) => {
+  const s = SUBS[k];
+  return s.type === 'mat'
+    ? (d.mats[s.mat] ?? 0)
+    : s.type === 'book'
+      ? Object.keys(d.book).filter(e => ENEMIES[e] && !ENEMIES[e].prop).length
+      : (d.sub[k] ?? 0);
+};
+export function subAccept(p, k) {
+  P(p).d.sub[k] = 0;
+  dirty(p);
+  p.sendMessage(`§e${G.quest} 「${SUBS[k].name}」を引き受けた。`);
+  psnd(p, 'random.orb', 0.7, 1.4);
+}
+export function subFinish(p, k) {
+  const d = P(p).d,
+    s = SUBS[k];
+  if (subState(d, k) !== 'ready') return false;
+  if (s.type === 'mat') d.mats[s.mat] -= s.n;
+  d.sub[k] = 'done';
+  d.gp += 2;
+  psnd(p, 'random.levelup', 0.7, 1.5);
+  p.sendMessage(`§6${G.check} クエスト「${s.name}」を達成した!`);
+  reward(p, s.reward);
+  return true;
+}
 // ---- ギルドの討伐依頼 ----
-export const huntOffers = d => { const l = Object.entries(ENEMIES).filter(([, e]) => !e.prop && e.lv <= d.lv + 2 && (e.region !== 'castle' || d.main >= STEP.ZEPHYR)).sort((a, b) => b[1].lv - a[1].lv).slice(0, 7); const s = d.hseed ?? 0, o = []; for (let i = 0; i < l.length && o.length < 3; i++) { const [k, e] = l[(i * 3 + s) % l.length]; if (o.some(x => x.k === k) || d.hunts.some(h => h.k === k)) continue; const n = 5 + (s + i) % 3 * 2; o.push({ k, n, r: huntReward(e.lv, n) }); } return o; };
-export const huntAccept = (p, h) => { const d = P(p).d; if (d.hunts.length >= 3) return false; d.hunts.push({ k: h.k, n: h.n, c: 0 }); d.hseed = (d.hseed ?? 0) + 1; dirty(p); return true; };
-export function huntFinish(p, i) { const d = P(p).d, h = d.hunts[i]; if (!h || h.c < h.n) return false; d.hunts.splice(i, 1); d.gp += 1; d.hdone = (d.hdone ?? 0) + 1; reward(p, huntReward(ENEMIES[h.k].lv, h.n), '討伐報酬'); rankUp(p); return true; }
-export function rankUp(p) { const d = P(p).d; while (d.rank + 1 < RANKS.length && d.gp >= RANKS[d.rank + 1].p) { d.rank++; const r = RANKS[d.rank]; banner(p, `§6ギルドランク ${r.n}`, '§eランクが上がった!', 40, 5, 10); psnd(p, 'random.totem', .5, 1.2); reward(p, r.reward, `ランク${r.n}のごほうび`); } }
+export const huntOffers = d => {
+  const l = Object.entries(ENEMIES)
+    .filter(([, e]) => !e.prop && e.lv <= d.lv + 2 && (e.region !== 'castle' || d.main >= STEP.ZEPHYR))
+    .sort((a, b) => b[1].lv - a[1].lv)
+    .slice(0, 7);
+  const s = d.hseed ?? 0,
+    o = [];
+  for (let i = 0; i < l.length && o.length < 3; i++) {
+    const [k, e] = l[(i * 3 + s) % l.length];
+    if (o.some(x => x.k === k) || d.hunts.some(h => h.k === k)) continue;
+    const n = 5 + ((s + i) % 3) * 2;
+    o.push({ k, n, r: huntReward(e.lv, n) });
+  }
+  return o;
+};
+export const huntAccept = (p, h) => {
+  const d = P(p).d;
+  if (d.hunts.length >= 3) return false;
+  d.hunts.push({ k: h.k, n: h.n, c: 0 });
+  d.hseed = (d.hseed ?? 0) + 1;
+  dirty(p);
+  return true;
+};
+export function huntFinish(p, i) {
+  const d = P(p).d,
+    h = d.hunts[i];
+  if (!h || h.c < h.n) return false;
+  d.hunts.splice(i, 1);
+  d.gp += 1;
+  d.hdone = (d.hdone ?? 0) + 1;
+  reward(p, huntReward(ENEMIES[h.k].lv, h.n), '討伐報酬');
+  rankUp(p);
+  return true;
+}
+export function rankUp(p) {
+  const d = P(p).d;
+  while (d.rank + 1 < RANKS.length && d.gp >= RANKS[d.rank + 1].p) {
+    d.rank++;
+    const r = RANKS[d.rank];
+    banner(p, `§6ギルドランク ${r.n}`, '§eランクが上がった!', 40, 5, 10);
+    psnd(p, 'random.totem', 0.5, 1.2);
+    reward(p, r.reward, `ランク${r.n}のごほうび`);
+  }
+}
 // ---- 敵を倒したとき ----
-export function onKill(p, f) { const r = P(p), d = r.d, m = main(d), k = f.type; let ch = false; if (m.type === 'kill' && k === m.kind) { d.cnt++; ch = true; pop2(p, `§e${G.quest} 目標 ${d.cnt}/${m.n}`); if (d.cnt >= m.n) advance(p, d.main); }
-  for (const q in SUBS) { const s = SUBS[q], v = d.sub[q]; if (typeof v !== 'number') continue; if (s.type === 'kill' && s.kinds.includes(k) || s.type === 'elite' && f.elite) { if (v < s.n) { d.sub[q]++; ch = true; pop2(p, `§e${s.name} ${d.sub[q]}/${s.n}`); if (d.sub[q] === s.n) { p.sendMessage(`§a${G.check} 「${s.name}」の目標を達成! 依頼主に報告しよう。`); psnd(p, 'random.orb', .8, .9); } } } }
-  for (const h of d.hunts) if (h.k === k && h.c < h.n) { h.c++; ch = true; pop2(p, `§e討伐 ${h.c}/${h.n}`); if (h.c === h.n) { p.sendMessage(`§a${G.check} 討伐依頼「${ENEMIES[k].name}」を達成! ギルドへ報告しよう。`); psnd(p, 'random.orb', .8, .9); } } if (ch) dirty(p); }
+export function onKill(p, f) {
+  const r = P(p),
+    d = r.d,
+    m = main(d),
+    k = f.type;
+  let ch = false;
+  if (m.type === 'kill' && k === m.kind) {
+    d.cnt++;
+    ch = true;
+    pop2(p, `§e${G.quest} 目標 ${d.cnt}/${m.n}`);
+    if (d.cnt >= m.n) advance(p, d.main);
+  }
+  for (const q in SUBS) {
+    const s = SUBS[q],
+      v = d.sub[q];
+    if (typeof v !== 'number') continue;
+    if ((s.type === 'kill' && s.kinds.includes(k)) || (s.type === 'elite' && f.elite)) {
+      if (v < s.n) {
+        d.sub[q]++;
+        ch = true;
+        pop2(p, `§e${s.name} ${d.sub[q]}/${s.n}`);
+        if (d.sub[q] === s.n) {
+          p.sendMessage(`§a${G.check} 「${s.name}」の目標を達成! 依頼主に報告しよう。`);
+          psnd(p, 'random.orb', 0.8, 0.9);
+        }
+      }
+    }
+  }
+  for (const h of d.hunts)
+    if (h.k === k && h.c < h.n) {
+      h.c++;
+      ch = true;
+      pop2(p, `§e討伐 ${h.c}/${h.n}`);
+      if (h.c === h.n) {
+        p.sendMessage(`§a${G.check} 討伐依頼「${ENEMIES[k].name}」を達成! ギルドへ報告しよう。`);
+        psnd(p, 'random.orb', 0.8, 0.9);
+      }
+    }
+  if (ch) dirty(p);
+}
 export const starReady = d => STAR_REWARDS.findIndex((s, i) => i >= d.starR && d.stars.length >= s.n);
 /** 頭上の印: 0なし 1=「!」 2=「?」 */
-export function markOf(d, id) { const m = main(d); if (m.type === 'talk' && m.npc === id) return 1; if (!d.cls) return 0; let o = 0; for (const k in SUBS) if (SUBS[k].npc === id) { const s = subState(d, k); if (s === 'ready') return 2; if (s === 'open') o = 1; } if (id === 'guild' && d.hunts.some(h => h.c >= h.n)) return 2; if (id === 'astro' && d.main > STEP.CLASS && starReady(d) >= 0) return 2; return o; }
-export const nextLight = d => d.clear[d.track] || !LIGHTS[d.track] ? LIGHT_IDS.find(k => !d.clear[k]) : d.track;
+export function markOf(d, id) {
+  const m = main(d);
+  if (m.type === 'talk' && m.npc === id) return 1;
+  if (!d.cls) return 0;
+  let o = 0;
+  for (const k in SUBS)
+    if (SUBS[k].npc === id) {
+      const s = subState(d, k);
+      if (s === 'ready') return 2;
+      if (s === 'open') o = 1;
+    }
+  if (id === 'guild' && d.hunts.some(h => h.c >= h.n)) return 2;
+  if (id === 'astro' && d.main > STEP.CLASS && starReady(d) >= 0) return 2;
+  return o;
+}
+export const nextLight = d => (d.clear[d.track] || !LIGHTS[d.track] ? LIGHT_IDS.find(k => !d.clear[k]) : d.track);
 /** 今の目的 {t:文字, l:場所} */
-export function objective(p) { const d = P(p).d, m = main(d); if (m.type === 'talk') return { t: m.goal, l: MD.npcs[m.npc] }; if (m.type === 'kill') return { t: `${m.goal} (${d.cnt}/${m.n})`, l: hd(p.location, MD.start) > 60 ? MD.start : null }; if (m.type === 'lights') { const k = nextLight(d); return k ? { t: `${LIGHTS[k].color}${LIGHTS[k].place}§f をめざす §7(推奨Lv${LIGHTS[k].lv})`, l: MD.dungeons[k].entry } : { t: m.goal }; } if (m.type === 'reach') return { t: m.goal, l: MD.cape }; if (m.type === 'boss') return { t: m.goal, l: p.location.z > -290 ? hd(p.location, MD.cape) > 12 && p.location.z > MD.cape.z ? MD.cape : MD.dungeons.castle.entry : null }; return { t: '自由に冒険しよう' }; }
-export function reachCheck(p) { const d = P(p).d, m = main(d); if (m.type === 'reach' && d3(p.location, MD[m.at]) <= m.r) return true; if (m.type === 'lights' && cleared(d) === 4) advance(p, d.main); return false; }
+export function objective(p) {
+  const d = P(p).d,
+    m = main(d);
+  if (m.type === 'talk') return { t: m.goal, l: MD.npcs[m.npc] };
+  if (m.type === 'kill')
+    return { t: `${m.goal} (${d.cnt}/${m.n})`, l: hd(p.location, MD.start) > 60 ? MD.start : null };
+  if (m.type === 'lights') {
+    const k = nextLight(d);
+    return k
+      ? { t: `${LIGHTS[k].color}${LIGHTS[k].place}§f をめざす §7(推奨Lv${LIGHTS[k].lv})`, l: MD.dungeons[k].entry }
+      : { t: m.goal };
+  }
+  if (m.type === 'reach') return { t: m.goal, l: MD.cape };
+  if (m.type === 'boss')
+    return {
+      t: m.goal,
+      l:
+        p.location.z > -290
+          ? hd(p.location, MD.cape) > 12 && p.location.z > MD.cape.z
+            ? MD.cape
+            : MD.dungeons.castle.entry
+          : null,
+    };
+  return { t: '自由に冒険しよう' };
+}
+export function reachCheck(p) {
+  const d = P(p).d,
+    m = main(d);
+  if (m.type === 'reach' && d3(p.location, MD[m.at]) <= m.r) return true;
+  if (m.type === 'lights' && cleared(d) === 4) advance(p, d.main);
+  return false;
+}
