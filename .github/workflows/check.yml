@@ -43,6 +43,8 @@ jobs:
         run: npm run check
 
       - name: 遊べるワールドを添付する
+        # フォークの中では添付しない。改変したワールドを、誰でも取れる形で配ることになるため
+        if: github.event.repository.fork == false
         uses: actions/upload-artifact@v7
         with:
           path: dist/Asteria-${{ env.LABEL }}.mcworld
@@ -58,9 +60,11 @@ jobs:
           (cd ../base && npm ci && npm run build -- --trial "$LABEL") > ../base.log 2>&1 || { tail -30 ../base.log; exit 1; }
           npm run --silent compare -- ../base | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # 公式サーバーを使う試験は、作者が利用規約に同意しているときだけ行う。提案の中で書きかえられても効かないように、main の内容を見る
+      # 公式サーバーを使う試験は、作者が利用規約に同意しているときに、作者のリポジトリでだけ行う。
+      # 提案の中で書きかえられても効かないように、main の内容を見る
       - name: 自動プレイの試験を行うかを決める
         id: eula
+        if: github.repository_owner == 'ShunKitajima1122'
         run: |
           ref=HEAD
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then ref=HEAD^1; fi
