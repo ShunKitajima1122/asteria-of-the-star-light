@@ -22,6 +22,8 @@ export const fresh = () => ({
   main: 0,
   cnt: 0,
   sub: {},
+  vis: {}, // 訪ねる頼みごとで、もう会った人
+  heard: {}, // 住人ごとに、もう聞いた話 [段階の話の番号, 出来事の名前…]
   hunts: [],
   gp: 0,
   rank: 0,
@@ -103,7 +105,8 @@ export const saveAll = force => {
 let wd = false;
 export const WD = () => {
   if (!W) {
-    W = { lights: {}, bridge: false, dawn: false, first: {} };
+    // done: 街に起きた出来事  town: 置きかえが済んだ場所  life: 一日の区切り
+    W = { lights: {}, bridge: false, dawn: false, first: {}, done: {}, town: {} };
     try {
       const s = world.getDynamicProperty('aster:world');
       if (s) W = { ...W, ...JSON.parse(/** @type {string} */ (s)) };
