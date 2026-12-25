@@ -97,6 +97,14 @@ npm test
 同じ絵を仕様書にも使っているので、`npm run docs` もやり直します。
 色はブロックの平均なので、今の地図とは少し違って見えます。
 
+## 仕様書のページ
+
+仕様書（`docs/spec.html`）は、GitHub Pagesで https://shunkitajima1122.github.io/asteria-of-the-star-light/ に公開しています。`main` に入ると、数分で新しくなります。
+公開元は、GitHubの「Settings → Pages」で、`main` の `docs` フォルダーにしてあります。次の2つは、そのための物なので消さないでください。
+
+- `docs/index.html`: 上の場所を開いたときに、仕様書へ移す
+- `docs/.nojekyll`: 空の印。GitHubが `docs` の文書を作りかえるのを止め、ファイルをそのまま出す
+
 ## 新しいMinecraftに合わせる
 
 1. 公式サーバーの新しい版の番号を、`tools/server/files.mjs` の `SERVER_VERSION` に書き、`npm run server` で用意し直します。

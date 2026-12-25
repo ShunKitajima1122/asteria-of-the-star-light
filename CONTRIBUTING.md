@@ -26,7 +26,7 @@
 6. 遊ぶ人に関わる変更は、[変更の記録](CHANGELOG.md)の「次の版」に書き足します。
 7. プルリクエストを出します。
 
-どこを直せばよいかは[README](README.md#変えたいものと場所)に、作りの全体は[しくみ](docs/architecture.md)に、いまの物語や敵の中身は[仕様書](docs/spec.html)（ブラウザーで開きます）にあります。
+どこを直せばよいかは[README](README.md#変えたいものと場所)に、作りの全体は[しくみ](docs/architecture.md)に、いまの物語や敵の中身は[仕様書](https://shunkitajima1122.github.io/asteria-of-the-star-light/)にあります。
 統合版には公式の説明に書かれていない挙動が多いので、先に[統合版の落とし穴](docs/bedrock-notes.md)に目を通しておくと、遠回りを避けられます。
 
 ## 提案に書くこと
