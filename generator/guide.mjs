@@ -9,6 +9,7 @@ import { SUBS, STAR_REWARDS } from '../src/scripts/data/quests.js';
 import { LIGHTS, DUNGEONS } from '../src/scripts/data/world.js';
 import { BOSSES } from '../src/scripts/data/enemies.js';
 import { NPCS } from '../src/scripts/data/npcs.js';
+import { PHASES } from '../src/scripts/data/life.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   MD = JSON.parse(fs.readFileSync(path.join(ROOT, 'build/mapdata.json'), 'utf8'));
 const img = (f, t) =>
@@ -57,22 +58,26 @@ const worldPins = [
   ),
   ...MD.stars.map((s, i) => `<span class="star" style="${pos(M, s)}" title="星のかけら ${i + 1}">${i + 1}</span>`),
 ].join('\n');
+/** 街の場所。[持ち場の住人, 名前, できること, 位置(省くと、その人の持ち場)] */
 const TOWN = [
   ['elder', '長老の館', '物語を進める'],
   ['guild', '冒険者ギルド', '討伐依頼・ランク・追憶の戦い'],
-  ['inn', '灯火亭(宿屋)', '全回復と復帰地点'],
+  ['inn', '灯火亭(宿屋)', '全回復と復帰地点。飯どきには街の人が集まる'],
   ['smith', '鍛冶屋', '武器を作る・強化する'],
   ['armorer', '防具工房', '防具を作る・強化する'],
   ['item', '道具屋', '薬・エーテル・帰還の羽'],
   ['class', '導きの神殿', '能力とスキルのふり直し・転職'],
   ['astro', '星読みの塔', '星のかけらのお礼'],
   ['library', '図書館', '魔物図鑑の頼みごと'],
+  ['marta', '朝のかまど(パン屋)', '頼みごと'],
   ['farmer', '畑', '頼みごと'],
   ['kid', '広場', '頼みごと'],
+  ['oldman', '広場の長いす', '頼みごと'],
   ['guard_s', '南門', '頼みごと'],
+  [null, '灯守の家', 'あなたの家。ベッドで休むと、全回復して街の時が進む', MD.home.door],
 ];
 const townPins =
-  TOWN.map(([k], i) => `<span class="pin c-town" style="${pos(T, MD.npcs[k])}">${i + 1}</span>`).join('') +
+  TOWN.map(([k, , , l], i) => `<span class="pin c-town" style="${pos(T, l ?? MD.npcs[k])}">${i + 1}</span>`).join('') +
   `<span class="gate" style="${pos(T, MD.warps.town.crystal)}"></span>`;
 
 // ---- 星のかけらの見つけ方 ----
@@ -127,11 +132,25 @@ const need = {
   noel: 'いろいろな地方',
   yuki: '雪山',
   igna: '火山',
+  marta: '街',
+  lunch: 'はじまりの祠のそばの桟橋',
+  mei: '街',
+  johan: '砂漠',
 };
+/** 頼みごとですること */
+const task = s =>
+  ({
+    mat: () => `${MATS[s.mat].name}を${s.n}個わたす`,
+    book: () => `${s.n}種類の魔物をたおす`,
+    elite: () => `★の魔物を${s.n}体たおす`,
+    kill: () => `対象の魔物を${s.n}体たおす`,
+    visit: () => `${s.who.map(id => NPCS[id].name).join('、')}を訪ねる`,
+  })[s.type]();
+for (const k in SUBS) if (!need[k]) throw new Error(`ガイドの need に、頼みごと「${SUBS[k].name}」の場所がありません`);
 const subRows = Object.entries(SUBS)
   .map(
     ([k, s]) =>
-      `<tr><td><b>${s.name}</b><br><small>${NPCS[s.npc].name}</small></td><td>${need[k]}</td><td>${s.type === 'mat' ? `${MATS[s.mat].name}を${s.n}個わたす` : s.type === 'book' ? `${s.n}種類の魔物をたおす` : s.type === 'elite' ? `★の魔物を${s.n}体たおす` : `対象の魔物を${s.n}体たおす`}</td><td>${rewardText(s.reward)}</td></tr>`,
+      `<tr><td><b>${s.name}</b><br><small>${NPCS[s.npc].name}</small></td><td>${need[k]}</td><td>${task(s)}</td><td>${rewardText(s.reward)}</td></tr>`,
   )
   .join('');
 const tierRows = TIERS.map((t, i) =>
@@ -155,6 +174,16 @@ const classCards = Object.entries(CLASSES)
         .join('')}</ul></article>`,
   )
   .join('');
+/** 街の一日。区切りごとの、街の様子 */
+const DAY = {
+  wake: 'かまどや炉に火が入り、店の支度が始まる。守備隊は館の裏で朝のけいこ。',
+  work: '店が開き、広場には野菜や布の市が立つ。畑や洗い場でも、みんなが働いている。',
+  meal: '灯火亭に街の人が集まって、同じ鍋を囲む。',
+  rest: '家に帰って、くつろいだり、早めに眠ったりする。点灯夫だけは、最後まで街灯を見て回る。',
+};
+const dayRows = PHASES.map(
+  p => `<tr><td><b>${p.name}</b></td><td class="num">約${p.sec / 60}分</td><td>${DAY[p.id]}</td></tr>`,
+).join('');
 const route = {
   forest: '街の西門を出て、分かれ道を北へ。隠者の庵の先、いちばん大きな木の根もとに入口。',
   desert: '街の西門を出て、分かれ道を南へ。オアシスの先、大きなピラミッドの北側から中へ。',
@@ -210,10 +239,13 @@ ${worldPins}</div>
 <figcaption>上が北です。数字の印は迷宮の入口、<span class="gate inline"></span>は星門です。星門に触れて記録すると、ほかの星門からいつでも飛べます。</figcaption></figure>
 <h2 id="town">灯の街ルーメン</h2>
 <figure><div class="map"><img src="${img('town.webp', 'webp')}" alt="灯の街ルーメンを真上から見た図">${townPins}</div></figure>
-<ol class="town">${TOWN.map(([k, n, d]) => `<li><b>${n}</b> <small>${NPCS[k].name}</small><br>${d}</li>`).join('')}</ol>
+<ol class="town">${TOWN.map(([k, n, d]) => `<li><b>${n}</b>${k ? ` <small>${NPCS[k].name}</small>` : ''}<br>${d}</li>`).join('')}</ol>
+<h3>街の一日</h3><p>街の人は、それぞれの家と仕事場を持ち、時の区切りごとに居場所を変えます。区切りが変わると、点灯夫テオの拍子木が鳴ります。</p>
+<div class="scroll"><table><tr><th>区切り</th><th>長さ</th><th>街の様子</th></tr>${dayRows}</table></div>
+<ul><li>だれがどこで何をしているかは、手帳の「街の人」で見られます。「この人をさがす」を選ぶと、矢印が案内します。</li><li>店の人が留守でも、台の上の呼び鈴を鳴らせば、買い物や製作ができます。</li><li>眠っている人も、起こせば話せます。</li><li>街の時を進めたいときは、灯守の家か灯火亭で休みます。友だちと遊んでいるときは、全員が街にいる間だけ進みます。</li><li>灯火亭の飯どきには、街の人の話がたくさん聞けます。星灯が戻るたびに、街の様子も話も変わります。</li></ul>
 <h2 id="class">職業</h2><p>最初に、光る精霊トモリに話しかけて選びます。街の神殿で、いつでも転職できます。</p>
 <div class="cards">${classCards}</div>
-<h2 id="story">物語の順番</h2><p>はじまりの祠から街へ向かい、長老・導師・ギルドの順に話すと、四つの星灯をめざす旅が始まります。星灯はどれから取りに行ってもかまいませんが、次の順がおすすめです。</p>
+<h2 id="story">物語の順番</h2><p>はじまりの祠から街へ向かい、長老・導師・ギルド・灯火亭の順に話すと、四つの星灯をめざす旅が始まります。星灯はどれから取りに行ってもかまいませんが、次の順がおすすめです。</p>
 <div class="scroll"><table><tr><th></th><th>場所</th><th>推奨</th><th>行き方</th><th>待ち受ける者</th></tr>${stepRows}</table></div>
 <p>迷宮の奥には「灯の泉」があります。触れると全回復し、その迷宮で倒れたときに戻る場所になります。ボスの前にかならず触れておきましょう。四つの迷宮では、泉のそばの「外への光」に触れると、いつでも外へ出られます。</p>
 <h2 id="grow">強くなる</h2>
@@ -237,6 +269,7 @@ ${worldPins}</div>
 <div class="scroll"><table><tr><th>頼みごと</th><th>場所</th><th>内容</th><th>お礼</th></tr>${subRows}</table></div>
 <h2 id="help">困ったとき</h2>
 <h3>HPや目的地の表示が消えた</h3><p>手帳の「設定」→「画面の表示を直す」を選んでください。</p>
+<h3>会いたい人や店の人がいない</h3><p>街の人は、時の区切りごとに居場所を変えます。手帳の「街の人」で、いまいる所が分かります。店の用は、台の上の呼び鈴を鳴らせばすませられます。</p>
 <h3>動けない場所に入ってしまった</h3><p>手帳の「設定」→「動けなくなったとき」を選んでください。迷宮の中なら入口の外へ、迷宮の外なら最後に休んだ所へもどれます。失うものはありません。</p>
 <h3>迷宮から出たい</h3><p>奥の「灯の泉」のそばにある「外への光」に触れてください。ボスを倒したあとは、ボスの間にも出ます。常夜の城は、中庭から正門を通って歩いて出られます。</p>
 <h3>ボスに勝てない</h3><p>装備をその地方の素材で作り直し、回復薬を10個ほど持っていきましょう。ギルドの討伐依頼でレベルを2つ上げるだけでも、ずいぶん楽になります。</p>
