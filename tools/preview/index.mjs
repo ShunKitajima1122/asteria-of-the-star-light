@@ -4,13 +4,10 @@ import { ROOT, args, readJson } from '../lib/files.mjs';
 import { M as ENEMIES } from '../../generator/art/enemies.mjs';
 import '../../generator/art/bosses.mjs';
 import { M as DEVICES } from '../../generator/art/devices.mjs';
-import { NPCS, M as PEOPLE } from '../../generator/art/people.mjs';
-import { HANDS } from '../../generator/art/hands.mjs';
-import { ACT, BEAT, SNAP, HOLD, HOLDS, LIFE, POSE } from '../../src/scripts/data/life.js';
-import { NPCS as PEOPLE_DATA } from '../../src/scripts/data/npcs.js';
-import { Model } from '../../generator/art/model.mjs';
+import '../../generator/art/people.mjs';
+import { ACT, LIFE } from '../../src/scripts/data/life.js';
 import { drawModels } from './models.mjs';
-import { poseOf } from './pose.mjs';
+import { person } from './people.mjs';
 import { drawIcons } from './icons.mjs';
 import { render } from './world.mjs';
 
@@ -45,7 +42,7 @@ const opt = args(process.argv.slice(2), ['night']),
     ...(opt.fov ? { fov: +opt.fov } : {}),
     ...(opt.cut ? { cut: +opt.cut } : {}),
   };
-/** 住人を、姿勢・しぐさ・持ち物つきで描く。座る人には、いすの代わりの箱を置く */
+/** しぐさに合う持ち物 */
 const PROPS = {
   hammer: 'hammer',
   sweep: 'broom',
@@ -76,33 +73,6 @@ const PROPS = {
   sow: 'sack',
   chop: 'axe',
 };
-const seat = new Model('seat', {}).bone('seat', [0, 0, 0]).box([-8, 0, -10], [16, 8, 16], 'bark', '#8a6a44').build();
-function person(id, { pose = 0, act = '', hold = '' }, t = 2.2) {
-  const v = PEOPLE_DATA[id]?.v ?? NPCS.indexOf(id),
-    { bones, size } = poseOf({ v, pose, act: ACT[act], hold: HOLD[hold], every: BEAT[act] ?? (SNAP[act] && 50) }, t),
-    root = (bones.root ??= { rotation: [0, 0, 0], position: [0, 0, 0], scale: [1, 1, 1] });
-  // 大きさは、足もとを中心にかかる
-  root.scale = root.scale.map(k => k * size);
-  root.position = root.position.map(k => k * size);
-  return {
-    layers: [
-      PEOPLE['npc_' + NPCS[v]],
-      ...(hold ? [HANDS[HOLDS.indexOf(hold) - 1]] : []),
-      ...(pose === POSE.sit ? [seat] : []),
-    ],
-    pose: bones,
-    box:
-      pose === POSE.sleep
-        ? [
-            [-16, 0, -20],
-            [16, 24, 18],
-          ]
-        : [
-            [-14, -1, -14],
-            [14, 39, 14],
-          ],
-  };
-}
 const save = (canvas, f) => {
   canvas.save(out(f));
   done(f);
