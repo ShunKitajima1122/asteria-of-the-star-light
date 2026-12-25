@@ -44,7 +44,13 @@ export const LIGHTS = {
   },
 };
 export const LIGHT_IDS = Object.keys(LIGHTS);
-export const TIMES = [13800, 13000, 12500, 11600, 9500]; // 灯した数ごとの時刻
+/** 夜が明けるまでの空の時刻。戻った星灯の数で決まる。はじめは夕暮れで、灯が戻るたびに、東の空がわずかに白む。
+ *  日が見えるのは結末のあとだけ。どの段階でも、日は地平線のずっと下にある(npm run check の「空の明るさ」が調べる) */
+export const TIMES = [13800, 22250, 22300, 22350, 22400];
+/** 城の空の時刻。高い所からは水平線の下まで見えるので、日がもっと深い所にある夜にする */
+export const NIGHT = 21600;
+/** 結末で、日の出を見せ始める空の時刻 */
+export const SUNRISE = 22600;
 export const DUNGEONS = {
   forest: {
     name: '大樹の根',

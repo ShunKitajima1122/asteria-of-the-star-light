@@ -12,6 +12,7 @@ import { fromList, fromGame } from './vanilla.mjs';
 import { page } from '../release/page.mjs';
 import { checkDay } from './day.mjs';
 import { checkBeat } from './beat.mjs';
+import { checkSky } from './sky.mjs';
 
 const opt = args(),
   BP = path.join(ROOT, 'build/BP'),
@@ -81,6 +82,7 @@ await Promise.all([
   item('粒子の書き方', () => checkParticles(RP).bad),
   item('住人の一日(居場所の重なり・立ち話・時間割り)', () => checkDay(readJson(path.join(ROOT, 'build/mapdata.json')))),
   item('仕事の音と、手の動きの拍', () => checkBeat()),
+  item('夜が明けるまでの、空の明るさ', () => checkSky()),
   item('リポジトリの中身', () => checkRepo()),
   item('配布ページの説明文と画像', () => page().bad),
 ]);
