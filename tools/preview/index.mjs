@@ -6,7 +6,7 @@ import '../../generator/art/bosses.mjs';
 import { M as DEVICES } from '../../generator/art/devices.mjs';
 import { NPCS, M as PEOPLE } from '../../generator/art/people.mjs';
 import { HANDS } from '../../generator/art/hands.mjs';
-import { ACT, HOLD, HOLDS, LIFE, POSE } from '../../src/scripts/data/life.js';
+import { ACT, BEAT, SNAP, HOLD, HOLDS, LIFE, POSE } from '../../src/scripts/data/life.js';
 import { NPCS as PEOPLE_DATA } from '../../src/scripts/data/npcs.js';
 import { Model } from '../../generator/art/model.mjs';
 import { drawModels } from './models.mjs';
@@ -79,7 +79,7 @@ const PROPS = {
 const seat = new Model('seat', {}).bone('seat', [0, 0, 0]).box([-8, 0, -10], [16, 8, 16], 'bark', '#8a6a44').build();
 function person(id, { pose = 0, act = '', hold = '' }, t = 2.2) {
   const v = PEOPLE_DATA[id]?.v ?? NPCS.indexOf(id),
-    { bones, size } = poseOf({ v, pose, act: ACT[act], hold: HOLD[hold] }, t),
+    { bones, size } = poseOf({ v, pose, act: ACT[act], hold: HOLD[hold], every: BEAT[act] ?? (SNAP[act] && 50) }, t),
     root = (bones.root ??= { rotation: [0, 0, 0], position: [0, 0, 0], scale: [1, 1, 1] });
   // 大きさは、足もとを中心にかかる
   root.scale = root.scale.map(k => k * size);

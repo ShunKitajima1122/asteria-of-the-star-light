@@ -13,9 +13,10 @@ import { S, hpR, hpC, full, refresh, give, count, gainExp, need, hp } from './co
 import { DG } from './systems/dungeon.js';
 import { entOf, touch, syncEntities, undefine, has } from './systems/entities.js';
 import { residents, whereIs } from './core/where.js';
-import { phase, turnTo, stage } from './systems/life.js';
+import { phase, turnTo, pass, stage } from './systems/life.js';
 import { happened, mark, choose } from './systems/town.js';
-import { LIFE, PHASES, STAGE, DAWN, lag } from './data/life.js';
+import { LIFE, PHASES, STAGE, DAWN, BEAT, SNAP, lag } from './data/life.js';
+import { ears } from './core/fx.js';
 import { RETURNS, CHATS } from './data/chats.js';
 import { NPCS as PEOPLE } from './data/npcs.js';
 import { basic, cast, cleave } from './systems/skills.js';
@@ -67,6 +68,25 @@ const pf = (...l) => {
     return r;
   });
 };
+/** 鳴った音のうち、名前が id の物を書きとめる */
+const listen = id => {
+  const l = [];
+  ears.on = (x, at, v) => x === id && l.push({ t: now(), at, v });
+  return l;
+};
+/** 住人の一振りの合図(aster:beat)が変わった時刻を、書きとめる */
+const signals = id => {
+  const l = [];
+  let was;
+  const h = sys.runInterval(() => {
+    const b = entOf('n_' + id)?.getProperty('aster:beat');
+    if (was !== undefined && b !== undefined && b !== was) l.push(now());
+    was = b;
+  }, 1);
+  return { l, stop: () => sys.clearRun(h) };
+};
+/** 音ごとに、直前の合図から何ティックおくれて鳴ったか */
+const lateness = (sounds, beats) => sounds.map(s => s.t - Math.max(...beats.filter(t => t <= s.t)));
 const took = { skill: 0, melee: 0, n: 0, max: 0 };
 probe.hurt = (p, d, k) => {
   took[k] += d;
@@ -2282,13 +2302,49 @@ const T = {
     P(p).d.main = STEP.LIGHTS;
     P(p).invul = now() + 1e6;
     const tag = id => entOf('n_' + id)?.nameTag ?? '';
-    turnTo(1);
+    // 時の知らせ。飯どきの拍子木は、三つ続けて打つ
+    await until(() => entOf('n_teo'), 200);
+    {
+      const hat = listen('note.hat'),
+        teo = signals('teo');
+      pass(2);
+      await wait(150);
+      teo.stop();
+      ears.on = null;
+      const late = lateness(hat, teo.l);
+      ok(
+        hat.length === 9 && late.every(n => Math.abs(n - SNAP.clap) <= 1),
+        '拍子木は、テオが打ち合わせた瞬間に鳴る',
+        late,
+      );
+    }
+    pass(1);
     // 声をかけられる
     ok(await until(() => residents.get('marta')?.spot?.startsWith('bakery'), 900), 'マルタがパン屋にいる');
     await tp(p, besides(whereIs('marta')));
     const hi = choose(PEOPLE.marta.hi[1], P(p).d);
     ok(await until(() => tag('marta').includes(hi), 100), '近づくと、声をかけられる', [hi, tag('marta')]);
     ok(await until(() => !tag('marta').includes(hi), 120), '少しすると、ふきだしは消える', tag('marta'));
+    // 仕事の音。画面の側の動きは、aster:beat が変わる時に合わせて振り下ろされる
+    {
+      const g = () => residents.get('smith');
+      ok(await until(() => g()?.spot === 'forge_anvil', 900), 'ガンドが、金床の前にいる', g()?.spot);
+      await tp(p, besides(whereIs('smith')));
+      const gaps = [];
+      let was, last;
+      for (let i = 0; i < 180 && g().spot === 'forge_anvil'; i++) {
+        await wait(1);
+        const b = entOf('n_smith')?.getProperty('aster:beat');
+        // 話をしている間は、手が止まる
+        if (g().chat > now()) last = undefined;
+        else if (was !== undefined && b !== was) {
+          if (last) gaps.push(now() - last);
+          last = now();
+        }
+        was = b;
+      }
+      ok(gaps.length > 3 && gaps.every(n => n === BEAT.hammer), '槌を振り下ろす合図が、拍どおりに続く', gaps);
+    }
     // 立ち話。同じ人の番には、その人の頭の上にだけ出る
     turnTo(2);
     await until(() => residents.get('inn')?.spot?.startsWith('inn') && phase() === 2, 600);
@@ -2389,6 +2445,29 @@ const T = {
     const go = [...residents.values()].filter(n => n.path).length;
     await wait(200);
     log('歩き出した人', go, [...residents.values()].filter(n => n.path).length);
+    // 夜が明けてからの朝は、ヨハンの鐘で始まる
+    pass(3);
+    await wait(40);
+    {
+      const bell = listen('block.bell.hit'),
+        rope = signals('oldman');
+      pass(0);
+      ok(
+        await until(() => r.pops?.some(x => /ゴーン/.test(x.t)), 100),
+        '起きどきは、鐘で知らされる',
+        r.pops?.map(x => x.t),
+      );
+      await wait(130);
+      rope.stop();
+      ears.on = null;
+      const late = lateness(bell, rope.l);
+      ok(
+        bell.length >= 3 && bell.every(b => d3(b.at, MD.bell) < 1 && b.v * 16 > 72),
+        '朝の鐘が、鐘楼の上から街じゅうに鳴る',
+        bell.map(b => [b.at, b.v]),
+      );
+      ok(late.length && late.every(n => n === late[0] && n > 8), '鐘は、綱を引いて、ひと息おくれて鳴る', late);
+    }
     // 空の時刻で、区切りが変わる
     for (const [t, ph] of [
       [1500, 1],

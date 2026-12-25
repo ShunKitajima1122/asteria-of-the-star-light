@@ -90,7 +90,10 @@ export function tickText() {
     }
   }
 }
+/** 自動プレイの試験が、鳴った音を確かめるための口。ふだんは空 */
+export const ears = { /** @type {((id: string, l: any, volume: number) => void) | null} */ on: null };
 export const snd = (id, l, volume = 1, pitch = 1) => {
+  ears.on?.(id, l, volume);
   try {
     dim().playSound(id, l, { volume, pitch });
   } catch {}

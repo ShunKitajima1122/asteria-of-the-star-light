@@ -24,13 +24,18 @@ const run = (l, q, v) => {
     cache.get(line)(math, q, v);
   }
 };
-/** 性質 props のまま seconds 秒たったときの、骨ごとの回転・位置・大きさ */
-export function poseOf(props, seconds = 3) {
-  const p = { v: 0, pose: 0, act: 0, hold: 0, look: 0, ...props },
+/** 性質 props のまま seconds 秒たったときの、骨ごとの回転・位置・大きさ。every は、仕事の音が鳴る間(ティック)
+ *  late は、画面の側の時計のずれ(秒) */
+export function poseOf({ every = 0, late = 0, ...props }, seconds = 3) {
+  const p = { v: 0, pose: 0, act: 0, hold: 0, look: 0, beat: 0, ...props },
     q = { property: k => p[k.replace('aster:', '')], life_time: 0, delta_time: 0.05 },
     v = {};
   run(INIT, q, v);
-  for (; q.life_time < seconds; q.life_time += 0.05) run(SETUP, q, v);
+  for (let t = 0; t <= Math.round(seconds * 20); t++) {
+    q.life_time = t / 20 + late;
+    if (every) p.beat = Math.floor(t / every) % 2;
+    run(SETUP, q, v);
+  }
   const out = {};
   for (const e of ANIMATE) {
     const [id, when] = typeof e === 'string' ? [e, '1'] : Object.entries(e)[0],
