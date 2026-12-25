@@ -1,10 +1,12 @@
 // 敵とボスの表。範囲・予兆・威力は、技を実際に動かした記録(game.mjs)から作る
 import { DATA, BOSS, SPECIAL, SHOT, REACH, arena, perform, special, foe } from './game.mjs';
 import * as NOTE from './notes.mjs';
-import { code, fix, num, pct, table } from './text.mjs';
-const { ENEMIES, BOSSES, SPAWNS, REGIONS, DUNGEONS, MATS, base } = DATA;
-const tag = k => `${(ENEMIES[k] ?? BOSSES[k]).name} ${code(k)}`,
-  region = k => REGIONS.find(r => r.id === k).name;
+import { code, facts, h, join, link as goto, part, pic, row, table } from './html.mjs';
+import { dungeon, fix, foe as link, light, mat, num, pct, region } from './text.mjs';
+import { bossLines } from './lines.mjs';
+const { ENEMIES, BOSSES, SPAWNS, LIGHTS, DUNGEONS, base } = DATA;
+/** 絵つきの名前 */
+const tag = k => h`${pic(`e-${k}`)}<b>${ENEMIES[k].name}</b>`;
 
 // ---- 攻撃の記録を、文にする ----
 /** 同じ攻撃とみなすときに見る項目 */
@@ -53,7 +55,7 @@ function shape(g, who) {
   if (g.k === 'cone') return `扇 ${g.ang}度・半径${g.r}`;
   if (g.k === 'shock') return `衝撃波 ${g.max}マスまで`;
   if (g.k === 'shot') return `${g.homing ? '追う弾' : '弾'} 速さ${g.speed}`;
-  if (g.k === 'summon') return `${ENEMIES[g.id].name}を呼ぶ`;
+  if (g.k === 'summon') return h`${link(g.id)}を呼ぶ`;
   if (!NOTE.TOUCH[who]) throw new Error(`tools/docs/notes.mjs の TOUCH に、${who} の当たり方の説明がありません`);
   return NOTE.TOUCH[who];
 }
@@ -72,22 +74,23 @@ function attacks(phases, who, count = true) {
     }
   return [...all]
     .sort(([, a], [, b]) => a.t - b.t)
-    .map(([k, g]) =>
-      [
-        shape(g, who),
-        g.delay && `予兆${g.delay}`,
-        g.mult ? `×${g.mult}` : g.k !== 'summon' && 'ダメージなし',
-        ...(count && g.k !== 'hit'
-          ? times(
-              sums.map(l => l.map(m => m.get(k)?.n ?? 0)),
-              g.k === 'shot' ? '発' : g.k === 'line' ? '本' : g.k === 'summon' ? '体' : '回',
-            )
-          : []),
-      ]
-        .filter(Boolean)
-        .join('・'),
-    );
+    .map(([k, g]) => {
+      const n =
+          count && g.k !== 'hit'
+            ? times(
+                sums.map(l => l.map(m => m.get(k)?.n ?? 0)),
+                UNIT[g.k] ?? '回',
+              )
+            : [],
+        text = [
+          shape(g, who),
+          g.delay > 0 && `予兆${g.delay}`,
+          g.mult ? `×${g.mult}` : g.k !== 'summon' && 'ダメージなし',
+        ];
+      return h`<span class="atk ${g.k}">${join([...text, ...n], '・')}</span>`;
+    });
 }
+const UNIT = { shot: '発', line: '本', summon: '体' };
 
 // ---- ふつうの敵 ----
 /** 同じレベルの1人が倒したときの報酬 { exp, gold } */
@@ -102,12 +105,14 @@ function prize(k) {
 }
 const foes = () =>
   table(
-    ['敵', 'Lv', '体力', '攻撃', '守り', '経験値', 'お金', '速さ', '幅×高さ', '吹き飛びにくさ'],
+    ['敵', '鍵', 'Lv', '体力', '攻撃', '守り', '経験値', 'お金', '速さ', '幅×高さ', '吹き飛びにくさ'],
     Object.entries(ENEMIES).map(([k, e]) => {
       const f = foe(k),
         p = prize(k);
-      return [
+      return row(
+        `foe-${k}`,
         tag(k),
+        code(k),
         e.lv,
         num(f.maxHp),
         fix(f.atk, 1),
@@ -117,17 +122,18 @@ const foes = () =>
         e.sp || '動かない',
         e.box.join('×'),
         e.kb ? pct(e.kb) : '',
-      ];
+      );
     }),
+    'foes',
   );
 /** 敵 k が出る所。フィールドと、迷宮の戦い */
 const where = k => [
   ...Object.entries(SPAWNS)
     .filter(([r, l]) => r !== 'plains_s' && l.some(([t]) => t === k))
     .map(([r]) => region(r)),
-  ...Object.values(DUNGEONS)
-    .filter(d => d.waves.flat().some(([t]) => t === k))
-    .map(d => d.name),
+  ...Object.keys(DUNGEONS)
+    .filter(d => DUNGEONS[d].waves.flat().some(([t]) => t === k))
+    .map(dungeon),
 ];
 const ways = () =>
   table(
@@ -136,67 +142,68 @@ const ways = () =>
       tag(k),
       e.prop
         ? '攻撃しない'
-        : [
+        : join([
             !e.rng && '近づいてなぐる' + (e.poison ? '（35%で毒）' : ''),
-            e.rng && `弾「${NOTE.SHOTS[e.rng][0]}」`,
-            e.special && `技「${NOTE.SPECIALS[e.special][0]}」`,
-          ]
-            .filter(Boolean)
-            .join('、'),
-      Object.entries(e.drops)
-        .map(([m, r]) => `${MATS[m].name} ${pct(r)}`)
-        .join('、'),
-      [...new Set(where(k))].join('、') || '城の結晶の間',
+            e.rng && h`弾「${goto(`shot-${e.rng}`, NOTE.SHOTS[e.rng][0])}」`,
+            e.special && h`技「${goto(`special-${e.special}`, NOTE.SPECIALS[e.special][0])}」`,
+          ]),
+      join(Object.entries(e.drops).map(([m, r]) => h`${mat(m)} ${pct(r)}`)),
+      where(k).length ? join(where(k)) : '城の水晶の間',
     ]),
+    'foes',
   );
 const users = f =>
-  Object.values(ENEMIES)
-    .filter(f)
-    .map(e => e.name)
-    .join('、');
+  join(
+    Object.keys(ENEMIES)
+      .filter(k => f(ENEMIES[k]))
+      .map(link),
+  );
 const specials = () =>
   table(
-    ['技', '使う敵', '間合い', '次までの間', '攻撃', '説明'],
+    ['技', '鍵', '使う敵', '間合い', '次までの間', '攻撃', '説明'],
     Object.entries(SPECIAL).map(([k, s]) => {
       const n = NOTE.SPECIALS[k],
         who = Object.keys(ENEMIES).find(e => ENEMIES[e].special === k);
       if (!n) throw new Error(`tools/docs/notes.mjs の SPECIALS に、敵の技 ${k} の説明がありません`);
-      // 相手に当たる距離で動かす。突進は体がふれる近さ、ほかは範囲の中
-      return [
-        `${n[0]} ${code(k)}`,
+      return row(
+        `special-${k}`,
+        h`<b>${n[0]}</b>`,
+        code(k),
         users(e => e.special === k),
         `${s.range.join('〜')}マス`,
         s.cd.join('〜'),
-        attacks([[special(who, k === 'lunge' ? 1.2 : 2.5)]], k).join('<br>'),
+        // 相手に当たる距離で動かす。突進は体がふれる近さ、ほかは範囲の中
+        attacks([[special(who, k === 'lunge' ? 1.2 : 2.5)]], k),
         n[1],
-      ];
+      );
     }),
   );
 const shots = () =>
-  `${REACH}マス以内の、間にさえぎる物がない相手をねらって撃ちます。\n\n` +
-  table(
-    ['弾', '撃つ敵', '速さ', '威力', '次までの間', '当たったとき'],
+  h`<p>${REACH}マス以内の、間にさえぎる物がない相手をねらって撃ちます。</p>\n${table(
+    ['弾', '鍵', '撃つ敵', '速さ', '威力', '次までの間', '当たったとき'],
     Object.entries(SHOT).map(([k, s]) => {
       const n = NOTE.SHOTS[k];
       if (!n) throw new Error(`tools/docs/notes.mjs の SHOTS に、弾 ${k} の説明がありません`);
-      return [
-        `${n[0]} ${code(k)}`,
+      return row(
+        `shot-${k}`,
+        h`<b>${n[0]}</b>`,
+        code(k),
         users(e => e.rng === k),
         s.speed,
         `×${s.mult}`,
         s.cd.join('〜'),
         [n[1], s.homing && 'ゆるく追いかける'].filter(Boolean).join('、') || '（ダメージだけ）',
-      ];
+      );
     }),
-  );
+  )}`;
 const spawns = () =>
   table(
     ['地方', '出る敵と割合'],
     Object.entries(SPAWNS).map(([r, l]) => {
       const sum = l.reduce((t, [, w]) => t + w, 0);
       return [
-        r === 'plains_s' ? `${region('plains')}の南（zが120より大きい所）` : region(r),
-        l.map(([k, w]) => `${ENEMIES[k].name} ${pct(w / sum)}`).join('、'),
+        r === 'plains_s' ? h`${region('plains')}の南（zが120より大きい所）` : region(r),
+        join(l.map(([k, w]) => h`${link(k)} ${pct(w / sum)}`)),
       ];
     }),
   );
@@ -207,6 +214,24 @@ const levels = () =>
       const b = base(l);
       return [l, num(Math.round(b.hp)), fix(b.atk, 1), fix(b.def, 1), Math.round(b.exp), Math.round(b.gold)];
     }),
+  );
+const bosses = () =>
+  table(
+    ['ボス', '鍵', 'Lv', '体力', '攻撃', '守り', '段階', '場所'],
+    Object.entries(BOSSES).map(([k, b]) => {
+      const f = foe(k);
+      return [
+        h`${pic(k.replace('boss_', 'b-'))}<b>${link(k)}</b>`,
+        code(k),
+        b.lv,
+        num(f.maxHp),
+        fix(f.atk, 1),
+        fix(f.df, 1),
+        BOSS[k].phases.length + 1,
+        dungeon(b.dungeon),
+      ];
+    }),
+    'foes',
   );
 
 // ---- ボス ----
@@ -232,7 +257,7 @@ function when(m, n) {
 const DIST = [3, 6, 9, 12],
   TRIES = 3;
 const repeat = f => DIST.flatMap(d => Array.from({ length: TRIES }, () => f(d)));
-export function bossBlock(type) {
+function boss(type) {
   const b = BOSSES[type],
     K = BOSS[type],
     N = NOTE.BOSSES[type],
@@ -251,36 +276,36 @@ export function bossBlock(type) {
       on = by.filter(l => l.length),
       len = on.map(l => range(span(l.map(r => r.len))));
     return [
-      `${n[0]} ${code(k)}`,
+      h`<b>${n[0]}</b> ${code(k)}`,
       m.w,
       when(m, stages),
       attacks(
         on.map(l => l.map(r => r.log)),
         type,
-      ).join('<br>'),
+      ),
       len.every(x => x === len[0]) ? len[0] : len.join('→'),
       n[1],
     ];
   });
   for (const k in N.moves)
     if (!K.moves[k]) throw new Error(`tools/docs/notes.mjs の BOSSES.${type}.moves.${k} は、もうない技です`);
-  return [
-    table(
-      ['Lv', '体力', '攻撃', '守り', '経験値', 'お金', '速さ', '幅×高さ', '舞台'],
-      [
-        [
-          b.lv,
-          num(f.maxHp),
-          fix(f.atk, 1),
-          fix(f.df, 1),
-          b.exp ? num(b.exp) : '−',
-          b.gold ? num(b.gold) : '−',
-          b.sp || '動かない',
-          b.box.join('×'),
-          `半径${fix(A.B.A.r, 1)}マス`,
-        ],
-      ],
-    ),
+  const lamp = Object.keys(LIGHTS).find(l => LIGHTS[l].boss === type);
+  return h`${facts([
+    ['鍵', code(type)],
+    ['場所', dungeon(b.dungeon)],
+    ['Lv', b.lv],
+    ['体力', num(f.maxHp)],
+    ['攻撃', fix(f.atk, 1)],
+    ['守り', fix(f.df, 1)],
+    ['経験値', b.exp ? num(b.exp) : 'なし'],
+    ['お金', b.gold ? num(b.gold) : 'なし'],
+    ['速さ', b.sp || '動かない'],
+    ['幅×高さ', b.box.join('×')],
+    ['舞台', `半径${fix(A.B.A.r, 1)}マス`],
+    ['守っている物', lamp && light(lamp)],
+  ])}${part(
+    2,
+    '段階',
     table(
       ['段階', '残りの体力', '技のあとの間', '変わり目にすること', '変わり目の攻撃'],
       Array.from({ length: stages }, (_, i) => [
@@ -288,11 +313,10 @@ export function bossBlock(type) {
         `${pct(at[i])}〜${pct(at[i + 1])}`,
         K.gap[Math.min(i, K.gap.length - 1)],
         i ? N.phases[i - 1] : '（はじまり）',
-        i ? attacks([repeat(d => perform(A, K.phases[i - 1].run, i, d).log)], type, !N.loop).join('<br>') : '',
+        i > 0 && attacks([repeat(d => perform(A, K.phases[i - 1].run, i, d).log)], type, !N.loop),
       ]),
     ),
-    table(['技', '選ばれやすさ', '使うとき', '攻撃', '技の長さ', '説明'], rows),
-  ].join('\n\n');
+  )}${part(2, '技', table(['技', '選ばれやすさ', '使うとき', '攻撃', '技の長さ', '説明'], rows))}${part(2, '台詞', bossLines(type))}`;
 }
 
 export default {
@@ -302,5 +326,6 @@ export default {
   敵の技: specials,
   敵の弾: shots,
   湧く敵の割合: spawns,
-  ...Object.fromEntries(Object.keys(BOSSES).map(k => [`ボス ${k}`, () => bossBlock(k)])),
+  ボスの一覧: bosses,
+  ...Object.fromEntries(Object.keys(BOSSES).map(k => [`ボス ${k}`, () => boss(k)])),
 };

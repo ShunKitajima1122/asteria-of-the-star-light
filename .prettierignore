@@ -8,5 +8,8 @@ package-lock.json
 generator/data/
 assets/
 
+# npm run docs が作る
+docs/spec.html
+
 # 文書は手で折り返しを決める
 *.md

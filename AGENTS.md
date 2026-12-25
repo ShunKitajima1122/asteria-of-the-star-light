@@ -19,7 +19,7 @@
 | `npm run build` | 世界・パック・ガイドを作り直す（約30秒）。世界の検査で問題が見つかると、場所を出して止まる |
 | `npm run build -- --trial 印` | 実際のゲームで確かめるための `dist/Asteria-印.mcworld` を作る |
 | `npm run check` | パックを作り直し、書式・型・参照・粒子・画面の文字などを調べる（約5秒） |
-| `npm run docs` | 仕様書（`docs/spec`）の表を、いまのコードから書き出す |
+| `npm run docs` | 仕様書（`docs/spec.html`）を、いまのコードと文から作り直す |
 | `npm test` | 公式サーバーで自動プレイの試験をすべて動かす。`npm test -- town farm` で一部だけ、`-- --list` で一覧 |
 | `npm run preview` | モデル・アイコン・地形を絵にする。何も付けないと使い方が出る |
 | `npm run compare -- 前の版のフォルダー` | 前の版と違うブロック・配置・ファイルの一覧 |
@@ -33,7 +33,7 @@
 
 ## 3. 守ること
 
-- `build/` と `dist/` は自動で作られる。直接直さない。`docs/spec` の「自動」の印の間も同じ。
+- `build/` と `dist/` と `docs/spec.html` は自動で作られる。直接直さない。
 - 頼まれていないのに、物語・名前・台詞・難しさ・絵や曲の意匠を変えない。
 - 見た目の不具合は、別の絵や記号で代用せず、元の意匠のまま原因を直す。代用しか方法がないと考えたら、作る前に理由と案を示して確かめる。
 - Minecraft本体のファイル（画像・音・フォント・サーバー）と、ほかの人の作品を入れない。絵はコードで描く（配布ページで見せる画像 `tools/release/page/` だけは別）。
@@ -60,8 +60,8 @@
 | `src/scripts/systems/` | 迷宮の進行、敵のAI、住人の暮らし、会話、店、物語の場面、ワープなど |
 | `src/scripts/bosses/` | ボス戦の進行と技 |
 | `src/test/test_main.js` | 自動プレイの台本。配布物には入らない |
-| `tools/` | 点検・試験・絵にする道具・比べる道具・仕様書の表を作る道具・配布ファイルのまとめ |
-| `docs/spec/` | [仕様書](docs/spec/README.md)。物語・住人・台詞・敵・迷宮・職業の一覧。表はコードから作る |
+| `tools/` | 点検・試験・絵にする道具・比べる道具・仕様書を作る道具・配布ファイルのまとめ |
+| `docs/spec.html` | 仕様書。物語・住人・台詞・敵・迷宮・職業の一覧。人がブラウザーで読む物で、とても大きい。中身を調べるときは、もとの `tools/docs/pages/`（手で書いた文）と `src/scripts/data/`（表のもと）を読む |
 | `tools/release/page/` | 配布ページの説明文と画像。[書き方の決まり](docs/release.md#配布ページの説明文と画像を直す)がある |
 
 くわしくは [docs/architecture.md](docs/architecture.md) にあります。
@@ -82,7 +82,7 @@
 
 ## 6. 直したあと
 
-1. `npm run format`、（必要なら）`npm run build`、`npm run docs`、`npm run check` を、この順に通す。`docs/spec` の手で書いた説明が、変えた所と合っているかも読み返す。
+1. `npm run format`、（必要なら）`npm run build`、`npm run docs`、`npm run check` を、この順に通す。仕様書の手で書いた文（`tools/docs/pages/`）が、変えた所と合っているかも読み返す。
 2. 関係する試験を動かす。不具合を直したときは、それを見つけられる試験か検査を足し、直す前に戻すと不合格になることを確かめる。
 3. 形を変えたら `npm run preview` で絵を見る。地形を変えたら `npm run compare` で、思った所だけが変わったかを見る。
 4. 遊ぶ人に関わる変更は [CHANGELOG.md](CHANGELOG.md) の「次の版」に書く。

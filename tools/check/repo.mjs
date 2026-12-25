@@ -44,7 +44,8 @@ export function checkRepo() {
       bad.push(`${f}: 特定のパソコンの場所が書いてあります ${m}`);
     for (const [m] of t.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g))
       if (!/noreply|@example\./.test(m)) bad.push(`${f}: メールアドレスが書いてあります`);
-    if (!f.endsWith('.md')) continue;
+    // 仕様書の文は、仕様書の中の番地へリンクする。切れていないかは tools/docs/index.mjs が調べる
+    if (!f.endsWith('.md') || f.startsWith('tools/docs/pages/')) continue;
     for (const [, l] of t.matchAll(/\]\(([^)\s]+)\)/g)) {
       if (/^(https?:|mailto:)/.test(l)) continue;
       const [file, head] = decodeURIComponent(l).split('#'),

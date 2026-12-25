@@ -20,13 +20,13 @@
 
 1. このリポジトリをフォークしてソースを取り出し、`npm ci`、`npm run build` の順に実行します。ここまで通れば準備は完了です。
 2. 新しいブランチを作って直します。`build` と `dist` の中は自動で作られるので、直接直さないでください。
-3. `npm run format` で書式をそろえ、`npm run build` を通します。次に `npm run docs` で[仕様書](docs/spec/README.md)の表を新しくし、`npm run check` を通します。
+3. `npm run format` で書式をそろえ、`npm run build` を通します。次に `npm run docs` で[仕様書](docs/spec.html)を新しくし、`npm run check` を通します。
 4. 直したことに関わる試験を動かします（`npm test -- --list` で一覧が出ます）。準備は[試験と確かめ方](docs/testing.md)にあります。
 5. `npm run build -- --trial 好きな印` で確認用のワールドを作り、実際のゲームで確かめます。
 6. 遊ぶ人に関わる変更は、[変更の記録](CHANGELOG.md)の「次の版」に書き足します。
 7. プルリクエストを出します。
 
-どこを直せばよいかは[README](README.md#変えたいものと場所)に、作りの全体は[しくみ](docs/architecture.md)に、いまの物語や敵の中身は[仕様書](docs/spec/README.md)にあります。
+どこを直せばよいかは[README](README.md#変えたいものと場所)に、作りの全体は[しくみ](docs/architecture.md)に、いまの物語や敵の中身は[仕様書](docs/spec.html)（ブラウザーで開きます）にあります。
 統合版には公式の説明に書かれていない挙動が多いので、先に[統合版の落とし穴](docs/bedrock-notes.md)に目を通しておくと、遠回りを避けられます。
 
 ## 提案に書くこと
