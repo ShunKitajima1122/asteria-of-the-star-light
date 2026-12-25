@@ -313,13 +313,22 @@ person('oldman', {
       }),
   ],
 });
-/** 守備隊の胸当て。星の印の前垂れは、4人ともおそろい */
-const tabard = m =>
-  m.box([-3.5, 5, -2.95], [7, 18, 1], 'cloth', '#c8423a', {
+/** 守備隊の、星の印の前垂れ。みんなおそろい */
+const tabardAt = z => m =>
+  m.box([-3.5, 5, z], [7, 18, 1], 'cloth', '#c8423a', {
     faces: {
       north: [['.......', '.......', '...Y...', '..YYY..', '.YYYYY.', '..YYY..', '...Y...'], { Y: '#f0d060' }, 0, 3],
     },
   });
+const tabard = tabardAt(-2.95);
+/** 夜の番の外套と、腰に下げた小さな灯 */
+const NIGHT = '#33406a',
+  cloak = m =>
+    m
+      .box([-4.9, 4.6, 2.1], [9.8, 17, 1.2], 'cloth', NIGHT)
+      .box([-5, 20.6, -3.4], [10, 3.5, 6.8], 'cloth', NIGHT)
+      .box([3.5, 8, -3.7], [1.8, 3.2, 1.8], 'glow', '#ffd98a')
+      .box([3.3, 11, -3.9], [2.2, 0.9, 2.2], 'metal', '#6a5a3a');
 // 13: 守備隊長バルト
 person('guard', {
   body: '#8a929e',
@@ -740,6 +749,153 @@ person('luca', {
       .box([s * 1.4 - 1, 0, -1.6], [2, 0.5, 2.4], 'plain', '#e09a30');
   EN[m.id] = m.build();
 }
+// 31: 守備隊の副長アデル。日誌を腰に下げている
+person('night_s', {
+  body: '#8a929e',
+  head: SKIN3,
+  mat: 'metal',
+  armMat: 'metal',
+  legMat: 'metal',
+  arm: '#8a929e',
+  leg: '#5a6270',
+  eye: '#4a6a8a',
+  hx: [
+    hair('#2c4048', 8, 2),
+    m =>
+      m
+        .box([-4.7, 24.4, -3.6], [1.1, 6, 4.4], 'fur', '#2c4048')
+        .box([3.6, 24.4, -3.6], [1.1, 6, 4.4], 'fur', '#2c4048')
+        .box([-1.8, 29.4, 4.2], [3.6, 3.4, 2.6], 'fur', '#36505a'),
+  ],
+  hat: [
+    m =>
+      m
+        .box([-4.9, 29.8, -5], [9.8, 1.4, 9.9], 'cloth', NIGHT)
+        .box([-1.2, 29.5, -5.4], [2.4, 2.4, 1], 'metal', '#e0b84a'),
+  ],
+  bx: [
+    tabard,
+    belt('#4a3a2a'),
+    cloak,
+    m =>
+      m
+        .box([-5.1, 20, -3.5], [10.2, 0.8, 7], 'metal', '#d8b04a')
+        .box([-5.9, 7.4, -2.4], [1.5, 5.6, 4.6], 'cloth', '#7a3a2e')
+        .box([-5.6, 7.8, -2.7], [0.9, 4.8, 0.6], 'plain', '#f0e6cc'),
+  ],
+});
+// 32: 西門の夜番ブルーノ。大きな体に、毛皮のふちの帽子
+person('night_w', {
+  body: '#7f8794',
+  head: SKIN2,
+  mat: 'metal',
+  armMat: 'metal',
+  legMat: 'metal',
+  arm: '#7f8794',
+  leg: '#525a66',
+  brow: '#4a2e20',
+  eye: '#5a4030',
+  hx: [
+    crop('#4a2e20'),
+    m =>
+      m
+        .box([-4.2, 22.2, -4.9], [8.4, 3, 1.6], 'fur', '#5a3826')
+        .box([-2.6, 25, -5.2], [5.2, 1.2, 1], 'fur', '#6a4530')
+        .box([-4.4, 23, -3.6], [1, 5, 4.6], 'fur', '#52331f')
+        .box([3.4, 23, -3.6], [1, 5, 4.6], 'fur', '#52331f'),
+  ],
+  hat: [
+    m =>
+      m
+        .box([-4.8, 30.6, -4.8], [9.6, 3.2, 9.6], 'cloth', NIGHT)
+        .box([-5.2, 29.4, -5.2], [10.4, 1.9, 10.4], 'fur', '#c0a47c')
+        .box([-5.3, 24.6, -0.6], [1.2, 4.6, 3.8], 'fur', '#c0a47c')
+        .box([4.1, 24.6, -0.6], [1.2, 4.6, 3.8], 'fur', '#c0a47c'),
+  ],
+  bx: [
+    m => m.box([-4.8, 9.4, -3.4], [9.6, 10.6, 6.2], 'metal', '#8a92a0'),
+    tabardAt(-4.1),
+    m =>
+      m
+        .box([-5.1, 11, -3.7], [10.2, 2, 6.8], 'cloth', '#4a3a2a')
+        .pair([-8.7, 21, -2.7], [5.2, 3.5, 5.4], 'fur', '#c0a47c'),
+    cloak,
+  ],
+});
+// 33: 北門の夜番ジルケ。帽子も首巻きも、自分で編んだ物
+{
+  const KNIT = (c, u, v, w, h, f) =>
+    f === 'up' || f === 'down'
+      ? null
+      : (v & 3) === 1 && (u & 1) === 0
+        ? [246, 236, 214, 255]
+        : (v & 3) === 3
+          ? [150, 62, 66, 255]
+          : null;
+  person('night_n', {
+    body: '#8a929e',
+    head: SKIN,
+    mat: 'metal',
+    armMat: 'metal',
+    legMat: 'metal',
+    arm: '#8a929e',
+    leg: '#5a6270',
+    eye: '#6a5a3a',
+    cheek: '#e39a80',
+    hx: [
+      hair('#9a6a4a', 5, 2),
+      m =>
+        m
+          .box([-4.6, 14.6, -4.4], [2.4, 11.4, 2.2], 'fur', '#9a6a4a', { rot: [0, 0, 4], pivot: [-3.4, 26, -3.4] })
+          .box([-4.8, 14.2, -4.6], [2.8, 1.6, 2.6], 'cloth', '#e8d8b0', { rot: [0, 0, 4], pivot: [-3.4, 26, -3.4] }),
+    ],
+    hat: [
+      m =>
+        m
+          .box([-4.8, 30, -4.8], [9.6, 3.4, 9.6], 'cloth', '#c05a58', { tint: KNIT })
+          .box([-5, 28.9, -5], [10, 1.7, 10], 'cloth', '#efe2c4')
+          .box([-1.5, 33.2, -1.5], [3, 2.6, 3], 'fur', '#efe2c4'),
+    ],
+    bx: [
+      tabard,
+      belt('#4a3a2a'),
+      cloak,
+      m =>
+        m
+          .box([-5.2, 22.4, -3.9], [10.4, 3, 7.8], 'cloth', '#c05a58', { tint: KNIT })
+          .box([0.8, 11.6, -4.3], [2.8, 11.4, 1], 'cloth', '#c05a58', { tint: KNIT })
+          .box([0.8, 10.5, -4.2], [2.8, 1.1, 0.8], 'cloth', '#efe2c4'),
+    ],
+  });
+}
+// 34: 東門の夜番ニルス。いつも、まぶたが半分下りている
+person('night_e', {
+  body: '#8a929e',
+  head: SKIN3,
+  mat: 'metal',
+  arm: '#5a6484',
+  armMat: 'cloth',
+  legMat: 'metal',
+  leg: '#5a6270',
+  face: [
+    ['........', '........', '........', '.dd..dd.', '.lE..El.', '...nn...', '...mm...', '........'],
+    { E: '#3a5a6a', l: shade(SKIN3, 0.76), d: '#8a7c68', n: '#d49a74', m: '#a85a4a' },
+  ],
+  hx: [
+    hair('#8a7c68', 5, 2),
+    m =>
+      m
+        .box([-4.2, 31.6, 1.4], [2.6, 2.6, 3], 'fur', '#94866f', { rot: [18, 0, -16] })
+        .box([1.2, 31.8, 2], [3, 2.4, 2.8], 'fur', '#7e705d', { rot: [22, 0, 14] }),
+  ],
+  hat: [
+    m =>
+      m
+        .box([-4.7, 30.6, -4], [9.4, 3, 8.8], 'metal', '#9aa2ae', { rot: [-9, 0, 5], pivot: [0, 31, 0] })
+        .box([-5.1, 30.2, -4.4], [10.2, 1, 9.6], 'metal', '#7e8692', { rot: [-9, 0, 5], pivot: [0, 31, 0] }),
+  ],
+  bx: [tabard, belt('#4a3a2a'), cloak],
+});
 export const NPCS = [
   'tomori',
   'elder',
@@ -772,9 +928,13 @@ export const NPCS = [
   'luca',
   'cat',
   'hen',
+  'night_s',
+  'night_w',
+  'night_n',
+  'night_e',
 ];
 /** すその長い服の人。座り方と歩き方が変わる */
 export const ROBED = NPCS.flatMap((n, i) => (EN['npc_' + n].bones.some(b => b.name === 'skirt') ? [i] : []));
 /** 背の高さ。書いていない人は1 */
-export const SIZE = { kid: 0.74, mei: 0.68, cat: 0.8, hen: 0.72 };
+export const SIZE = { kid: 0.74, mei: 0.68, cat: 0.8, hen: 0.72, night_w: 1.06 };
 export const M = Object.fromEntries(Object.entries(EN).filter(([k]) => !before.has(k)));
