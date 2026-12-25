@@ -187,7 +187,7 @@ export function hurtPlayer(p, src, mult = 1, o = {}) {
   const s = S(p),
     d = calcP(r, src, mult, s),
     g = r.guard > now();
-  probe.hurt?.(p, d, 'skill');
+  probe.hurt?.(p, d, 'skill', mult);
   p.applyDamage(
     (d / s.maxHp) * hpC(p).effectiveMax,
     src.e?.isValid ? { cause: 'override', damagingEntity: src.e } : { cause: 'override' },
@@ -520,8 +520,9 @@ export function telegraph(s, t, c) {
     }
   }
 }
+/** 攻撃の控え。自動プレイの試験(src/test)と、仕様書の表を作る道具(tools/docs)が、関数を入れて使う */
+export const probe = { hazard: null, shock: null, shot: null, hurt: null };
 /** src の攻撃を shape の範囲へ delay tick 後に当てる */
-export const probe = { hazard: null, hurt: null, shot: null };
 export function hazard(src, shape, delay, mult, o = {}) {
   if (src.boss) shape.h ??= 5.5;
   /* 台座や根の上へ逃げても当たる高さ */ probe.hazard?.(shape, delay, mult);
@@ -541,6 +542,7 @@ export function hazard(src, shape, delay, mult, o = {}) {
 }
 /** 広がる衝撃波。通りすぎる瞬間に地面にいると当たる(ジャンプでよける) */
 export function shock(src, l, max, speed, mult, o = {}) {
+  probe.shock?.(l, max, speed, mult);
   let r = 1;
   const hit = new Set();
   const id = system.runInterval(() => {

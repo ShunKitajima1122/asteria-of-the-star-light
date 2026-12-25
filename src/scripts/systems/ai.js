@@ -186,7 +186,9 @@ export const SPECIAL = {
   },
 };
 // ---- 弾 ---- 本体の弾は「撃った敵」が分からず、当たっても効かせられないので、こちらで撃つ
-const REACH = 14,
+/** 撃ち始める距離 */
+export const REACH = 14,
+  /** 弾の種類。敵の表(data/enemies.js)の rng と同じ名前 */
   SHOT = {
     venom: {
       color: 'venom',

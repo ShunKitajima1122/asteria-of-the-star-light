@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { ROOT, readJson, walk } from '../lib/files.mjs';
+import { anchors } from '../lib/markdown.mjs';
 import { scoreHash } from '../../generator/music.mjs';
 const at = f => path.join(ROOT, f);
 const BINARY = /\.(ogg|webp|jpe?g|png|gif|bin)$/i;
@@ -18,6 +19,13 @@ function listed() {
     return walk(ROOT).filter(f => !/^(node_modules|build|dist|\.bds|\.git)\//.test(f));
   }
 }
+
+const heads = new Map();
+/** 文書の見出しに付く、リンクの名前 */
+const headings = file => {
+  if (!heads.has(file)) heads.set(file, anchors(fs.readFileSync(file, 'utf8')));
+  return heads.get(file);
+};
 
 export function checkRepo() {
   const bad = [],
@@ -38,9 +46,12 @@ export function checkRepo() {
       if (!/noreply|@example\./.test(m)) bad.push(`${f}: メールアドレスが書いてあります`);
     if (!f.endsWith('.md')) continue;
     for (const [, l] of t.matchAll(/\]\(([^)\s]+)\)/g)) {
-      if (/^(https?:|#|mailto:)/.test(l)) continue;
-      const to = path.join(path.dirname(at(f)), decodeURIComponent(l.replace(/#.*$/, '')));
+      if (/^(https?:|mailto:)/.test(l)) continue;
+      const [file, head] = decodeURIComponent(l).split('#'),
+        to = file ? path.join(path.dirname(at(f)), file) : at(f);
       if (!fs.existsSync(to)) bad.push(`${f}: リンクの先がありません ${l}`);
+      else if (head && to.endsWith('.md') && !headings(to).has(head))
+        bad.push(`${f}: リンクの先に、その見出しがありません ${l}`);
     }
   }
   const saved = fs.existsSync(at('assets/music/score.txt'))
