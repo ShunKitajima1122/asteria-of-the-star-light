@@ -4,14 +4,16 @@
 import path from 'path';
 import { ROOT, readJson } from '../lib/files.mjs';
 import { LIFE, PHASES, HOURS, OUT, POSE, FLAME, lag, hourOf, tended } from '../../src/scripts/data/life.js';
-import { CHATS, EARSHOT } from '../../src/scripts/data/chats.js';
+import { CHATS, EARSHOT, RETURNS, SONG, STUCK } from '../../src/scripts/data/chats.js';
 import { NPCS } from '../../src/scripts/data/npcs.js';
-import { SUBS } from '../../src/scripts/data/quests.js';
+import { MAIN, SUBS, STAR_REWARDS } from '../../src/scripts/data/quests.js';
 import { roads, track } from '../../src/scripts/core/route.js';
 
 const CYCLES = 9, // 日替わりの居場所が、ひとまわりするまで
   SPARE = 6, // 最後の居場所で、少なくともこの秒数は過ごす
   LINE = 66, // ふきだし1つの時間(systems/chatter.js の LINE)
+  TALK = 30, // 会話の1行に入る字数。はみ出すと、数文字だけが次の行に落ちる
+  BALLOON = 20, // ふきだしの1行に入る字数
   STATES = [
     [],
     ['desert'],
@@ -149,6 +151,21 @@ export function checkDay(MD) {
     }))
       if (!v || (Array.isArray(v[0]) && v[0][0] !== null))
         bad.add(`頼みごと ${k} の ${what} に、いつでも出せる文がない`);
+  // 1行の長さ。半角は半分に数える
+  const wide = s => [...s.replace(/§./g, '')].reduce((a, c) => a + (c < '\x7f' ? 0.5 : 1), 0),
+    fit = (v, max, whose) => {
+      if (typeof v === 'string') {
+        for (const l of v.split('\n'))
+          if (wide(l) > max) bad.add(`${whose}の1行が長い(${wide(l)}字。${max}字まで)「${l}」`);
+      } else for (const o of Object.values(v ?? {})) fit(o, max, whose);
+    };
+  for (const [id, n] of Object.entries(NPCS)) {
+    fit([n.talk, n.news, n.now, n.chat, n.zzz, n.wake, n.away, n.dawn], TALK, `${id} のことば`);
+    fit(n.hi, BALLOON, `${id} のひとこと`);
+  }
+  for (const [k, s] of Object.entries(SUBS)) fit([s.ask, s.wait, s.done, s.lines], TALK, `頼みごと ${k} `);
+  fit([MAIN, STAR_REWARDS], TALK, '物語');
+  fit([CHATS.map(c => c.t), RETURNS.map(c => c.t), SONG.map(l => l[0]), STUCK], BALLOON, 'ふきだし');
   const talked = new Set(),
     short = new Map();
   for (const state of STATES) {
