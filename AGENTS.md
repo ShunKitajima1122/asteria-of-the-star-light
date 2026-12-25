@@ -19,7 +19,7 @@
 | `npm run build` | 世界・パック・ガイドを作り直す（約30秒）。世界の検査で問題が見つかると、場所を出して止まる |
 | `npm run build -- --trial 印` | 実際のゲームで確かめるための `dist/Asteria-印.mcworld` を作る |
 | `npm run check` | パックを作り直し、書式・型・参照・粒子・画面の文字などを調べる（約3秒） |
-| `npm test` | 公式サーバーで43本の自動プレイ。`npm test -- town farm` で一部だけ、`-- --list` で一覧 |
+| `npm test` | 公式サーバーで53本の自動プレイ。`npm test -- town farm` で一部だけ、`-- --list` で一覧 |
 | `npm run preview` | モデル・アイコン・地形を絵にする。何も付けないと使い方が出る |
 | `npm run compare -- 前の版のフォルダー` | 前の版と違うブロック・配置・ファイルの一覧 |
 | `npm run format` | 書式をそろえる |
@@ -28,7 +28,7 @@
 
 - 直したのが `src/` か `generator/art/` だけなら、`npm run check` でパックが新しくなるので、世界の作り直しはいりません。
 - 地形・建物・迷宮・配置（`generator/` のほかのファイル）を直したら、`npm run build` からやり直します。
-- `npm test` には公式サーバーとLinux（WindowsではWSL）が必要です。なければ [docs/testing.md](docs/testing.md) の準備を案内します。提案を出すと、GitHubでも43本が動きます。**Minecraftの利用規約への同意（`--accept-eula`）を、本人に代わって行わないでください。**
+- `npm test` には公式サーバーとLinux（WindowsではWSL）が必要です。なければ [docs/testing.md](docs/testing.md) の準備を案内します。提案を出すと、GitHubでも53本が動きます。**Minecraftの利用規約への同意（`--accept-eula`）を、本人に代わって行わないでください。**
 
 ## 3. 守ること
 
@@ -47,14 +47,16 @@
 | --- | --- |
 | `generator/layout.mjs` | 世界の配置図（場所・道・迷宮の部屋割り）。地形・建築・スクリプトが共有する |
 | `generator/terrain.mjs` `flora.mjs` `town.mjs` `dungeons.mjs` `cave.mjs` `castle.mjs` `places.mjs` | 地形、草木と道、街、4つの迷宮、城、野外の見どころ |
-| `generator/kit.mjs` | 建物を描く道具。正面を南に向けて描き、向きを変えて置く |
+| `generator/homes.mjs` `squares.mjs` | 街の建物と、広場・庭・市など。住人の居場所にも、ここで名前を付ける |
+| `generator/kit.mjs` `timber.mjs` `rooms.mjs` | 建物・木組みの家・家具を描く道具。正面を南に向けて描き、向きを変えて置く |
+| `generator/life.mjs` | 住人が歩く道の図 |
 | `generator/audit.mjs` `walk.mjs` | できた世界の検査（浮いた物、水没、行けない所、戻れない所、扉の抜け道） |
 | `generator/packs.mjs` `textcheck.mjs` | パックの作成と、画面に出す文字の検査 |
 | `generator/art/` | モデル・アイコン・動き・粒子の絵 |
 | `generator/lib/` | ワールドの保存形式（LevelDB・NBT）、乱数、ブロックの検証 |
-| `src/scripts/data/` | 物語・住人・敵・職業・装備・地方の表。文章と数値はここ |
+| `src/scripts/data/` | 物語・住人・敵・職業・装備・地方の表。文章と数値はここ。住人の日課は `life.js`、立ち話は `chats.js` |
 | `src/scripts/core/` | 戦闘、能力値、保存、画面、見た目と音、共通の部品 |
-| `src/scripts/systems/` | 迷宮の進行、敵のAI、会話、店、物語の場面、ワープなど |
+| `src/scripts/systems/` | 迷宮の進行、敵のAI、住人の暮らし、会話、店、物語の場面、ワープなど |
 | `src/scripts/bosses/` | ボス戦の進行と技 |
 | `src/test/test_main.js` | 自動プレイの台本。配布物には入らない |
 | `tools/` | 点検・試験・絵にする道具・比べる道具・配布ファイルのまとめ |
@@ -73,6 +75,7 @@
 - **敵の弾**: 本体の弾は当たっても効かせられない。`core/combat.js` の `shoot` を使う。
 - **ダメージ**: `beforeEvents.entityHurt` の中で読む体力は、すでに引かれた値。ダメージはすべて `strike` と `hurtPlayer` を通す。
 - **配置**: 住人と仕掛けは `systems/entities.js` の `define` で置く。足りなければ出し、重複は消してくれる。
+- **住人の居場所**: 住人は日課で歩いていて、決まった所にはいない。いまの場所は `core/where.js` の `whereIs`、日課は `data/life.js`。日課や居場所を変えたら `npm run check` の「住人の一日」で確かめる（[しくみ](docs/architecture.md#住人の暮らし)）。
 - **例外**: くり返しや遅らせる処理は `core/util.js` の `every`・`later`・`script`・`safe` を使う。例外が起きてもゲームは止まらず、試験では不合格になる。
 
 ## 6. 直したあと
