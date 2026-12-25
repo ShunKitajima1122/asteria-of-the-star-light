@@ -113,7 +113,9 @@ const kindOf = p => {
                                     ? 17
                                     : /_button$/.test(n)
                                       ? 18
-                                      : 0;
+                                      : n === 'aster:line'
+                                        ? 19
+                                        : 0;
 };
 /** その場所の物に支えがあるか。問題があれば [種類, 説明] */
 function flaw(w, x, y, z, id, k) {
@@ -208,6 +210,15 @@ function flaw(w, x, y, z, id, k) {
       return info(w.get(x - a, y - b, z - c)).full
         ? null
         : ['ボタンの支えがない', PAL[w.get(x - a, y - b, z - c)].name];
+    }
+    case 19: {
+      const s = p.states['aster:axis'];
+      for (const d of [-1, 1]) {
+        const i = s ? w.get(x, y, z + d) : w.get(x + d, y, z);
+        if (PAL[i].name === 'aster:line' ? PAL[i].states['aster:axis'] !== s : !info(i).solid)
+          return ['洗濯ひもの端が結ばれていない', PAL[i].name];
+      }
+      return null;
     }
   }
   return null;

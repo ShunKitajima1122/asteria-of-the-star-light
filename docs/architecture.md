@@ -84,6 +84,7 @@
 | 会話 | `src/scripts/data/npcs.js`。本編の話（`talk`）、起きたことへの話（`news`）、いまいる所の話（`now`）、世間話（`chat`）の順に選ばれる |
 | 立ち話、灯守を迎える場面、朝の歌 | `src/scripts/data/chats.js` |
 | 頼みごとや星灯のあとに変わる、街のブロック | 建物を描く所の `turn`。何が起きたら変わるかを名前（`lamp2`・`gift_toto` など）で書く |
+| 大通りの洗濯ひもと、下がる物 | 張る所と並び順は `generator/yards.mjs` の `clothesline`。下がる物の絵は `generator/art/icons.mjs` の `LINE` |
 | 街灯を回る順と、時刻ごとに消えている街灯 | `src/scripts/data/life.js` の `PLAZA`・`AVENUE`・`OUT`。街灯の位置は、`squares.mjs` が `mapdata.json` に書く |
 
 - 動かすのは `systems/life.js`、話しかけたときの会話は `systems/dialogue.js`、立ち話は `systems/chatter.js`、時の知らせや歌は `systems/bustle.js`、街のブロックを変えるのは `systems/town.js` です。

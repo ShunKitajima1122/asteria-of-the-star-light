@@ -137,19 +137,29 @@ export function checkPacks(BP, RP, vanilla) {
     ok(items[icon], f, `アイコンがない ${icon}`);
     if (c['minecraft:wearable']) ok(client.has(j['minecraft:item'].description.identifier), f, '着た姿がない');
   }
+  // 動く絵は、コマを縦に並べて、動かし方の表に書く。書き忘れると、全部のコマがつぶれた1枚になる
+  const flips = json['R/textures/flipbook_textures.json'] ?? [];
+  for (const [name, data] of Object.entries(terrain))
+    for (const t of flat(data.textures)) {
+      const s = own(t) && size(own(t)),
+        q = flips.find(o => o.atlas_tile === name);
+      if (!s) continue;
+      if (q) ok(q.flipbook_texture === t && s[1] > s[0] && s[1] % s[0] === 0, name, `動く絵のコマが合わない ${s}`);
+      else ok(s[0] === s[1], name, `縦横のちがう絵が、動かし方の表にない ${s}`);
+    }
+  for (const q of flips) ok(terrain[q.atlas_tile], q.atlas_tile, '動く絵の名前が、絵の表にない');
   for (const [f, j] of list('B/blocks/')) {
-    const c = j['minecraft:block'].components,
-      g = c['minecraft:geometry'],
-      id = typeof g === 'string' ? g : g?.identifier;
-    for (const m of Object.values(c['minecraft:material_instances'] ?? {}))
-      if (m.texture) ok(terrain[m.texture], f, `絵がない ${m.texture}`);
-    if (id) ok(geo[id] || id.startsWith('minecraft:'), f, `形がない ${id}`);
     // 当たり判定の書き方は、書式の版で変わる(1.26.60から箱の並びだけ、1.26.70から min と max)。まちがうと、ブロックがまるごと登録されない
     const [, a, b] = j.format_version.split('.').map(Number),
       v = a * 1000 + b,
       keys = v < 26070 ? 'origin,size' : 'max,min';
-    for (const q of [c, ...(j['minecraft:block'].permutations ?? []).map(p => p.components)]) {
-      const box = q['minecraft:collision_box'];
+    for (const q of [j['minecraft:block'], ...(j['minecraft:block'].permutations ?? [])].map(p => p.components)) {
+      const g = q['minecraft:geometry'],
+        id = typeof g === 'string' ? g : g?.identifier,
+        box = q['minecraft:collision_box'];
+      for (const m of Object.values(q['minecraft:material_instances'] ?? {}))
+        if (m.texture) ok(terrain[m.texture], f, `絵がない ${m.texture}`);
+      if (id) ok(geo[id] || id.startsWith('minecraft:'), f, `形がない ${id}`);
       if (typeof box === 'object')
         ok(
           (v < 26060 || Array.isArray(box)) && [box].flat().every(o => Object.keys(o).sort().join() === keys),
