@@ -97,7 +97,42 @@
   { "name": "crater", "scenario": "crater", "sec": 43, "about": "火口の決戦。舞台の外へ出た人は引き戻される" },
   { "name": "bridge", "scenario": "bridge", "sec": 38, "about": "光の橋が全部のマスにかかり、歩いて渡れる" },
   { "name": "farm", "scenario": "farm", "sec": 66, "about": "畑でとびはねても、作物がなくならない" },
-  { "name": "npcs", "scenario": "npcs", "sec": 67, "about": "住人が、水の中や宙に立っていない" },
+  { "name": "npcs", "scenario": "npcs", "sec": 130, "about": "住人が、水の中や宙にいない" },
+  {
+    "name": "life-wake",
+    "scenario": "life:0",
+    "sec": 125,
+    "about": "街の人が、起きどきの日課どおりに歩いて動く"
+  },
+  { "name": "life-work-1", "scenario": "life:1:0:120", "sec": 155, "about": "街の人の働きどき(前半)" },
+  {
+    "name": "life-work-2",
+    "scenario": "life:1:115",
+    "sec": 155,
+    "about": "街の人の働きどき(後半)。途中から街に来たところ"
+  },
+  { "name": "life-meal", "scenario": "life:2", "sec": 155, "about": "街の人の飯どき" },
+  { "name": "life-rest", "scenario": "life:3", "sec": 185, "about": "街の人の休みどき" },
+  { "name": "asks", "scenario": "asks", "sec": 100, "about": "街の人を訪ねる頼みごと。終えると、街のどこかが変わる" },
+  { "name": "home", "scenario": "home", "sec": 150, "about": "星灯が戻るたびに街が変わり、帰ると街の人が迎える" },
+  {
+    "name": "manners",
+    "scenario": "manners",
+    "sec": 70,
+    "about": "留守の店の呼び鈴、灯守の家のベッド、手帳の「街の人」"
+  },
+  {
+    "name": "morning",
+    "scenario": "morning",
+    "sec": 60,
+    "about": "夜明けの朝。みんなで朝日を見たあと、ふだんの暮らしに戻る"
+  },
+  {
+    "name": "voices",
+    "scenario": "voices",
+    "sec": 100,
+    "about": "近づくと声をかけられ、飯どきの灯火亭では立ち話が聞こえる"
+  },
   { "name": "tags", "scenario": "tags", "sec": 39, "about": "名札は近くの敵だけに出る。目盛りの幅がいつも同じ" },
   { "name": "texts", "scenario": "texts", "sec": 20, "about": "画面に出る文と、矢印の向き" },
   { "name": "check", "scenario": "check", "sec": 72, "about": "はしご・霧・装飾品・床の攻撃など、目立たない部品" },

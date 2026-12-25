@@ -4,12 +4,13 @@
 import fs from 'fs';
 import path from 'path';
 import { spawn } from 'child_process';
-import { ROOT, args } from '../lib/files.mjs';
+import { ROOT, args, readJson } from '../lib/files.mjs';
 import { checkPacks } from './packs.mjs';
 import { checkParticles } from './particles.mjs';
 import { checkRepo, checkWorldAge } from './repo.mjs';
 import { fromList, fromGame } from './vanilla.mjs';
 import { page } from '../release/page.mjs';
+import { checkDay } from './day.mjs';
 
 const opt = args(),
   BP = path.join(ROOT, 'build/BP'),
@@ -77,6 +78,7 @@ await Promise.all([
     return r.bad;
   }),
   item('粒子の書き方', () => checkParticles(RP).bad),
+  item('住人の一日(居場所の重なり・立ち話・時間割り)', () => checkDay(readJson(path.join(ROOT, 'build/mapdata.json')))),
   item('リポジトリの中身', () => checkRepo()),
   item('配布ページの説明文と画像', () => page().bad),
 ]);
