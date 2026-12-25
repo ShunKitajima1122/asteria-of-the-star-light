@@ -4,6 +4,7 @@
 import { P, PAL, info, AIR } from './lib/world.mjs';
 import { TOWN } from './layout.mjs';
 import { strand, leaks } from './walk.mjs';
+import { CHEST_FIXED } from '../src/scripts/data/world.js';
 
 const FACE = { 0: [0, -1, 0], 1: [0, 1, 0], 2: [0, 0, -1], 3: [0, 0, 1], 4: [-1, 0, 0], 5: [1, 0, 0] };
 const VINE = [
@@ -388,6 +389,11 @@ export function audit(w, MD) {
     stand('宝箱の前 ' + c.id, q);
   }
   for (const [k, D] of Object.entries(MD.dungeons)) {
+    const n = MD.chests.filter(c => c.id.startsWith(k + '_d')).length;
+    if (n < 1 || n > 2) hit('迷宮の宝箱は、1つか2つ', D.entry.x, D.entry.y, D.entry.z, `${k}に${n}個`);
+    for (const id of Object.keys(CHEST_FIXED))
+      if (id.startsWith(k + '_') && !MD.chests.some(c => c.id === id))
+        hit('決まった装飾品の入る宝箱がない', D.entry.x, D.entry.y, D.entry.z, id);
     stand(k + ' 入口', D.entry);
     stand(k + ' 出口の先', D.exit);
     D.gates.forEach((g, i) => g.in && stand(`${k} 扉${i} の内側`, g.in));

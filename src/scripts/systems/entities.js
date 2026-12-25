@@ -273,8 +273,14 @@ export function openChest(p, c) {
   dirty(p);
   snd('random.chestopen', c, 1, 1);
   fx.burst('burst', up(c, 0.8), 'gold', 18, 0.4);
-  const L = CHEST_LOOT[c.tier];
-  reward(p, { gold: irnd(...L.gold), items: L.items, mats: L.mats, acc: CHEST_FIXED[c.id] }, '宝箱');
+  const { gold, items, mats } = CHEST_LOOT[c.tier],
+    k = c.n ?? 1, // 迷宮の宝箱は、数が少ないぶん、何個分かが入っている
+    times = l => l.map(([id, n]) => [id, n * k]);
+  reward(
+    p,
+    { gold: irnd(gold[0] * k, gold[1] * k), items: times(items), mats: times(mats), acc: CHEST_FIXED[c.id] },
+    '宝箱',
+  );
   syncEntities();
 }
 export function takeStar(p, i) {
