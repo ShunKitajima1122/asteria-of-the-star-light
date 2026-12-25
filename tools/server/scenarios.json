@@ -117,6 +117,14 @@
   { "name": "life-meal-2", "scenario": "life:2:120", "sec": 155, "about": "街の人の飯どき(後半)" },
   { "name": "life-rest-1", "scenario": "life:3:0:155", "sec": 190, "about": "街の人の休みどき(前半)" },
   { "name": "life-rest-2", "scenario": "life:3:150", "sec": 185, "about": "街の人の休みどき(後半)" },
+  {
+    "name": "gate-wake",
+    "scenario": "gates:wake",
+    "sec": 165,
+    "about": "門の番の交代。次の番がおくれても、前の番は門を離れない"
+  },
+  { "name": "gate-dawn", "scenario": "gates:dawn", "sec": 160, "about": "夜が明けたあとの、朝の門の番の交代" },
+  { "name": "gate-eve", "scenario": "gates:eve", "sec": 165, "about": "夜が明けたあとの、夕方の門の番の交代" },
   { "name": "asks", "scenario": "asks", "sec": 100, "about": "街の人を訪ねる頼みごと。終えると、街のどこかが変わる" },
   { "name": "home", "scenario": "home", "sec": 150, "about": "星灯が戻るたびに街が変わり、帰ると街の人が迎える" },
   {

@@ -3,7 +3,19 @@
 //   1人の予定を時刻つきで見る: node tools/check/day.mjs <住人> [出来事…]
 import path from 'path';
 import { ROOT, readJson } from '../lib/files.mjs';
-import { LIFE, PHASES, HOURS, OUT, POSE, FLAME, lag, spend, hourOf, tended } from '../../src/scripts/data/life.js';
+import {
+  LIFE,
+  PHASES,
+  HOURS,
+  OUT,
+  POSE,
+  FLAME,
+  RELIEF,
+  lag,
+  spend,
+  hourOf,
+  tended,
+} from '../../src/scripts/data/life.js';
 import { CHATS, EARSHOT, RETURNS, SONG, STUCK } from '../../src/scripts/data/chats.js';
 import { NPCS } from '../../src/scripts/data/npcs.js';
 import { MAIN, SUBS, STAR_REWARDS } from '../../src/scripts/data/quests.js';
@@ -55,6 +67,25 @@ function phases(dawn) {
   return out;
 }
 
+/** その区切りの過ごし方。systems/life.js の plan と同じ決まりで選ぶ */
+const today = (L, ph, seen, pm) => {
+  let l = L.day[ph];
+  for (const k in L.after ?? {}) if (L.after[k][ph] && (k === 'pm' ? pm : seen.has(k))) l = L.after[k][ph];
+  return l;
+};
+/** 予定のうち、門に立っている時間 [着く時刻, 離れる時刻]。続けて立っている分は、1つにつなぐ */
+const stands = (id, out) => {
+  const l = [];
+  let was = null;
+  for (const [s, a, b] of out) {
+    if (s === LIFE[id].post)
+      if (was === s) l.at(-1)[1] = b;
+      else l.push([a, b]);
+    was = s;
+  }
+  return l;
+};
+
 export function makeDay(MD) {
   const map = roads(MD.paths),
     known = new Map();
@@ -76,10 +107,15 @@ export function makeDay(MD) {
     return known.get(k) / speed;
   };
   /** 1人の予定 [居場所, 着く時刻, 出る時刻, 区切りの番号]。systems/life.js の動きと同じ順で計算する
+   *   mate は、門の番を代わる相手が門に立つ時間。引きつぐまでは、自分も門を離れない
    *   late は、最後の居場所に着いてから区切りが変わるまでの秒数 [区切りの名前, 秒]
    *   dark は、夜明け後の区切りが始まるときに消えている街灯 [空の時刻, 街灯…] */
-  const live = (id, seen) => {
+  const plan = (id, seen, mate) => {
     const L = LIFE[id],
+      relief = t => {
+        for (const [a, b] of mate ?? []) if (b > Math.max(t, a + RELIEF)) return Math.max(t, a + RELIEF);
+        return mate ? Infinity : t;
+      },
       out = [],
       late = [],
       dark = [],
@@ -89,9 +125,7 @@ export function makeDay(MD) {
       arrive = 0;
     phases(dawn).forEach(([ph, from, to, n, h], at) => {
       const pm = dawn && hourOf(h).pm,
-        on = k => (k === 'pm' ? pm : seen.has(k));
-      let l = L.day[ph];
-      for (const k in L.after ?? {}) if (L.after[k][ph] && on(k)) l = L.after[k][ph];
+        l = today(L, ph, seen, pm);
       let t = Math.max(from, arrive) + lag(id, ph);
       let gone = spot,
         end = t;
@@ -101,8 +135,10 @@ export function makeDay(MD) {
         // もう済んでいる街灯は飛ばす
         if (dawn && i < l.length - 1 && tended(go, snuffed, pm)) return;
         const walk = gone === null ? 0 : travel(gone, go, L.speed ?? 0.11);
+        if (gone === L.post && go !== gone) end = relief(end);
         gone = go;
         end += walk + (i === l.length - 1 ? 0 : spend(sec, dawn));
+        if (spot === L.post && go !== spot) t = relief(t);
         if (t >= to) return;
         if (spot !== null) out.at(-1)[2] = t;
         arrive = t + walk;
@@ -119,6 +155,18 @@ export function makeDay(MD) {
     // 次の区切りも同じ所で始まる人は、歩いているうちに区切りが変わってもよい
     const firsts = new Map(out.map(([s, , , at]) => [at, s]).reverse());
     return { out, dark, late: late.filter(([, , spot, at]) => firsts.get(at + 1) !== spot) };
+  };
+  /** 1人の予定。門番は、交代の相手の予定と食いちがわなくなるまで、代わるがわる計算し直す */
+  const live = (id, seen) => {
+    const { pair } = LIFE[id];
+    if (!pair) return plan(id, seen);
+    let mate = plan(pair, seen),
+      me = plan(id, seen, stands(pair, mate.out));
+    for (let i = 0, was = ''; i < 40 && was !== (was = JSON.stringify([me.out, mate.out])); i++) {
+      mate = plan(pair, seen, stands(id, me.out));
+      me = plan(id, seen, stands(pair, mate.out));
+    }
+    return me;
   };
   return { live };
 }
@@ -173,6 +221,7 @@ export function checkDay(MD) {
     short = new Map();
   for (const state of STATES) {
     const seen = new Set(state),
+      turns = phases(seen.has('dawn')),
       day = {};
     for (const id of ids) {
       if (LIFE[id].when && !seen.has(LIFE[id].when)) continue;
@@ -195,6 +244,29 @@ export function checkDay(MD) {
         }
       }
     }
+    // 4つの門に、いつも門番がいるか
+    for (const [id, { pair }] of Object.entries(LIFE)) {
+      if (!pair || id > pair) continue;
+      if (LIFE[pair].pair !== id) bad.add(`${id} と ${pair} が、たがいの交代の相手になっていない`);
+      const gate = `${LIFE[id].post} の門`,
+        when = state.join('+');
+      // ワールドを開いたときや休んだときは、歩かずに居場所へ着く。そのときも、どちらかは門にいる
+      for (const [ph, , , , h] of turns) {
+        const pm = seen.has('dawn') && hourOf(h).pm;
+        if (![id, pair].some(k => today(LIFE[k], ph, seen, pm).every(([s]) => s === LIFE[k].post)))
+          bad.add(`${gate}は、${PHASES[ph].name}に、番を続ける人がいない ${when}`);
+      }
+      let till = turns.find(([, , , n]) => n)[1];
+      const end = turns.at(-1)[2];
+      for (const [a, b] of [...stands(id, day[id]), ...stands(pair, day[pair])].sort((p, q) => p[0] - q[0])) {
+        if (a > till) break;
+        till = Math.max(till, b);
+      }
+      if (till < end) {
+        const [ph, from] = turns.findLast(t => t[1] <= till);
+        bad.add(`${gate}に、だれもいない時間がある。${PHASES[ph].name}の${Math.round((till - from) / 20)}秒め ${when}`);
+      }
+    }
     // 同じ居場所に、同じときに2人が来ないか
     const at = new Map();
     for (const [id, l] of Object.entries(day))
@@ -211,10 +283,11 @@ export function checkDay(MD) {
       const need = c.t.length * LINE + 40;
       const meet = (l, from, to, k) => {
         if (k === c.who.length) return to - from >= need;
-        return day[c.who[k]].some(([s, a, b]) => {
+        return day[c.who[k]].some(([s, a, b, at]) => {
           const x = Math.max(from, a),
             y = Math.min(to, b);
           if (y - x < need || (k === 0 && !s.startsWith(c.at))) return false;
+          if (k === 1 && c.ph !== undefined && turns[at][0] !== c.ph) return false;
           const q = MD.spots[s];
           if (q.pose === POSE.sleep) return false;
           if (k && Math.hypot(q.x - l.x, q.y - l.y, q.z - l.z) >= EARSHOT) return false;

@@ -376,13 +376,12 @@ export function buildSquares(w, MD, r) {
       (MD.lamps ??= {})[`lamp_${n}${i}`] = t.at(x, 4, z);
     });
   });
-  // ---- 門。4人の番兵が、それぞれの門を受け持つ ----
+  // ---- 門。昼の番と夜の番は、門の両わきに立つ。代わるときには、少しの間2人が並ぶ ----
   for (let q = 0; q < 4; q++) {
     const g = new Site(w, 0, Y, 0, q).sub(0, 0, 56),
       k = ['s', 'w', 'n', 'e'][q],
       R = room(g, ['南門', '西門', '北門', '東門'][q]);
-    R.spot('gate_' + k, -3, 1, 6, 's', 'guard', 'spear');
-    if (k === 's') R.spot('gate_in_s', 2, 1, -6, 'n', 'guard', 'spear');
+    R.spot('gate_' + k, -3, 1, 6, 's', 'guard', 'spear').spot('gate2_' + k, 4, 1, 6, 's', 'guard', 'spear');
     // 門の上の見張り台へ、塔の中のはしごでのぼれる
     for (const sx of [-1, 1]) g.stair(sx * 3, 9, 0, 'stone_brick_stairs', sx > 0 ? 'w' : 'e');
     if (k === 'n' || k === 'e') R.spot('wall_' + k, 0, 10, 1, 's', 'peer', 'spear');

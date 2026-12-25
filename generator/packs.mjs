@@ -313,7 +313,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
   entity(
     'npc',
     {
-      'aster:v': pInt(0, 31),
+      'aster:v': pInt(0, 63),
       'aster:mark': pInt(0, 2),
       'aster:pose': pInt(0, 7),
       'aster:act': pInt(0, 63),

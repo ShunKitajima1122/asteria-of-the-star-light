@@ -13,9 +13,9 @@ import { S, hpR, hpC, full, refresh, give, count, gainExp, need, hp } from './co
 import { DG } from './systems/dungeon.js';
 import { entOf, touch, syncEntities, undefine, has } from './systems/entities.js';
 import { residents, whereIs } from './core/where.js';
-import { phase, turnTo, pass, stage } from './systems/life.js';
+import { phase, turnTo, pass, stage, detain } from './systems/life.js';
 import { happened, mark, choose, flames } from './systems/town.js';
-import { LIFE, PHASES, STAGE, DAWN, BEAT, SNAP, lag } from './data/life.js';
+import { LIFE, PHASES, STAGE, DAWN, BEAT, SNAP, HOLD, POSE, RELIEF, lag } from './data/life.js';
 import { ears } from './core/fx.js';
 import { RETURNS, CHATS } from './data/chats.js';
 import { NPCS as PEOPLE } from './data/npcs.js';
@@ -309,6 +309,25 @@ const solid = l => {
   );
 };
 /** 住人 l に話しかけられる、いちばん近い足場。体が入り、相手の体が見通せる所 */
+/** 門番の組 [昼の番, 夜の番] */
+const WATCH = Object.keys(LIFE)
+  .filter(id => LIFE[id].pair > id)
+  .map(id => [id, LIFE[id].pair]);
+/** ids のうち、いま自分の門に立っている人。個体が出る近さなら、個体もそこにいるか */
+const standing = (ids, p) =>
+  ids.filter(id => {
+    const s = MD.spots[LIFE[id].post],
+      e = entOf('n_' + id);
+    return residents.get(id)?.spot === LIFE[id].post && (d3(p.location, s) > 70 || (e && d3(e.location, s) < 0.6));
+  });
+/** 街の人みんなを、いまの時刻に街へ着いたところから始めさせる */
+const arrive = async () => {
+  for (const id of [...residents.keys()]) {
+    residents.delete(id);
+    undefine('n_' + id);
+  }
+  await until(() => residents.size > 20, 200);
+};
 const besides = l => {
   const out = [];
   for (let r = 1.2; r <= 3.2; r += 0.4)
@@ -489,7 +508,7 @@ const T = {
     ok(d.sub.toto !== undefined, 'サブクエスト受注', d.sub);
     await vis('kid');
     ok(d.sub.toto === 'done', 'サブクエスト達成', d.sub);
-    for (const id of ['astro', 'library', 'farmer', 'oldman', 'guard_s', 'guard_w', 'guard_n', 'guard_e']) {
+    for (const id of ['astro', 'library', 'farmer', 'oldman', ...WATCH.flat()]) {
       pf();
       await vis(id);
     }
@@ -2402,11 +2421,19 @@ const T = {
     ok(await until(() => d.main === STEP.DAWN && !r.scene, 900), '結末のあと、街へ戻る');
     r.skip = false;
     await wait(40);
-    const all = Object.entries(DAWN).filter(([id]) => residents.has(id));
+    const all = Object.entries(DAWN).filter(([id]) => residents.has(id)),
+      night = WATCH.map(ids => ids[1]),
+      off = all.filter(([id, s]) => !night.includes(id) && !(residents.get(id).spot === s && entOf('n_' + id)));
     ok(
-      all.every(([id, s]) => residents.get(id).spot === s && entOf('n_' + id)),
+      !off.length,
       '街のみんなが、朝日の見える所に並んでいる',
-      all.filter(([id, s]) => residents.get(id).spot !== s).map(([id]) => id),
+      off.map(([id]) => [id, residents.get(id).spot]),
+    );
+    // 門は遠い。個体が出てくるのは、灯守が街に着いて数秒たってから
+    ok(
+      await until(() => standing(night, p).length === night.length, 100),
+      '夜の番は、門に残っている',
+      night.map(id => [id, residents.get(id).spot, entOf('n_' + id) ? 1 : 0]),
     );
     ok(!residents.has('leo') && residents.has('nadi'), '街に来ていない人は、いない');
     for (const id of ['mei', 'guild', 'fisher']) {
@@ -2567,11 +2594,7 @@ const T = {
     const at = from ? ph : (ph + 3) % 4;
     turnTo(at);
     WD().life.left = from ? PHASES[ph].sec - from : 4;
-    for (const id of [...residents.keys()]) {
-      residents.delete(id);
-      undefine('n_' + id);
-    }
-    await until(() => residents.size > 20, 200);
+    await arrive();
     const town = () => [...residents.values()].filter(n => d3(n.loc, MD.townCenter) < 75);
     await until(() => town().every(n => entOf(n.sid)), 80);
     ok(
@@ -2584,6 +2607,7 @@ const T = {
     await until(() => phase() === ph, 200);
     const seen = new Map(town().map(n => [n.id, []])),
       bad = [],
+      open = [],
       T0 = now() - (from ? (PHASES[ph].sec - WD().life.left) * 20 : 0),
       far = { n: 0, max: 0, sum: 0 },
       jump = { max: 0, who: '' };
@@ -2591,6 +2615,8 @@ const T = {
     while (now() - T0 < to * 20 - 30) {
       await wait(2);
       p.teleport(c);
+      for (const ids of WATCH)
+        if (!standing(ids, p).length) open.push([LIFE[ids[0]].post, Math.round((now() - T0) / 20)]);
       for (const n of town()) {
         const e = entOf(n.sid);
         if (!e) {
@@ -2626,6 +2652,7 @@ const T = {
       return l.map(([s]) => s).at(-1);
     };
     ok(!bad.length, '歩いている間、壁や物にめりこまない', bad.slice(0, 12));
+    ok(!open.length, '4つの門に、いつも門番がいる', open.slice(0, 12));
     ok(far.max < 0.8 && far.sum / far.n < 0.15, '個体の位置が、日課の計算と合っている', {
       平均: +(far.sum / far.n).toFixed(3),
       最大: +far.max.toFixed(2),
@@ -2669,6 +2696,109 @@ const T = {
     // 扉を閉めるのは1秒ごとの見回りなので、だれかが通ったすぐあとなら、まだ開いている
     ok(await until(() => !ajar().length, 40), '通ったあとの扉は、閉まっている', ajar());
     log('回った所', Object.fromEntries([...seen].map(([k, v]) => [k, v.map(q => q.join(' ')).join(', ')])));
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** 門の番の交代。どの門も、空く時間がないか
+   *  when: wake=夜が明ける前の朝(カイがおくれる)  dawn=夜が明けたあとの朝  eve=夜が明けたあとの夕方 */
+  async gates(when) {
+    await area('t', -72, -72, 72, 72);
+    await wait(30);
+    const p = await join('Mon', MD.warps.town);
+    await begin(p);
+    setup(p, 'sword', 5, 1, 0, 1, 0);
+    P(p).d.main = when === 'wake' ? STEP.LIGHTS : STEP.FREE;
+    P(p).invul = now() + 1e6;
+    p.setGameMode(mc.GameMode.Spectator);
+    let at = { x: 0.5, y: 82, z: 6.5 };
+    await tp(p, at);
+    if (when === 'wake') {
+      turnTo(0);
+      WD().life.left = PHASES[0].sec - 105;
+    } else {
+      WD().dawn = true;
+      w.setTimeOfDay(when === 'dawn' ? 23100 : 11900);
+      await wait(40);
+    }
+    await arrive();
+    await until(() => WATCH.every(ids => standing(ids, p).length), 80);
+    const open = [],
+      both = Object.fromEntries(WATCH.map(ids => [LIFE[ids[0]].post, 0])),
+      who = id => residents.get(id);
+    /** f が合うまで、max ティックまで、4つの門を見張る */
+    const look = async (max, f = () => false) => {
+      for (let i = 0; i < max; i += 4) {
+        if (f()) return true;
+        await wait(4);
+        p.teleport(at);
+        for (const ids of WATCH) {
+          const k = LIFE[ids[0]].post,
+            n = standing(ids, p).length;
+          if (!n) open.push([k, phase(), ...ids.map(id => [who(id).spot, who(id).to])]);
+          if (n > 1) both[k] += 4;
+        }
+      }
+      return f();
+    };
+    if (when === 'wake') {
+      // 槍を忘れて門へ来るカイを、道で足止めする
+      ok(await look(900, () => who('guard_w').path && who('guard_w').to === 'gate_w'), 'カイが、西門へ歩き出す');
+      const go = detain('guard_w', p),
+        rest = ['night_s', 'night_n', 'night_e'];
+      ok(
+        await look(2600, () => phase() === 1 && rest.every(id => !standing([id], p).length)),
+        'ほかの3つの門では、夜の番が昼の番に代わる',
+        rest.map(id => who(id).spot),
+      );
+      await look(200);
+      ok(who('night_w').spot === 'gate2_w', 'カイが来るまで、ブルーノは西門を離れない', who('night_w').spot);
+      at = up(MD.spots.gate_w, 3);
+      p.teleport(at);
+      go();
+      ok(await look(1200, () => who('guard_w').spot === 'gate_w'), 'カイが、西門に着く', who('guard_w').spot);
+      const T0 = now(),
+        chats = CHATS.filter(c => c.who.join() === 'guard_w,night_w'),
+        heard = new Set(),
+        holds = () => entOf('n_guard_w')?.getProperty('aster:hold');
+      ok(holds() === 0, '着いたとき、カイは槍を持っていない', holds());
+      await look(900, () => {
+        for (const [k, t] of chats.flatMap(c => c.t))
+          if (entOf('n_' + chats[0].who[k])?.nameTag.includes(String(t))) heard.add(t);
+        return !standing(['night_w'], p).length;
+      });
+      const took = now() - T0;
+      ok(took >= RELIEF && took < RELIEF + 80, '2人が並んで、引きつぎをしてから代わる', took);
+      const talk = chats.find(c => c.ph === 0).t.map(l => l[1]);
+      ok(
+        heard.size === talk.length && talk.every(t => heard.has(t)),
+        '引きつぎの間に、朝の立ち話が最後まで聞こえる。夕方の話はまじらない',
+        [...heard],
+      );
+      ok(holds() === HOLD.spear, 'カイの手に、槍が戻っている', holds());
+    } else {
+      await look(when === 'dawn' ? 2600 : 2800);
+      const [on, off] = when === 'dawn' ? [0, 1] : [1, 0];
+      ok(
+        WATCH.every(ids => standing([ids[on]], p).length && !standing([ids[off]], p).length),
+        when === 'dawn' ? '朝、夜の番が昼の番に代わる' : '夕方、昼の番が夜の番に代わる',
+        WATCH.flat().map(id => [id, who(id).spot]),
+      );
+      ok(
+        Object.values(both).every(n => n >= RELIEF - 20),
+        'どの門でも、2人が並んで引きつぎをする',
+        both,
+      );
+    }
+    ok(!open.length, '4つの門に、いつも門番がいる', open.slice(0, 8));
+    if (when === 'dawn') {
+      // 昼の飯どき。夜の番は眠っているので、昼の番は門でパンをかじる
+      pass(2);
+      await wait(40);
+      ok(
+        WATCH.every(([a, b]) => standing([a], p).length && who(a).hold === 'bread' && who(b).pose === POSE.sleep),
+        '昼の飯どきにも、昼の番は門にいる',
+        WATCH.flat().map(id => [id, who(id).spot, who(id).hold]),
+      );
+    }
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** 名札は近くの敵だけに出るか。目盛りの幅がいつも同じか */

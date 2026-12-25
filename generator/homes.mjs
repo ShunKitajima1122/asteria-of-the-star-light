@@ -434,7 +434,7 @@ export function buildHomes(w, MD) {
     R.spot('bakery_front', 2, 1, 2, 's', 'eat', 'bread');
     s.barrel(3, 1, 1).set(3, 2, 1, 'cake');
   }
-  // ---- 守備隊の宿舎: カイ・オットー・フリーダ ----
+  // ---- 守備隊の宿舎: 隊長のバルトのほかは、みんなここに住む。昼の番と夜の番は、同じ寝台を代わるがわる使う ----
   {
     const s = S(-42, -7, 0),
       R = room(s, '守備隊の宿舎');
@@ -451,13 +451,13 @@ export function buildHomes(w, MD) {
     R.up(-3, 1, -2, 'n', 5, { open: 'e' });
     R.table(1, 1, -4).table(1, 1, -5);
     R.seat('mess_a', 0, 1, -4, 'e', 'eat', 'bread').seat('mess_b', 2, 1, -4, 'w', 'drink', 'mug');
-    R.seat('mess_c', 0, 1, -5, 'e', 'eat', 'bread').chair(2, 1, -5, 'w');
+    R.seat('mess_c', 0, 1, -5, 'e', 'eat', 'bread').seat('mess_d', 2, 1, -5, 'w', 'eat', 'bread');
     s.set(1, 2, -5, P('candle', { candles: 2, lit: true }));
     s.set(3, 1, -7, 'grindstone').barrel(2, 1, -7, 's').barrel(1, 1, -7, 's').barrel(1, 2, -7, 's');
     s.card(0, 1, -7, 'lit_smoker', 's');
     R.spot('mess_grind', 3, 1, -6, 'n', 'grind', 'sword');
     R.bed('guard_bed_n', 2, 6, 0, 'e', 7).bed('guard_bed_e', 2, 6, -2, 'e', 7);
-    R.bed('guard_bed_w', 2, 6, -4, 'e', 7).bed(null, 2, 6, -6, 'e', 7);
+    R.bed('guard_bed_w', 2, 6, -4, 'e', 7).bed('guard_bed_s', 2, 6, -6, 'e', 7);
     s.barrel(0, 6, -7)
       .barrel(1, 6, -7)
       .set(0, 7, -7, P('candle', { candles: 0, lit: true }));

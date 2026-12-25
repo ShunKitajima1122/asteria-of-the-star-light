@@ -33,6 +33,8 @@ export const lag = (id, ph) => {
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 997;
   return id === 'teo' || (id === 'oldman' && !ph) ? 0 : 10 + (h % 150);
 };
+/** 門の番を代わるとき、2人が並んで立っている長さ(ティック)。引きつぎの立ち話が、1つ入る */
+export const RELIEF = 360;
 /** 姿勢(aster:pose)。居場所を描く generator/rooms.mjs の番号と同じ */
 export const POSE = { stand: 0, walk: 1, sit: 2, sleep: 3, kneel: 4, climb: 5 };
 /** しぐさ(aster:act)。名前ごとの動きは generator/art/gestures.mjs にある。文は手帳に出す */
@@ -137,6 +139,8 @@ export const TEND = 3,
   FLAME = 26;
 /** 街灯を回る。もう済んでいる街灯は、その場で飛ばす(tended) */
 const tend = l => l.map(k => [k, TEND]);
+/** 門に立ったまま、パンをかじる */
+const BREAD = { act: 'eat', hold: 'bread' };
 /** 夜が明けたあと、居場所 spot の街灯は、もう手入れがいらないか。out は消えている街灯。朝は消えていれば、午後は灯っていればよい */
 export const tended = (spot, out, pm) => spot.startsWith('lamp_') && !!out?.[spot] === !pm;
 /** 夜が明けたあと、休んで時を進めたときに消えている街灯。空の時刻ごと。書いていない時刻は、全部灯っている */
@@ -150,6 +154,7 @@ export const OUT = { 1200: PLAZA, 6000: [...PLAZA, ...AVENUE], 7800: [...PLAZA, 
  *           秒は、夜が明けたあとの長さ。明けるまでは、その倍になる(spend)
  *           居場所を並べて書くと、一巡するたびに次の場所へ移る。go は、そこへ歩く間だけ手に持つ物
  *   after … 街に起きた出来事のあと、その区切りの過ごし方を差しかえる。pm は、夜が明けたあとの午後と夜
+ *   pair  … 門の番を代わる相手。どちらかは、かならず自分の持ち場に立っている
  *   when  … この出来事のあとにだけ、街にいる
  *   out   … 街の外で暮らしている。会うまでは、手帳の「街の人」に出ない
  */
@@ -450,14 +455,14 @@ export const LIFE = {
     go: 'stick',
     day: [
       [
-        ['bakery_front', 30, { go: '' }],
-        ['coop_watch', 18],
+        ['bakery_front', 22, { go: '' }],
+        ['yard_watch', 24],
         ['plaza_kid', 0],
       ],
       [
         ['base_in', 40],
         ['base_top', 25],
-        ['yard_watch', 40],
+        ['coop_watch', 25],
         ['base_front', 25],
         ['plaza_kid', 0],
       ],
@@ -516,81 +521,302 @@ export const LIFE = {
       },
     },
   },
+  // 守備隊は、4つの門を2人ずつの組で守る。昼の番は働きどきに、夜の番は飯どきから次の起きどきまで立つ。
+  // 相手が門に着いて引きつぐまで、前の番は離れない(systems/life.js の proceed)。
+  // どの区切りでも、2人のどちらかの過ごし方は、門の番だけにする
   guard_s: {
     post: 'gate_s',
+    pair: 'night_s',
     go: 'spear',
     day: [
-      [['yard_teach', 0]],
       [
-        ['gate_in_s', 12],
+        ['yard_teach', 34],
         ['gate_s', 0],
       ],
+      [['gate_s', 0]],
       [['inn_c3', 0, { go: '' }]],
       [
         ['gate_s', 25],
         ['home_balt', 0, { go: '' }],
       ],
     ],
+    after: {
+      // 夜が明けると、夜の番は昼まで眠っているので、昼の飯は門でとる
+      dawn: { 2: [['gate_s', 0, BREAD]] },
+      pm: { 2: [['inn_c3', 0, { go: '' }]] },
+    },
   },
   guard_w: {
     post: 'gate_w',
+    pair: 'night_w',
     speed: 0.125,
     go: 'spear',
     day: [
       [
-        ['yard_a', 32],
-        ['bench_e1', 0, { go: '' }],
+        ['yard_a', 26],
+        ['yard_dummy', 20],
+        // 槍を忘れて門へ来る。夜の番のブルーノが、預かってくれている
+        ['gate_w', 0, { go: '', act: '', hold: '' }],
       ],
-      [
-        ['gate_w', 80],
-        ['yard_dummy', 45],
-        ['gate_w', 0],
-      ],
+      [['gate_w', 0]],
       [['inn_c4', 0, { go: '' }]],
       [
-        ['mess_c', 45, { go: '' }],
+        [['mess_c', 'bench_e1'], 45, { go: '' }],
         ['guard_bed_w', 0, { go: '' }],
       ],
     ],
+    after: {
+      dawn: {
+        0: [
+          ['yard_dummy', 35],
+          ['gate_w', 0, { go: '', act: '', hold: '' }],
+        ],
+        2: [['gate_w', 0, BREAD]],
+      },
+      pm: { 2: [['inn_c4', 0, { go: '' }]] },
+    },
   },
   guard_n: {
     post: 'gate_n',
+    pair: 'night_n',
     speed: 0.09,
     go: 'spear',
     day: [
       [
         ['mess_grind', 18, { go: '' }],
         ['mess_dry', 20, { go: 'cloth' }],
-        ['mess_b', 0, { go: '' }],
+        ['gate_n', 0],
       ],
-      [
-        [['gate_n', 'wall_n'], 95],
-        ['temple_pew1', 0, { go: '' }],
-      ],
+      [['gate_n', 0]],
       [['mess_a', 0, { go: '' }]],
       [
-        ['mess_b', 75, { go: '' }],
+        [['mess_b', 'wall_n', 'mess_b', 'temple_pew1'], 40, { go: '' }],
         ['guard_bed_n', 0, { go: '' }],
       ],
     ],
+    after: {
+      dawn: {
+        // 夜が明けてから、朝まで眠れるようになった
+        0: [
+          ['guard_bed_n', 25, { go: '' }],
+          ['mess_dry', 15, { go: 'cloth' }],
+          ['gate_n', 0],
+        ],
+        2: [['gate_n', 0, BREAD]],
+      },
+      pm: { 2: [['mess_a', 0, { go: '' }]] },
+    },
   },
   guard_e: {
     post: 'gate_e',
+    pair: 'night_e',
     speed: 0.12,
     go: 'spear',
     day: [
-      [['yard_b', 0]],
       [
-        ['gate_e', 90],
-        ['wall_e', 45],
+        ['yard_b', 26],
         ['gate_e', 0],
       ],
+      [['gate_e', 0]],
       [['inn_c0', 0, { go: '' }]],
       [
         [['wall_e', 'temple_pew2'], 45],
         ['guard_bed_e', 0, { go: '' }],
       ],
     ],
+    after: {
+      dawn: {
+        // 日が昇る前に起きて、城壁の上で待つ
+        0: [
+          ['wall_e', 30],
+          ['gate_e', 0],
+        ],
+        2: [['gate_e', 0, BREAD]],
+        3: [
+          ['guard_bed_e', 285, { go: '' }],
+          ['wall_e', 0],
+        ],
+      },
+      pm: { 2: [['inn_c0', 0, { go: '' }]] },
+    },
+  },
+  night_s: {
+    post: 'gate2_s',
+    pair: 'guard_s',
+    go: 'spear',
+    day: [
+      [['gate2_s', 0]],
+      [
+        ['mess_a', 35],
+        ['guard_bed_s', 105, { go: '' }],
+        ['gate2_s', 0],
+      ],
+      [
+        ['gate2_s', 30, BREAD],
+        ['gate2_s', 0],
+      ],
+      // 出た人と帰った人の数を、日誌で合わせる
+      [
+        ['gate2_s', 40],
+        ['gate2_s', 30, { act: 'read', hold: 'book' }],
+        ['gate2_s', 0],
+      ],
+    ],
+    after: {
+      dawn: {
+        1: [
+          ['mess_a', 35],
+          ['guard_bed_s', 0, { go: '' }],
+        ],
+        2: [['guard_bed_s', 0, { go: '' }]],
+      },
+      pm: {
+        1: [
+          ['guard_bed_s', 70, { go: '' }],
+          ['mess_a', 25, { go: '', act: 'write', hold: 'pen' }],
+          ['gate2_s', 0],
+        ],
+        2: [
+          ['gate2_s', 30, BREAD],
+          ['gate2_s', 0],
+        ],
+      },
+    },
+  },
+  night_w: {
+    post: 'gate2_w',
+    pair: 'guard_w',
+    speed: 0.1,
+    go: 'spear',
+    day: [
+      [['gate2_w', 0]],
+      [
+        ['mess_c', 35],
+        ['guard_bed_w', 85, { go: '' }],
+        ['bench_e1', 40, { go: '', act: 'gaze', hold: '' }],
+        ['gate2_w', 0],
+      ],
+      [
+        ['gate2_w', 30, BREAD],
+        ['gate2_w', 0],
+      ],
+      [
+        ['gate2_w', 60],
+        ['gate2_w', 20, { act: 'peer' }],
+        ['gate2_w', 0],
+      ],
+    ],
+    after: {
+      dawn: {
+        1: [
+          ['mess_c', 35],
+          ['guard_bed_w', 0, { go: '' }],
+        ],
+        2: [['guard_bed_w', 0, { go: '' }]],
+      },
+      pm: {
+        1: [
+          ['guard_bed_w', 45, { go: '' }],
+          ['bench_e1', 40, { go: '', act: 'gaze', hold: '' }],
+          ['gate2_w', 0],
+        ],
+        2: [
+          ['gate2_w', 30, BREAD],
+          ['gate2_w', 0],
+        ],
+      },
+    },
+  },
+  night_n: {
+    post: 'gate2_n',
+    pair: 'guard_n',
+    go: 'spear',
+    day: [
+      [['gate2_n', 0]],
+      [
+        ['mess_b', 35, BREAD],
+        ['mess_b', 30, { act: 'mend', hold: '' }],
+        ['guard_bed_e', 85, { go: '' }],
+        ['gate2_n', 0],
+      ],
+      [
+        ['gate2_n', 30, BREAD],
+        ['gate2_n', 0],
+      ],
+      [
+        ['gate2_n', 50],
+        ['gate2_n', 40, { act: 'drink', hold: 'mug' }],
+        ['gate2_n', 0],
+      ],
+    ],
+    after: {
+      dawn: {
+        1: [
+          ['mess_b', 35, BREAD],
+          ['guard_bed_e', 0, { go: '' }],
+        ],
+        2: [['guard_bed_e', 0, { go: '' }]],
+      },
+      pm: {
+        1: [
+          ['guard_bed_e', 60, { go: '' }],
+          ['mess_b', 35, { go: '', act: 'mend', hold: '' }],
+          ['gate2_n', 0],
+        ],
+        2: [
+          ['gate2_n', 30, BREAD],
+          ['gate2_n', 0],
+        ],
+      },
+    },
+  },
+  night_e: {
+    post: 'gate2_e',
+    pair: 'guard_e',
+    speed: 0.12,
+    go: 'spear',
+    day: [
+      [
+        ['gate2_e', 25],
+        ['gate2_e', 7, { act: 'stretch' }],
+        ['gate2_e', 0],
+      ],
+      [
+        ['mess_d', 35],
+        ['guard_bed_n', 115, { go: '' }],
+        ['gate2_e', 0],
+      ],
+      [
+        ['gate2_e', 30, BREAD],
+        ['gate2_e', 0],
+      ],
+      [
+        ['gate2_e', 35],
+        ['gate2_e', 7, { act: 'stretch' }],
+        ['gate2_e', 45],
+        ['gate2_e', 7, { act: 'stretch' }],
+        ['gate2_e', 0],
+      ],
+    ],
+    after: {
+      dawn: {
+        1: [
+          ['mess_d', 35],
+          ['guard_bed_n', 0, { go: '' }],
+        ],
+        2: [['guard_bed_n', 0, { go: '' }]],
+      },
+      pm: {
+        1: [
+          ['guard_bed_n', 115, { go: '' }],
+          ['gate2_e', 0],
+        ],
+        2: [
+          ['gate2_e', 30, BREAD],
+          ['gate2_e', 0],
+        ],
+      },
+    },
   },
   teo: {
     post: 'plaza_call',
@@ -891,6 +1117,8 @@ export const DAWN = Object.fromEntries([
     'cat',
   ].map((k, i) => [k, 'dawn_' + i]),
   ['oldman', 'bell_rope'], // 鐘を鳴らしている
+  // 夜の番は、門から朝日を見る
+  ...['s', 'w', 'n', 'e'].map(k => ['night_' + k, 'gate2_' + k]),
 ]);
 /** 星灯が戻ったあと、星門の前で帰りを待つ所 */
 export const STAGE = ['stage_0', 'stage_1', 'stage_2'];

@@ -13,6 +13,7 @@ import {
   BOTH,
   DAWN,
   STAGE,
+  RELIEF,
   lag,
   spend,
   hourOf,
@@ -81,6 +82,7 @@ export function pass(ph) {
   for (const n of residents.values()) {
     if (n.call || n.stay) continue;
     const s = stopOf(n, plan(n).length - 1);
+    n.ph = was;
     appear(n, s.spot, s.o);
   }
   turnTo(ph, pm);
@@ -175,6 +177,7 @@ function glance(n) {
 /** 居場所 id に着いた形にする */
 function settle(n, id, o = {}) {
   const s = MD.spots[id];
+  if (n.spot !== id) n.since = T;
   n.path = null;
   n.spot = id;
   n.to = id;
@@ -243,6 +246,11 @@ const nearest = l => {
   });
   return b;
 };
+/** 門の番を代わる相手が、門に着いて、引きつぎも終えたか */
+const relieved = n => {
+  const m = residents.get(n.L.pair);
+  return m?.spot === LIFE[n.L.pair].post && T - m.since >= RELIEF;
+};
 /** 次にすることへ移る */
 function proceed(n) {
   if (n.call) {
@@ -251,12 +259,20 @@ function proceed(n) {
     if (n.to !== n.call) walk(n, n.call);
     return;
   }
-  const l = plan(n);
+  const l = plan(n),
+    was = n.step;
   let s;
   do {
     n.step = Math.min((n.step < 0 ? -1 : n.step) + 1, l.length - 1);
     s = stopOf(n, n.step);
   } while (n.step < l.length - 1 && WD().dawn && tended(s.spot, WD().out, clock().pm));
+  // 門番は、引きつぐまで門を離れない。相手が話しかけられて遅れても、門は空かない
+  if (n.L.pair && n.spot === n.L.post && s.spot !== n.spot && !relieved(n)) {
+    n.step = was;
+    n.left = 20;
+    return;
+  }
+  n.ph = clock().ph;
   n.left = n.step === l.length - 1 ? Infinity : s.ticks;
   walk(n, s.spot, s.o);
 }
@@ -515,6 +531,7 @@ function enter(id) {
       face: 0,
       speed: L.speed ?? 0.11,
       lane: 0.7 + (lag(id, 5) % 60) / 100,
+      ph: c.ph, // いましていることの区切り。次の区切りになっても、動き出すまでは前の番号のまま
       step: 0,
       left: 0,
       call: null, // 物語の用で呼ばれている居場所
@@ -524,6 +541,7 @@ function enter(id) {
       far: Infinity,
       path: null,
       spot: null,
+      since: 0, // いまの居場所に着いた時刻
       to: null,
       carry: '',
       climb: false,

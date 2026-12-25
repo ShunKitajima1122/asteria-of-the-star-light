@@ -69,6 +69,8 @@ function seekTalk(T, ps) {
   for (const c of CHATS) {
     const a = residents.get(c.who[0]);
     if (!free(a) || !a.spot?.startsWith(c.at) || (c.on && !fits(c.on))) continue;
+    // 門の交代は朝と夕の2回ある。朝は、昼の番の区切りが先に変わるので、夜の番の区切りで見分ける
+    if (c.ph !== undefined && residents.get(c.who[1])?.ph !== c.ph) continue;
     if (T - (told.get(c) ?? -AGAIN) < AGAIN) continue;
     if (!ps.some(p => d3(p.location, a.loc) < EAR)) continue;
     if (!c.who.every(id => free(residents.get(id)) && d3(residents.get(id).loc, a.loc) < EARSHOT)) continue;
