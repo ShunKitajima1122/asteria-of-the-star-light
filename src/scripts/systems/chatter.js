@@ -36,13 +36,13 @@ const watchers = () => players().filter(p => P(p).d.cls && !P(p).scene && !P(p).
 
 // ---- 立ち話 ----
 function begin(c, T, end) {
-  talks.push({ c, i: -1, at: T, end });
+  talks.push({ c, i: -1, at: T, end, spots: c.who.map(id => residents.get(id).spot) });
   told.set(c, T);
 }
 function step(t, T) {
   const l = t.c.who.map(id => residents.get(id));
-  // 用事ができた人がいたら、話はそこで終わり
-  if (l.some(n => !n || n.path || n.stay || n.pose === POSE.sleep)) {
+  // 用事ができて、その場を離れた人がいたら、話はそこで終わり
+  if (l.some((n, i) => !n || n.spot !== t.spots[i] || n.stay || n.pose === POSE.sleep)) {
     t.c.who.forEach(hush);
     t.cut = true;
     return false;
