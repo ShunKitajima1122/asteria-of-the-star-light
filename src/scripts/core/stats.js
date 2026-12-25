@@ -128,6 +128,13 @@ export const mat = (p, id, n) => {
 };
 export const hasMats = (d, o) => Object.entries(o ?? {}).every(([k, n]) => (d.mats[k] ?? 0) >= n);
 export const inv = p => p.getComponent('minecraft:inventory').container;
+/** 持ちきれない道具を、あずかり箱へ入れる */
+export const stow = (p, id, n) => {
+  const d = P(p).d;
+  (d.box ??= {})[id] = (d.box[id] ?? 0) + n;
+  dirty(p);
+  p.sendMessage(`§7持ち物がいっぱいだ。${ITEMS[id].name}×${n}は手帳の「装備・持ち物」にあるあずかり箱へ。`);
+};
 export function give(p, id, n) {
   const c = inv(p);
   let left = n;
@@ -140,9 +147,7 @@ export function give(p, id, n) {
     const rest = c.addItem(s);
     if (rest) {
       left -= s.amount - rest.amount;
-      const d = P(p).d;
-      (d.box ??= {})[id] = (d.box[id] ?? 0) + left;
-      p.sendMessage(`§7持ち物がいっぱいだ。${ITEMS[id].name}×${left}は手帳の「装備・持ち物」にあるあずかり箱へ。`);
+      stow(p, id, left);
       break;
     }
     left -= s.amount;

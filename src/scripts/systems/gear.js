@@ -1,10 +1,10 @@
 // 装備の見た目とホットバーの配置をデータに合わせる
 import { ItemStack, EquipmentSlot } from '@minecraft/server';
 import { CLASSES, SKILLS, skillsOf } from '../data/classes.js';
-import { ARMOR_PARTS, weaponName, armorName, TIERS } from '../data/items.js';
+import { ARMOR_PARTS, ITEMS, weaponName, armorName, TIERS } from '../data/items.js';
 import { P } from '../core/store.js';
-import { S, inv, skillPow } from '../core/stats.js';
-import { safe, now } from '../core/util.js';
+import { S, inv, skillPow, stow } from '../core/stats.js';
+import { safe, now, dim } from '../core/util.js';
 const lock = (s, name, lore) => {
   s.nameTag = '§r§f' + name;
   s.setLore(lore);
@@ -55,23 +55,11 @@ export function gearSync(p, force) {
       continue;
     }
     if (!force && cur?.typeId === w[0]) continue;
-    if (cur && !own(cur)) {
-      c.setItem(i);
-      const rest = c.addItem(cur);
-      if (rest) back(p, rest);
-    }
-    c.setItem(i, /** @type {() => any} */ (w[1])());
+    put(p, c, i, /** @type {() => any} */ (w[1])());
     if (i && r.cd[sk[i - 1]] > now()) safe(() => p.startItemCooldown('aster_' + sk[i - 1], r.cd[sk[i - 1]] - now()));
   }
-  const nb = c.getItem(8);
-  if (nb?.typeId !== 'aster:notebook') {
-    if (nb && !own(nb)) {
-      c.setItem(8);
-      const rest = c.addItem(nb);
-      if (rest) back(p, rest);
-    }
-    c.setItem(8, lock(new ItemStack('aster:notebook'), '灯守の手帳', ['§r§7「使う」でメニューを開く']));
-  }
+  if (c.getItem(8)?.typeId !== 'aster:notebook')
+    put(p, c, 8, lock(new ItemStack('aster:notebook'), '灯守の手帳', ['§r§7「使う」でメニューを開く']));
   for (let i = 5; i < c.size; i++) {
     if (i === 8) continue;
     const x = c.getItem(i);
@@ -89,8 +77,21 @@ export function gearSync(p, force) {
   });
 }
 const own = x => /^aster:(sword|bow|staff|skill|notebook|helmet|chest|legs|boots)(_|$)/.test(x.typeId);
-const back = (p, s) => {
-  const d = P(p).d,
-    k = s.typeId.replace('aster:', '');
-  (d.box ??= {})[k] = (d.box[k] ?? 0) + s.amount;
+/** 枠 i に s を置き、そこにあった持ち物は、空いている枠へ移す。
+ *  先に移すと、いま空けた枠 i へ戻ってしまい、上から置く s に消される */
+const put = (p, c, i, s) => {
+  const was = c.getItem(i);
+  c.setItem(i, s);
+  if (!was || own(was)) return;
+  const to = c.firstEmptySlot(),
+    rest = c.addItem(was);
+  if (!rest) {
+    if (to > 8) p.sendMessage('§7ホットバーに空きがないので、前にあった物は持ち物の中へ移した。');
+    return;
+  }
+  // 入りきらない分。あずかり箱は名前と数だけを覚えるので、本体の物は足もとに置く
+  const k = rest.typeId.replace('aster:', '');
+  if (ITEMS[k]) return stow(p, k, rest.amount);
+  dim().spawnItem(rest, p.location);
+  p.sendMessage('§7持ち物がいっぱいなので、ホットバーにあった物を足もとに置いた。');
 };
