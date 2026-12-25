@@ -9,6 +9,8 @@
 | スクリプト | `npm run check`、関係する試験 |
 | 敵やボスの技 | `npm test -- enemies boss`、実際に遊ぶ |
 | 地形・建物・迷宮 | `npm run build`（検査を含む）、`npm run compare`、`npm run preview`、`npm test -- walk dungeon` |
+| 住人の居場所・日課・立ち話 | `npm run build`、`npm run check`、`npm test -- life town` |
+| 頼みごと・街の変化 | `npm run check`、`npm test -- asks home morning` |
 | モデル・アイコン・粒子 | `npm run check`、`npm run preview`、**実際のゲームの画面** |
 | 画面の表示 | `npm run check`、`npm test -- texts tags`、**実際のゲームの画面** |
 | 曲 | `npm run music`、`npm run check`、実際に聞く |
@@ -23,6 +25,7 @@
 - 型。存在しない命令や、引数のまちがい
 - パックの中の参照。音・絵・モデル・動き・粒子などの名前が、本当にあるか
 - 粒子の書き方と、粒子に渡す変数
+- 住人の一日。同じ居場所に2人が来ないか、次の区切りまでに着けるか、立ち話をする機会があるか、居場所ごとの言葉がそろっているか
 - スクリプトを最後まで読み込めるか
 - リポジトリに入れてはいけない物（本体のファイル、個人情報）、文書のリンク切れ、曲の書き出し忘れ
 - 配布ページの説明文と画像。更新履歴の書き忘れや、サムネイルの大きさ
@@ -35,7 +38,7 @@ npm run check -- --vanilla "本体のリソースパックのフォルダー"
 
 ## npm test
 
-公式サーバー（Bedrock Dedicated Server）の中で、シミュレートプレイヤーに実際に遊ばせます。物語の始まりから結末、すべての職業とボス、街から迷宮の奥までの徒歩の往復、3人でのプレイ、開き直しなど、43本あります。
+公式サーバー（Bedrock Dedicated Server）の中で、シミュレートプレイヤーに実際に遊ばせます。物語の始まりから結末、すべての職業とボス、街から迷宮の奥までの徒歩の往復、3人でのプレイ、開き直しなど、53本あります。
 
 ### 準備（最初に1回）
 
@@ -83,6 +86,7 @@ npm run check -- --vanilla "本体のリソースパックのフォルダー"
 
 ```
 npm run preview -- models wolf
+npm run preview -- people smith
 npm run preview -- icons
 npm run preview -- map
 npm run preview -- room forest 2

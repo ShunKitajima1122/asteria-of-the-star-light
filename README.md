@@ -36,7 +36,7 @@ npm run check
 | `npm run build` | 世界・パック・ガイドをすべて作り直す | 30秒 |
 | `npm run build -- --trial 印` | 自分用や確認用のワールドを作る（名前に印が付き、配布版と混ざりません） | 30秒 |
 | `npm run check` | 書式、存在しない命令や音の名前、画面に出せない文字などを調べる | 3秒 |
-| `npm test` | 公式サーバーの中で、43本の自動プレイを行う（[準備が必要です](docs/testing.md#npm-test)） | 5〜20分 |
+| `npm test` | 公式サーバーの中で、53本の自動プレイを行う（[準備が必要です](docs/testing.md#npm-test)） | 5〜20分 |
 | `npm run preview -- models` | モデル・アイコン・地形を、ゲームを開かずに絵にする | 数秒 |
 | `npm run compare -- 前の版のフォルダー` | 前の版と違うブロックやファイルを一覧にする | 2秒 |
 | `npm run format` | コードの書式をそろえる | 2秒 |
@@ -49,13 +49,14 @@ npm run check
 | 変えたいもの | 場所 |
 | --- | --- |
 | 物語・クエスト・報酬 | `src/scripts/data/quests.js` |
-| 住人のセリフ | `src/scripts/data/npcs.js` |
+| 住人のセリフ | `src/scripts/data/npcs.js`、立ち話は `src/scripts/data/chats.js` |
+| 住人の日課 | `src/scripts/data/life.js`（[決まり](docs/architecture.md#住人の暮らし)） |
 | 敵やボスの強さ | `src/scripts/data/enemies.js` |
 | 職業・スキル | `src/scripts/data/classes.js` |
 | 装備・道具・値段 | `src/scripts/data/items.js` |
 | 迷宮の敵の組み合わせ・宝箱 | `src/scripts/data/world.js` |
 | ボスの技 | `src/scripts/bosses/moves.js` |
-| 地形・街・迷宮・城 | `generator/` の `terrain.mjs`・`town.mjs`・`dungeons.mjs`・`castle.mjs` など |
+| 地形・街・迷宮・城 | `generator/` の `terrain.mjs`・`homes.mjs`（街の建物）・`squares.mjs`（広場など）・`dungeons.mjs`・`castle.mjs` など |
 | モデル・アイコン・動き・粒子 | `generator/art/` |
 | 曲 | `generator/music.mjs` |
 | 配布ページの説明文・画像 | `tools/release/page/`（[書き方の決まり](docs/release.md#配布ページの説明文と画像を直す)） |
