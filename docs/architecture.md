@@ -20,7 +20,7 @@
 `generator/build.mjs` は、大きな配列（1マスに1つの番号）に、次の順で書きこみます。
 
 1. 地形 `terrain.mjs`、道・橋・草木 `flora.mjs`
-2. 街と祠 `town.mjs`（建物は `homes.mjs`、広場や庭などは `squares.mjs`）、4つの迷宮 `dungeons.mjs`（洞窟を掘る道具は `cave.mjs`）、城 `castle.mjs`、キャンプや見どころ `places.mjs`
+2. 街と祠 `town.mjs`（建物は `homes.mjs`、家の外まわりは `yards.mjs`、広場や市などは `squares.mjs`）、4つの迷宮 `dungeons.mjs`（洞窟を掘る道具は `cave.mjs`）、城 `castle.mjs`、キャンプや見どころ `places.mjs`
 3. `settle`: 支えを失ったツタや草花などを片付ける（建物には触らない）
 4. `escape`: 落ちると出られない所を手当てする
 5. `connect`: 柵・塀・窓のつながりを計算する

@@ -419,7 +419,7 @@ export function buildHomes(w, MD) {
     s.card(0, 1, -7, 'lit_smoker', 's').card(1, 1, -7, 'lit_smoker', 's').card(0, 2, -7, 'smoker', 's');
     R.table(0, 1, -4).table(1, 1, -4);
     s.set(1, 2, -4, 'cake');
-    R.spot('bakery_knead', 0, 1, -5, 's', 'knead').spot('bakery_oven', 0, 1, -6, 'n', 'poke', 'peel');
+    R.spot('bakery_knead', 0, 1, -5, 's', 'knead');
     for (const z of [-2, -3]) R.shelf(3, 1, z, 'w', 'birch').shelf(3, 2, z, 'w', 'birch');
     s.barrel(3, 1, -5).barrel(3, 1, -4).barrel(3, 2, -5);
     R.spot('bakery_shop', 2, 1, -2, 's');

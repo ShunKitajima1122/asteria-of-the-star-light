@@ -74,6 +74,7 @@ const PROPS = {
   carry: 'tray',
   grind: 'sword',
   sow: 'sack',
+  chop: 'axe',
 };
 const seat = new Model('seat', {}).bone('seat', [0, 0, 0]).box([-8, 0, -10], [16, 8, 16], 'bark', '#8a6a44').build();
 function person(id, { pose = 0, act = '', hold = '' }, t = 2.2) {

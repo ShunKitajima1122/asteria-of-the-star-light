@@ -63,6 +63,7 @@ const SOUNDS = {
   sow: [30, 'step.grass', 0.3, 1.2],
   fish: [260, 'random.splash', 0.12, 1.2],
   warm: [90, 'fire.fire', 0.3, 0.9],
+  chop: [44, 'dig.wood', 0.5, 0.9],
 };
 function works(T, ps) {
   for (const n of residents.values()) {

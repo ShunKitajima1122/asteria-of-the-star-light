@@ -4,6 +4,7 @@ import { Site, MIX, M } from './kit.mjs';
 import { ROOF, timber } from './timber.mjs';
 import { buildHomes } from './homes.mjs';
 import { buildSquares } from './squares.mjs';
+import { buildYards } from './yards.mjs';
 import { Room } from './rooms.mjs';
 import { TOWN, SHRINE, SEA } from './layout.mjs';
 import { rng, hash3 } from './lib/noise.mjs';
@@ -277,6 +278,7 @@ export function buildTown(w, T, MD) {
     if (r.chance(0.6)) poplar(w, x, Y + 1, z, r, r.pick(['yellow', 'orange', 'red']), r.int(6, 9));
     else oak(w, x, Y + 1, z, r, { h: r.int(4, 5), rad: 2.6 });
   }
+  buildYards(w, MD);
   for (let x = -53; x <= 53; x++)
     for (let z = -53; z <= 53; z++)
       if (Math.hypot(x, z) < 53.5 && w.name(x, Y, z) === 'grass_block' && w.isAir(x, Y + 1, z)) {
