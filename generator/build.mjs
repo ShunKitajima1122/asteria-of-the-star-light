@@ -15,6 +15,7 @@ import { exportWorld, mapData } from './export.mjs';
 import { audit, settle } from './audit.mjs';
 import { escape } from './walk.mjs';
 import { routes } from './routes.mjs';
+import { buildLife } from './life.mjs';
 const arg = n => {
   const i = process.argv.indexOf('--' + n);
   return i > 0 ? process.argv[i + 1] : null;
@@ -25,7 +26,19 @@ const w = new World(BOUNDS);
 const T = buildTerrain(w);
 log('terrain');
 log('flora ' + JSON.stringify(buildFlora(w, T)));
-const MD = { npcs: {}, warps: {}, chests: [], stars: [], dungeons: {}, traps: [], rests: [] };
+const MD = {
+  npcs: {},
+  warps: {},
+  chests: [],
+  stars: [],
+  dungeons: {},
+  traps: [],
+  rests: [],
+  spots: {}, // 住人の居場所
+  turns: {}, // 物語で置きかわるマス
+  bells: {}, // 店の呼び鈴
+  chairs: [], // いす。住人が道にしない段差
+};
 buildTown(w, T, MD);
 buildShrine(w, T, MD);
 log('town');
@@ -67,6 +80,7 @@ if (snap) {
   );
   log('snapshot');
 }
+log('life ' + JSON.stringify(buildLife(w, MD)));
 const md = mapData(w, T, MD);
 {
   const bad = Object.entries(audit(w, md)),

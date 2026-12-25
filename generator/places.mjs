@@ -3,7 +3,8 @@ import { P, AIR } from './lib/world.mjs';
 import { Site, M, MIX } from './kit.mjs';
 import { hash3, rng } from './lib/noise.mjs';
 import { CAMPS, CAPE, GATES, TOWN, SHRINE, SEA, REGION, BOUNDS, LAKE } from './layout.mjs';
-import { ROOF, timber, furnish, crop } from './town.mjs';
+import { ROOF, timber, furnish, crop } from './timber.mjs';
+import { Room } from './rooms.mjs';
 import { pedestal } from './dungeons.mjs';
 /** ワープ水晶の祭壇 */
 export function warpAltar(s, x, z, mats, dir = 1) {
@@ -55,6 +56,8 @@ function fire(s, x, z) {
   ])
     s.stair(x + a, 1, z + b, 'spruce_stairs', d);
 }
+/** たき火のそばの、なべ */
+const pot = (s, x, z) => s.set(x, 1, z, P('cauldron', { fill_level: 4 }));
 
 export function buildPlaces(w, T, MD) {
   const hi = (x, z) => T.hi(x, z);
@@ -77,7 +80,6 @@ export function buildPlaces(w, T, MD) {
     furnish(h, o);
     h.set(3, 1, -5, 'brewing_stand');
     h.set(-3, 1, -4, 'bookshelf');
-    MD.npcs.hermit = { ...h.pt(2, 1, 3), yaw: 0 };
     for (let k = 0; k < 6; k++) h.set(-4 + k, 1, 2 + (k & 1), k % 2 ? 'red_mushroom' : 'fern');
     fire(s, 5, 2);
     for (let a = -2; a <= 2; a++)
@@ -87,6 +89,12 @@ export function buildPlaces(w, T, MD) {
       }
     s.pot(1, 1, -3, 'red_mushroom');
     s.sign(6, 1, -5, 's', '§l隠者の庵\n§r北西 ￫ 大樹の根', 'dark_oak');
+    pot(s, 4, 2);
+    new Room(MD, h, '隠者の庵').bed('hermit_bed', -3, 1, -5, 'n').seat('hermit_table', 3, 1, -3, 's', 'write', 'pen');
+    new Room(MD, s, '庵のまわり')
+      .seat('hermit_fire', 3, 1, 2, 'e', 'stir', 'ladle')
+      .kneel('hermit_field', -8, 1, 3, 's', 'pick', 'basket')
+      .spot('hermit_tree', 9, 1, -12, 'e', 'think');
     const p = warpAltar(s, 7, 7, ['mossy_stone_bricks', 'stone_bricks', 'mossy_stone_brick_stairs']);
     MD.warps.forest = { x: p.x, y: p.y - 1, z: p.z + 2.6, yaw: 180, name: c.name, crystal: p };
     MD.rests.push({ id: 'forest', ...s.pt(5, 1, 2) });
@@ -101,7 +109,13 @@ export function buildPlaces(w, T, MD) {
     fire(s, 1, 2);
     s.box(-1, 1, 6, 1, 1, 6, 'smooth_sandstone_slab');
     s.set(0, 1, 6, 'decorated_pot');
-    MD.npcs.salim = { ...s.pt(3, 1, -1), yaw: 20 };
+    s.barrel(-4, 1, 6).barrel(-5, 1, 6).barrel(-4, 2, 6);
+    new Room(MD, s, 'オアシス')
+      .spot('salim_desk', 0, 1, 7, 'n', 'write', 'pen')
+      .kneel('salim_well', 5, 1, 10, 'e', 'work')
+      .seat('salim_fire', -1, 1, 2, 'e', 'drink', 'mug')
+      .spot('salim_load', -4, 1, 5, 's', 'carry', 'sack')
+      .bed('salim_bed', -5, 1, -9, 'n', 14);
     for (const [a, b] of [
       [4, 6],
       [-10, -3],
@@ -145,11 +159,16 @@ export function buildPlaces(w, T, MD) {
             hash3(a, y, b) < 0.0
           )
             h.set(a, y + 1, b, 'snow_layer');
-    MD.npcs.yuki = { ...h.pt(2, 1, 3), yaw: 0 };
     fire(s, 6, 2);
     s.box(3, 1, -6, 5, 2, -6, 'spruce_log');
     s.box(3, 1, -7, 5, 1, -7, 'spruce_log');
     s.sign(7, 1, -4, 's', '§l白銀の山小屋\n§r北東 ￫ 氷晶洞', 'spruce');
+    pot(s, 7, 2);
+    new Room(MD, h, '山小屋').bed('yuki_bed', -4, 1, -5, 'n').seat('yuki_table', 4, 1, -3, 's', 'write', 'pen');
+    new Room(MD, s, '山小屋のまわり')
+      .seat('yuki_fire', 8, 1, 2, 'w', 'stir', 'ladle')
+      .spot('yuki_wood', 4, 1, -5, 'n', 'carry', 'sack')
+      .spot('yuki_look', 8, 1, -1, 'e', 'peer');
     const p = warpAltar(s, -6, 7, ['polished_diorite', 'calcite', 'polished_diorite_stairs']);
     MD.warps.snow = { x: p.x, y: p.y - 1, z: p.z + 2.6, yaw: 180, name: c.name, crystal: p };
     MD.rests.push({ id: 'snow', ...s.pt(6, 1, 2) });
@@ -185,7 +204,6 @@ export function buildPlaces(w, T, MD) {
     t.set(-2, 1, -1, 'cartography_table');
     t.set(2, 1, -1, 'bookshelf');
     t.set(2, 2, -1, 'lantern');
-    MD.npcs.igna = { ...s.pt(-1, 1, 3), yaw: -20 };
     fire(s, 5, 1);
     tent(s, 8, -4, 'gray_wool', 0);
     for (const [a, b] of [
@@ -196,6 +214,13 @@ export function buildPlaces(w, T, MD) {
       s.set(a, 4, b, 'shroomlight');
     }
     s.sign(1, 1, 8, 'n', '§l灰かぶり観測所\n§r南東 ￫ 灼熱洞', 'crimson');
+    s.barrel(11, 1, -2).barrel(11, 2, -2).barrel(10, 1, -2);
+    new Room(MD, t, '観測所').spot('igna_desk', -1, 1, -1, 'w', 'write', 'pen');
+    new Room(MD, s, '観測所のまわり')
+      .spot('igna_look', 9, 1, 3, 'e', 'write', 'paper')
+      .seat('igna_fire', 3, 1, 1, 'e', 'eat', 'spoon')
+      .spot('igna_tent', 10, 1, -1, 'n', 'carry', 'sack')
+      .bed('igna_bed', 7, 1, -6, 'n', 14);
     const p = warpAltar(
       s,
       -7,
