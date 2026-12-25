@@ -418,12 +418,13 @@ export function buildCastle(w, T, MD) {
       { ...gate(3, cells(-2, 1, -3, 2, 5, -3), 0, 1, -3, 0, -1), in: C(0, 1, -7) },
     ],
   };
+  // 宝箱は、左右の水晶の間に1つずつ。中身はふつうの2個分
   [
     [-37, 12, -90],
     [37, 4, 90],
-    [-10, 17, 0],
-    [16, 38, 180],
-  ].forEach(([a, b, yaw], i) => MD.chests.push({ id: 'castle_d' + i, area: 'castle', tier: 5, ...C(a, 1, b), yaw }));
+  ].forEach(([a, b, yaw], i) =>
+    MD.chests.push({ id: 'castle_d' + i, area: 'castle', tier: 5, n: 2, ...C(a, 1, b), yaw }),
+  );
   // 光の橋: 岬の石畳の端から浮島の縁まで、1マスごとに半ブロックずつ上る(steps = [z, 立つ高さ×2])。スクリプトが順に出現させる
   const z0 = CAPE.z - 8,
     S0 = 2 * (CAPE.y + 1),

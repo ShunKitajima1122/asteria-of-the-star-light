@@ -29,6 +29,9 @@ const plaza = (w, G, r = 8) => {
 const gateOut = (g, from) => ({ from, cells: g.cells, x: g.x + 0.5, y: g.y, z: g.z + 0.5, dx: g.dx, dz: g.dz });
 /** ボスの間の扉は、部屋の入口ぎわに置く(戦いのあいだ閉じるので、手前に置くと「部屋の外」扱いのくぼみが残る) */
 const doorAt = (R, boss) => (p, i) => (i === boss - 1 ? p.L - R[boss].r - 2.2 : R[i].r + 1.6);
+/** 迷宮の宝箱。1つの迷宮に2つまでにして、そのぶん中身を多くする(n は、ふつうの宝箱の何個分か) */
+const chest = (MD, area, tier, id, n, c) =>
+  MD.chests.push({ id: `${area}_${id}`, area, tier, n, x: c.x + 0.5, y: c.y, z: c.z + 0.5, yaw: c.yaw });
 /** 扉の外から来た人を招き入れる位置。扉の内側で、立てて四方が空いている所 */
 export function inside(w, g, y) {
   const ok = (X, Z) =>
@@ -273,7 +276,7 @@ export function buildForest(w, T, MD) {
     { r: 1.9, h: 4 },
   );
   const entry = { x: G.x + 0.5, y: G.y + 1, z: G.z + 0.5, yaw: 135 };
-  const nk = [cave.nook(1, -1.9, 6), cave.nook(2, -0.5, 6), cave.nook(3, 0.5, 7), cave.nook(0, 2.7, 5)];
+  const nk = [cave.nook(1, -1.9, 6), cave.nook(3, 0.5, 7)];
   cave.paint(e);
   const H0 = ty + 1,
     top = 45;
@@ -426,9 +429,8 @@ export function buildForest(w, T, MD) {
       return o;
     }),
   };
-  nk.forEach((c, i) =>
-    MD.chests.push({ id: 'forest_d' + i, area: 'forest', tier: 1, x: c.x + 0.5, y: c.y, z: c.z + 0.5, yaw: c.yaw }),
-  );
+  chest(MD, 'forest', 1, 'd0', 2, nk[0]);
+  chest(MD, 'forest', 1, 'd2', 2, nk[1]);
   leaveAt(w, MD, 'forest', ['mossy_stone_bricks', 'chiseled_stone_bricks']);
 }
 
@@ -480,7 +482,9 @@ export function buildSnow(w, T, MD) {
     { r: 2, h: 5, inset1: R[0].r },
   );
   const links = [0, 1, 2, 3].map(i => link(cave, i, i + 1, 's' + i, 0));
-  const nk = [cave.nook(1, 0.2, 6), cave.nook(2, 0.4, 5), cave.nook(3, 1.2, 6), cave.nook(4, 2.6, 6)];
+  const nk = [cave.nook(1, 0.2, 6), cave.nook(3, 1.2, 6)],
+    // 氷晶を立てない所。小部屋をやめた2か所も残す(氷晶が増えると乱数の順がずれ、あとに作る飾りが全部変わる)
+    bare = [...nk, cave.nookAt(2, 0.4, 5), cave.nookAt(4, 2.6, 6)];
   cave.paint(e);
   const at = doorAt(R, 4),
     gates = links.map((p, i) => cave.gate(p, at(p, i), i));
@@ -521,7 +525,7 @@ export function buildSnow(w, T, MD) {
         Z = q.z + Math.sin(an) * d;
       if (
         gates.some(u => Math.hypot(u.x - X, u.z - Z) < 5) ||
-        nk.some(u => Math.hypot(u.x - X, u.z - Z) < 7) ||
+        bare.some(u => Math.hypot(u.x - X, u.z - Z) < 7) ||
         (i === 0 && Z > q.z + 4)
       )
         continue;
@@ -648,9 +652,8 @@ export function buildSnow(w, T, MD) {
       return o;
     }),
   };
-  nk.forEach((c, i) =>
-    MD.chests.push({ id: 'snow_d' + i, area: 'snow', tier: 3, x: c.x + 0.5, y: c.y, z: c.z + 0.5, yaw: c.yaw }),
-  );
+  chest(MD, 'snow', 3, 'd0', 2, nk[0]);
+  chest(MD, 'snow', 3, 'd2', 2, nk[1]);
   leaveAt(w, MD, 'snow', ['polished_diorite', 'chiseled_quartz_block']);
 }
 
@@ -705,7 +708,8 @@ export function buildVolcano(w, T, MD) {
     { r: 2, h: 5, inset1: R[0].r },
   );
   const links = [0, 1, 2].map(i => link(cave, i, i + 1, 'v' + i, 0));
-  const nk = [cave.nook(1, -1.2, 6), cave.nook(2, 0.1, 5), cave.nook(3, 2.5, 6)];
+  const nk = [cave.nook(1, -1.2, 6), cave.nook(3, 2.5, 6)],
+    bare = [...nk, cave.nookAt(2, 0.1, 5)]; // 柱を立てない所(雪の洞と同じ)
   // 溶岩だまり(中央を避けた外周側に配置し、必ず歩ける幅を残す)
   const pools = [
     [1, 5, 5, 3.6],
@@ -751,7 +755,7 @@ export function buildVolcano(w, T, MD) {
         Z = Math.round(q.z + Math.sin(an) * (q.r - 0.8));
       if (
         gates.some(u => Math.hypot(u.x - X, u.z - Z) < 5) ||
-        nk.some(u => Math.hypot(u.x - X, u.z - Z) < 7) ||
+        bare.some(u => Math.hypot(u.x - X, u.z - Z) < 7) ||
         (i === 0 && Z < q.z)
       )
         continue;
@@ -932,9 +936,8 @@ export function buildVolcano(w, T, MD) {
     ],
     gates: gates.map((q, i) => gateOut(q, i)),
   };
-  nk.forEach((c, i) =>
-    MD.chests.push({ id: 'volcano_d' + i, area: 'volcano', tier: 4, x: c.x + 0.5, y: c.y, z: c.z + 0.5, yaw: c.yaw }),
-  );
+  chest(MD, 'volcano', 4, 'd0', 2, nk[0]);
+  chest(MD, 'volcano', 4, 'd2', 1, nk[1]);
   leaveAt(w, MD, 'volcano', ['polished_blackstone_bricks', 'chiseled_polished_blackstone']);
 }
 
@@ -1214,17 +1217,13 @@ export function buildDesert(w, T, MD) {
   const alcove = (x0, z0, x1, z1, f, cx, cz, yaw, id) => {
     g.box(x0 - 1, f, z0 - 1, x1 + 1, f + 4, z1 + 1, IN);
     g.clear(x0, f + 1, z0, x1, f + 3, z1);
-    MD.chests.push({ id, area: 'desert', tier: 2, x: cx + 0.5, y: f + 1, z: cz + 0.5, yaw });
+    chest(MD, 'desert', 2, id, 2, { x: cx, y: f + 1, z: cz, yaw });
     if (w.isAir(x0, f + 3, z0)) w.set(x0, f + 3, z0, P('light_block_10'));
   };
-  alcove(-171, 152, -168, 156, 67, -170, 154, -90, 'desert_d0');
+  alcove(-171, 152, -168, 156, 67, -170, 154, -90, 'd0');
   g.clear(-167, 68, 154, -167, 70, 154);
-  alcove(-111, 153, -108, 155, 50, -109, 154, 90, 'desert_d1');
-  g.clear(-112, 51, 154, -112, 53, 154);
-  alcove(-109, 179, -106, 183, 48, -107, 181, 90, 'desert_d2');
+  alcove(-109, 179, -106, 183, 48, -107, 181, 90, 'd2');
   g.clear(-110, 49, 181, -110, 51, 181);
-  alcove(-162, 179, -159, 183, 42, -161, 181, -90, 'desert_d3');
-  g.clear(-158, 43, 181, -158, 45, 181);
   const cells = (x0, y0, z0, x1, y1, z1) => {
     const o = [];
     for (let x = x0; x <= x1; x++)
