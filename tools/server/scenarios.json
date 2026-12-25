@@ -125,6 +125,12 @@
   },
   { "name": "gate-dawn", "scenario": "gates:dawn", "sec": 160, "about": "夜が明けたあとの、朝の門の番の交代" },
   { "name": "gate-eve", "scenario": "gates:eve", "sec": 165, "about": "夜が明けたあとの、夕方の門の番の交代" },
+  {
+    "name": "gate-apart",
+    "scenario": "apart",
+    "sec": 110,
+    "about": "灯守が遠くへ行って戻ったとき、門の前や道の途中に、前の街の人が残らない"
+  },
   { "name": "hotbar", "scenario": "hotbar", "sec": 20, "about": "スキルを覚えても、その枠にあった持ち物が消えない" },
   { "name": "asks", "scenario": "asks", "sec": 100, "about": "街の人を訪ねる頼みごと。終えると、街のどこかが変わる" },
   { "name": "home", "scenario": "home", "sec": 150, "about": "星灯が戻るたびに街が変わり、帰ると街の人が迎える" },

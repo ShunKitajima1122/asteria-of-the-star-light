@@ -2801,6 +2801,110 @@ const T = {
     }
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
+  /** 街の人の個体は、日課の計算の位置にいるか、いないか。遠くに残った個体に、いまの姿勢だけが伝わらないか */
+  async apart() {
+    await area('t', -72, -72, 72, 72);
+    await wait(30);
+    const p = await join('Tooi', MD.warps.town);
+    await begin(p);
+    setup(p, 'sword', 5, 1, 0, 1, 0);
+    P(p).d.main = STEP.FREE;
+    P(p).invul = now() + 1e6;
+    p.setGameMode(mc.GameMode.Spectator);
+    let at = { x: 0.5, y: 82, z: 6.5 };
+    await tp(p, at);
+    WD().dawn = true;
+    w.setTimeOfDay(23100);
+    await wait(40);
+    await arrive();
+    const all = () => [...residents.values()].filter(n => d3(n.loc, MD.townCenter) < 75);
+    await until(() => all().every(n => entOf(n.sid)), 80);
+    /** 計算の位置とちがう所に見えている人。1秒ごとの見回りの間に歩く分は、数えない */
+    const stray = () =>
+      d0()
+        .getEntities({ type: 'aster:npc' })
+        .map(e => ({ e, n: residents.get(/** @type {string} */ (e.getDynamicProperty('sid')).slice(2)) }))
+        .filter(({ e, n }) => n && d3(e.location, n.loc) > 5)
+        .map(({ e, n }) => [n.id, n.spot ?? '→' + n.to, `${Math.round(e.location.x)},${Math.round(e.location.z)}`]);
+    ok(all().every(n => entOf(n.sid)) && !stray().length, '街の人が、日課どおりの所にいる', stray());
+    // 東門の外から、街の人が歩いていくのを見る。遠い人の個体は、道の途中に残らない
+    at = { x: 100.5, y: 82, z: 0.5 };
+    await tp(p, at);
+    const left = [];
+    turnTo(1);
+    for (let i = 0; i < 700; i += 20) {
+      await wait(20);
+      p.teleport(at);
+      left.push(...stray());
+    }
+    ok(!left.length, '遠くへ歩いていった人の個体が、道の途中に残らない', [left.length, ...left.slice(-6)]);
+    // 夜の番が門に立っている間に、灯守が遠くへ行く。門のまわりは読み込まれなくなり、個体は門で眠りにつく
+    at = { x: 40.5, y: 82, z: 0.5 };
+    await tp(p, at);
+    w.setTimeOfDay(23100);
+    await until(() => phase() === 0, 60);
+    pass(0);
+    const post = MD.spots.gate2_e;
+    ok(
+      await until(() => standing(['night_e'], p).length && d3(entOf('n_night_e').location, post) < 1, 300),
+      'ニルスが、東門に立っている',
+      residents.get('night_e').spot,
+    );
+    const away = async () => {
+      await tp(p, { x: 0.5, y: 82, z: 205.5 });
+      w.tickingAreaManager.removeTickingArea('t');
+      ok(await until(() => !d0().isChunkLoaded(post), 600), '遠くへ行くと、東門のまわりは読み込まれていない');
+    };
+    /** 東門へ戻って、しばらくの間に門の前に見えた人 */
+    const back = async () => {
+      at = { x: 90.5, y: 82, z: 0.5 };
+      p.teleport(at);
+      await area('t', -72, -72, 100, 72);
+      const seen = [];
+      for (let i = 0; i < 200; i += 2) {
+        await wait(2);
+        p.teleport(at);
+        for (const e of d0().getEntities({ type: 'aster:npc', location: post, maxDistance: 8 }))
+          seen.push([e.getDynamicProperty('sid'), e.getProperty('aster:pose')]);
+      }
+      return seen;
+    };
+    // 昼の飯どき、ニルスは寝台で眠っている
+    for (const [what, f] of /** @type {[string, () => any][]} */ ([
+      ['昼に戻ると', () => pass(2)],
+      [
+        'ワールドを開き直した形で戻ると',
+        () => {
+          for (const id of [...residents.keys()]) {
+            residents.delete(id);
+            undefine('n_' + id);
+          }
+          w.setTimeOfDay(6100);
+        },
+      ],
+    ])) {
+      await away();
+      f();
+      await wait(60);
+      const n = residents.get('night_e');
+      ok(n.pose === POSE.sleep && n.spot === 'guard_bed_n', '灯守のいない間に、ニルスは寝台へ移っている', n.spot);
+      const seen = await back();
+      ok(
+        seen.some(([k]) => k === 'n_guard_e'),
+        what + '、昼の番のフリーダが東門に立っている',
+      );
+      const bad = seen.filter(([, v]) => v === POSE.sleep);
+      ok(!bad.length, what + '、東門の前で眠っている人がいない', [bad.length, bad[0]]);
+      ok(!stray().length, what + '、日課とちがう所に残っている人がいない', stray());
+      // もう一度、門に立たせてから試す
+      p.teleport({ x: 40.5, y: 82, z: 0.5 });
+      w.setTimeOfDay(23100);
+      await until(() => phase() === 0, 60);
+      pass(0);
+      await until(() => standing(['night_e'], p).length && entOf('n_night_e'), 300);
+    }
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
   /** スキルを覚えると、その枠にあった持ち物がどこへ行くか */
   async hotbar() {
     await area('t', -24, -24, 24, 40);

@@ -123,10 +123,13 @@ const seek = () => {
 };
 /** 立ち話をしながらでも続けるしぐさ */
 export const KEEP = new Set(['board', 'strum', 'fish', 'gaze', 'peer', 'guard', 'draw', 'ring', 'polish', 'stir']);
+/** 前にいた所に残っている個体か。遠い住人は計算だけで進むので、個体は置いていかれる */
+const astray = (n, e) => n.far >= SEEN && d3(e.location, n.loc) > 1;
 /** 姿勢・しぐさ・持ち物を、いまの様子に合わせて個体に伝える */
 function dress(n) {
   const e = entOf(n.sid);
-  if (!e) return;
+  // 残っている個体に伝えると、寝台へ行った門番が、門の前で眠っているように見える
+  if (!e || astray(n, e)) return;
   const talking = n.stay > 0 || (n.chat > T && !KEEP.has(n.act)),
     thing = n.up ? '' : n.path ? n.carry : n.hold,
     pose = n.up ? POSE.sit : !n.path ? n.pose : n.climb ? POSE.climb : n.stay > 0 || n.jam ? POSE.stand : POSE.walk,
@@ -502,7 +505,9 @@ export function tickResidents() {
   }
   for (const n of residents.values()) {
     n.far = Math.min(...ps.map(p => d3(p.location, n.loc)));
-    const c = called(n);
+    const e = entOf(n.sid),
+      c = called(n);
+    if (e && astray(n, e)) e.remove(); // 近づいたときに、いまの居場所へ出し直される
     if (c !== n.call) {
       n.call = c;
       n.step = -1;
