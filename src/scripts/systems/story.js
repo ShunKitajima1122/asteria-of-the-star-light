@@ -1,7 +1,7 @@
 // 物語の場面: はじまり・星灯の復活・光の橋・夜明け
 import { world, system, BlockPermutation, InputPermissionCategory, HudVisibility, HudElement } from '@minecraft/server';
 import MD from '../data/mapdata.js';
-import { LIGHTS, LIGHT_IDS, TIMES, DUNGEONS } from '../data/world.js';
+import { LIGHTS, LIGHT_IDS, TIMES, NIGHT, SUNRISE, DUNGEONS } from '../data/world.js';
 import { STEP } from '../data/quests.js';
 import { P, WD, wdirty, dirty, save, saveAll } from '../core/store.js';
 import { reward, full } from '../core/stats.js';
@@ -88,23 +88,33 @@ export function intro(p) {
 }
 // ---- 街の星台と時刻 ----
 export const lightCount = () => LIGHT_IDS.filter(k => WD().lights[k]).length;
-let tm = -1;
-export function syncWorld(force) {
-  const w = WD(),
-    n = lightCount();
-  if (w.dawn) {
-    if (tm !== 99) {
-      tm = 99;
-      world.gameRules.doDayLightCycle = true;
-    }
-  } else {
-    const t = TIMES[n];
-    if (force || tm !== n || Math.abs(world.getTimeOfDay() - t) > 60) {
-      tm = n;
-      world.gameRules.doDayLightCycle = false;
-      world.setTimeOfDay(t);
-    }
+const DAWN = -1;
+let tm = null; // いま合わせてある空の時刻。夜が明けたあとは DAWN
+/** 夜が明けるまでの空の時刻。光の橋を渡るにつれて夜が深くなり、城では日の気配が消える */
+const skyTime = () => {
+  const t = TIMES[lightCount()],
+    [z0] = MD.bridge.steps[0],
+    [z1] = MD.bridge.steps.at(-1),
+    far = Math.max(0, ...players().map(p => (z0 - p.location.z) / (z0 - z1)));
+  return Math.round(t + (NIGHT - t) * Math.min(1, far));
+};
+/** 空の明るさを、物語の進み具合に合わせる */
+export function syncSky(force) {
+  if (WD().dawn) {
+    if (tm === DAWN) return;
+    tm = DAWN;
+    world.gameRules.doDayLightCycle = true;
+    return;
   }
+  const t = skyTime();
+  if (!force && t === tm && Math.abs(world.getTimeOfDay() - t) < 60) return;
+  tm = t;
+  world.gameRules.doDayLightCycle = false;
+  world.setAbsoluteTime(t); // setTimeOfDay で時刻を戻すと、日付が1日進み、月の形が変わってしまう
+}
+export function syncWorld(force) {
+  const w = WD();
+  syncSky(force);
   for (const k of LIGHT_IDS) {
     const b = MD.beacons[k];
     if (!loaded(b)) continue;
@@ -321,7 +331,7 @@ export function lampTouched(D, p, l) {
     syncWorld(true);
     for (const q of players()) if (q.id !== p.id) q.sendMessage(`§6${G.star} ${L.name}が空に戻った!`);
     later(70, () => {
-      for (const q of players()) q.sendMessage('§7さっきより、少し遠くまで見える。');
+      for (const q of players()) q.sendMessage('§7東の空が、ほんの少し白んだ。');
     });
   }
   if (cleared(d) === 4) advance(p, STEP.LIGHTS);
@@ -342,7 +352,7 @@ export function ending(ps) {
     wdirty();
     saveAll();
   }
-  tm = 99;
+  tm = DAWN;
   world.gameRules.doDayLightCycle = false;
   for (const p of ps) {
     scene(p, true);
@@ -359,7 +369,7 @@ export function ending(ps) {
   script(
     (function* () {
       yield 60;
-      world.setTimeOfDay(22600);
+      world.setTimeOfDay(SUNRISE);
       for (const p of ps)
         if (p.isValid) {
           p.teleport({ x: 0.5, y: MD.cape.y, z: MD.cape.z + 8 }, { rotation: { x: -6, y: -90 } });
