@@ -1413,7 +1413,7 @@ const T = {
       P(p).skip = true;
       await until(() => !P(p).scene, 1200);
       await wait(20);
-      ok(d.main === STEP.DAWN && hd(p.location, { x: 1.5, z: 22.5 }) < 5, '結末のあと街へ', [
+      ok(d.main === STEP.DAWN && hd(p.location, MD.dawn) < 3 && hd(p.location, MD.townCenter) < 20, '結末のあと街へ', [
         d.main,
         p.location,
         w.getTimeOfDay(),
@@ -2087,6 +2087,59 @@ const T = {
     }
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
+  /** 街の草花・きのこ・つるした根が、置いた所で生きていられるか。となりのマスが変わると、ゲームは置ける場所かを確かめなおす */
+  async plants() {
+    await area('t', -72, -72, 72, 72);
+    await wait(40);
+    const HANG = ['hanging_roots', 'cave_vines', 'cave_vines_body_with_berries', 'cave_vines_head_with_berries'],
+      KINDS = [
+        ...['short_grass', 'fern', 'tall_grass', 'large_fern', 'bush', 'firefly_bush', 'leaf_litter', 'wildflowers'],
+        ...['poppy', 'dandelion', 'cornflower', 'oxeye_daisy', 'azure_bluet', 'allium', 'lily_of_the_valley'],
+        ...['white_tulip', 'orange_tulip', 'pink_tulip', 'red_tulip', 'sunflower', 'lilac', 'rose_bush', 'peony'],
+        ...['short_dry_grass', 'tall_dry_grass', 'deadbush', 'brown_mushroom', 'red_mushroom', 'pink_petals'],
+        ...HANG,
+      ].map(k => 'minecraft:' + k),
+      D = d0(),
+      /** 植物と、それを支えるマスの組み合わせごとに、1か所ずつ */
+      found = new Map(),
+      side = q =>
+        [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]
+          .map(([x, z]) => D.getBlock({ x: q.x + x, y: q.y, z: q.z + z }))
+          .find(b => b.isAir);
+    for (let x = -64; x < 64; x += 16) {
+      for (let z = -64; z < 64; z += 16) {
+        const box = new mc.BlockVolume({ x, y: 60, z }, { x: x + 15, y: 100, z: z + 15 });
+        for (const q of D.getBlocks(box, { includeTypes: KINDS }, true).getBlockLocationIterator()) {
+          const b = D.getBlock(q),
+            on = HANG.includes(b.typeId.slice(10)) ? b.above() : b.below(),
+            key = `${b.typeId.slice(10)} / ${on.typeId.slice(10)}`,
+            s = found.has(key) ? null : side(q);
+          if (s && !KINDS.includes(on.typeId)) found.set(key, { b, id: b.typeId, s });
+        }
+      }
+      await wait(1);
+    }
+    // 石の上の花。確かめ方そのものが働いていれば、これだけは抜け落ちる
+    const at = { x: 0, y: 140, z: 0 };
+    D.getBlock(at).setType('minecraft:stone');
+    const wrong = D.getBlock(up(at, 1));
+    wrong.setType('minecraft:poppy');
+    found.set('wrong', { b: wrong, id: 'minecraft:poppy', s: D.getBlock({ ...up(at, 1), x: 1 }) });
+    for (const f of found.values()) f.s.setType('minecraft:glass');
+    await wait(4);
+    for (const f of found.values()) f.s.setType('minecraft:air');
+    await wait(20);
+    ok(wrong.isAir, '石の上の花は、抜け落ちる(確かめ方が働いている)', wrong.typeId);
+    found.delete('wrong');
+    const lost = [...found].filter(([, f]) => f.b.typeId !== f.id).map(([k, f]) => [k, f.b.location]);
+    log('植物と、支えるマス', [...found.keys()]);
+    ok(found.size > 15 && !lost.length, '街の草花が、抜け落ちない', [found.size, lost]);
+  },
   /** 星灯が戻るたびに、街が変わり、帰ってきた灯守を街の人が迎える */
   async home() {
     await area('t', -72, -72, 72, 72);
@@ -2101,8 +2154,9 @@ const T = {
     d.main = STEP.LIGHTS;
     P(p).invul = now() + 1e6;
     await until(() => residents.size > 20, 200);
-    for (const k of ['forest', 'desert', 'snow', 'volcano']) {
-      const l = MD.turns.at[k] ?? [],
+    for (const [i, k] of ['forest', 'desert', 'snow', 'volcano'].entries()) {
+      // その灯で変わる所と、灯の数で変わる所(街灯、灯守の庭)
+      const l = [...(MD.turns.at[k] ?? []), ...MD.turns.at['lamp' + (i + 1)]],
         r = RETURNS.find(r => r.on === k);
       ok(!l.some(turned), `${k}: 灯が戻る前は、まだ変わっていない`, l.length);
       await tp(p, { x: 0.5, y: 120, z: 66.5 });
@@ -2450,14 +2504,16 @@ const T = {
       '同じ人が2人いない',
       Object.entries(twice).filter(([, n]) => n > 1),
     );
-    const ajar = MD.paths.doors.filter(([x, y, z]) => {
-      const b = d0().getBlock({ x, y, z });
-      return (
-        b?.permutation.getState('open_bit') &&
-        !town().some(n => hd(n.loc, { x: x + 0.5, z: z + 0.5 }) < 2.4 && Math.abs(n.loc.y - y) < 2)
-      );
-    });
-    ok(!ajar.length, '通ったあとの扉は、閉まっている', ajar);
+    const ajar = () =>
+      MD.paths.doors.filter(([x, y, z]) => {
+        const b = d0().getBlock({ x, y, z });
+        return (
+          b?.permutation.getState('open_bit') &&
+          !town().some(n => hd(n.loc, { x: x + 0.5, z: z + 0.5 }) < 2.4 && Math.abs(n.loc.y - y) < 2)
+        );
+      });
+    // 扉を閉めるのは1秒ごとの見回りなので、だれかが通ったすぐあとなら、まだ開いている
+    ok(await until(() => !ajar().length, 40), '通ったあとの扉は、閉まっている', ajar());
     log('回った所', Object.fromEntries([...seen].map(([k, v]) => [k, v.map(q => q.join(' ')).join(', ')])));
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },

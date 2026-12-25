@@ -97,6 +97,7 @@
   { "name": "crater", "scenario": "crater", "sec": 43, "about": "火口の決戦。舞台の外へ出た人は引き戻される" },
   { "name": "bridge", "scenario": "bridge", "sec": 38, "about": "光の橋が全部のマスにかかり、歩いて渡れる" },
   { "name": "farm", "scenario": "farm", "sec": 66, "about": "畑でとびはねても、作物がなくならない" },
+  { "name": "plants", "scenario": "plants", "sec": 20, "about": "街の草花が、植えた所で抜け落ちない" },
   { "name": "npcs", "scenario": "npcs", "sec": 130, "about": "住人が、水の中や宙にいない" },
   {
     "name": "life-wake",
