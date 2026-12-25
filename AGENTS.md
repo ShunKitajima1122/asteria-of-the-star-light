@@ -19,7 +19,7 @@
 | `npm run build` | 世界・パック・ガイドを作り直す（約30秒）。世界の検査で問題が見つかると、場所を出して止まる |
 | `npm run build -- --trial 印` | 実際のゲームで確かめるための `dist/Asteria-印.mcworld` を作る |
 | `npm run check` | パックを作り直し、書式・型・参照・粒子・画面の文字などを調べる（約3秒） |
-| `npm test` | 公式サーバーで53本の自動プレイ。`npm test -- town farm` で一部だけ、`-- --list` で一覧 |
+| `npm test` | 公式サーバーで54本の自動プレイ。`npm test -- town farm` で一部だけ、`-- --list` で一覧 |
 | `npm run preview` | モデル・アイコン・地形を絵にする。何も付けないと使い方が出る |
 | `npm run compare -- 前の版のフォルダー` | 前の版と違うブロック・配置・ファイルの一覧 |
 | `npm run format` | 書式をそろえる |
@@ -28,7 +28,7 @@
 
 - 直したのが `src/` か `generator/art/` だけなら、`npm run check` でパックが新しくなるので、世界の作り直しはいりません。
 - 地形・建物・迷宮・配置（`generator/` のほかのファイル）を直したら、`npm run build` からやり直します。
-- `npm test` には公式サーバーとLinux（WindowsではWSL）が必要です。なければ [docs/testing.md](docs/testing.md) の準備を案内します。提案を出すと、GitHubでも53本が動きます。**Minecraftの利用規約への同意（`--accept-eula`）を、本人に代わって行わないでください。**
+- `npm test` には公式サーバーとLinux（WindowsではWSL）が必要です。なければ [docs/testing.md](docs/testing.md) の準備を案内します。提案を出すと、GitHubでも54本が動きます。**Minecraftの利用規約への同意（`--accept-eula`）を、本人に代わって行わないでください。**
 
 ## 3. 守ること
 
