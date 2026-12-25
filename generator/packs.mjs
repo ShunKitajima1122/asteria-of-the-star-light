@@ -317,6 +317,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
       'aster:act': pInt(0, 63),
       'aster:hold': pInt(0, 31),
       'aster:look': pInt(-4, 4), // 顔の向き。1つで18度、プラスが右
+      'aster:beat': pInt(0, 1), // 一振りの音が鳴るたびに入れかわる。画面の側は、これを合図に動きをそろえる
     },
     {
       ...still,

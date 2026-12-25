@@ -1,7 +1,7 @@
 // 街のにぎわい: 時の知らせ、仕事の音、楽士の歌、鶏、店の呼び鈴、約束の剣
 import MD from '../data/mapdata.js';
 import { NPCS } from '../data/npcs.js';
-import { PHASES, POSE } from '../data/life.js';
+import { PHASES, POSE, BEAT, SNAP } from '../data/life.js';
 import { SONG, STUCK } from '../data/chats.js';
 import { P, WD } from '../core/store.js';
 import { players, d3, hd, now, later, rnd, irnd, yawOf, clamp, loaded, up } from '../core/util.js';
@@ -10,7 +10,7 @@ import { residents } from '../core/where.js';
 import { fx, snd } from '../core/fx.js';
 import { pages, session } from '../core/ui.js';
 import { define, undefine, has, entOf, DV } from './entities.js';
-import { evtPhase, shutAll } from './life.js';
+import { evtPhase, shutAll, KEEP } from './life.js';
 import { ring } from './dialogue.js';
 import { say } from './chatter.js';
 import { happened } from './town.js';
@@ -20,31 +20,50 @@ import { happened } from './town.js';
 const CLAPS = [[0, 9], [0], [0, 9, 18], [0, 24]],
   CLAP_TEXT = ['カン、カン……', 'カン……', 'カン、カン、カン……', 'カン……カン……'];
 const inTown = p => hd(p.location, MD.townCenter) < 62 && p.location.y > 60;
+/** 画面の側に、一振りの始まりを知らせる。音は、これが届く次のティックより後に鳴らす */
+const signal = n => {
+  n.beat = n.beat ? 0 : 1;
+  entOf(n.sid)?.setProperty('aster:beat', n.beat);
+};
+/** 住人が、着いた所でそのしぐさをしているなら、その人を返す */
+const doing = (id, act) => {
+  const n = residents.get(id);
+  return n?.act === act && !n.path && !n.stay ? n : null;
+};
+/** 拍子木を1回打つ。テオが話しこんでいるときも、はじめの知らせだけは鳴らす */
+function clap(first) {
+  const n = doing('teo', 'clap');
+  if (n) signal(n);
+  if (n || first) later(1 + SNAP.clap, () => snd('note.hat', up(MD.spots.plaza_call, 1), 3, 0.75));
+}
 evtPhase.push(ph => {
   shutAll();
   const ps = players().filter(p => P(p).d.cls && !P(p).scene && inTown(p)),
-    // 夜が明けたあとの朝は、拍子木より先に鐘が鳴る
+    // 夜が明けたあとの朝は、拍子木の代わりに、ヨハンが鐘を鳴らす
     bell = ph === 0 && WD().dawn;
   if (!ps.length) return;
-  if (bell) for (let k = 0; k < 4; k++) later(20 + k * 46, () => snd('block.bell.hit', MD.bell, 6, 0.72));
-  else for (const t of CLAPS[ph]) later(4 + t, () => snd('note.hat', up(MD.spots.plaza_call, 1), 3, 0.75));
-  for (const p of ps) pop2(p, `§7${bell ? 'ゴーン……' : CLAP_TEXT[ph]}  §e${PHASES[ph].name}`);
+  if (!bell) for (let k = 0; k < 3; k++) for (const t of CLAPS[ph]) later(6 + k * 50 + t, () => clap(!k));
+  // 鐘の知らせは、はじめの音が空から降ってくるときに出す
+  later(bell ? BEAT.ring + FALL : 1, () => {
+    const t = !bell ? CLAP_TEXT[ph] + '  ' : doing('oldman', 'ring') ? 'ゴーン……  ' : '';
+    for (const p of ps) if (p.isValid) pop2(p, `§7${t}§e${PHASES[ph].name}`);
+  });
 });
 
 // ---- 仕事の音 ----
-/** しぐさ → [間(ティック), 音, 大きさ, 高さ, 粒, 粒の色]。人が16マス以内にいるときだけ鳴らす */
+/** しぐさ → [間(ティック), 音, 大きさ, 高さ, 粒, 粒の色] */
 const SOUNDS = {
-  hammer: [22, 'random.anvil_use', 0.22, 1.35, 'sparks', 'gold'],
-  sweep: [28, 'brush.generic', 0.35, 0.9],
+  hammer: [BEAT.hammer, 'random.anvil_use', 0.22, 1.35, 'sparks', 'gold'],
+  sweep: [BEAT.sweep, 'brush.generic', 0.35, 0.9],
   read: [190, 'item.book.page_turn', 0.5, 1],
   write: [90, 'block.cartography_table.use', 0.12, 1.6],
   stir: [44, 'bubble.pop', 0.35, 0.8, 'smoke', 'white'],
   knead: [30, 'dig.cloth', 0.22, 0.8],
-  eat: [170, 'random.eat', 0.14, 1],
-  drink: [230, 'random.drink', 0.16, 1],
-  ring: [42, 'block.bell.hit', 4, 0.72],
+  eat: [110, 'random.eat', 0.14, 1],
+  drink: [170, 'random.drink', 0.16, 1],
+  ring: [BEAT.ring, 'block.bell.hit', 1.8, 0.72],
   polish: [29, 'use.cloth', 0.18, 1.5],
-  hoe: [34, 'dig.gravel', 0.3, 0.8],
+  hoe: [BEAT.hoe, 'dig.gravel', 0.3, 0.8],
   pick: [70, 'block.sweet_berry_bush.pick', 0.3, 1.1],
   pour: [60, 'bucket.empty_water', 0.16, 1.4],
   reach: [36, 'use.cloth', 0.2, 1.2],
@@ -52,7 +71,7 @@ const SOUNDS = {
   hang: [54, 'step.cloth', 0.35, 0.9],
   mend: [60, 'leashknot.place', 0.12, 1.5],
   draw: [48, 'brush.generic', 0.16, 1.5],
-  spar: [28, 'use.wood', 0.35, 0.8],
+  spar: [BEAT.spar, 'use.wood', 0.35, 0.8],
   play: [90, 'use.wood', 0.14, 1.4],
   aim: [69, 'random.bow', 0.25, 1.1],
   poke: [40, 'fire.fire', 0.5, 1, 'sparks', 'orange'],
@@ -63,18 +82,41 @@ const SOUNDS = {
   sow: [30, 'step.grass', 0.3, 1.2],
   fish: [260, 'random.splash', 0.12, 1.2],
   warm: [90, 'fire.fire', 0.3, 0.9],
-  chop: [44, 'dig.wood', 0.5, 0.9],
+  chop: [BEAT.chop, 'dig.wood', 0.5, 0.9],
 };
-function works(T, ps) {
+const HEAR = 16, // 音が聞こえる距離
+  LEAD = 26, // 動きの拍をそろえ始める距離。音が聞こえるころには、もうそろっている
+  TOWN = 80, // 鐘の音が届く距離
+  PEAL = 8, // 朝の鐘のうち、街じゅうに届く始めの数
+  FALL = 12; // 綱を引いてから、鐘楼の上で鐘が鳴るまで
+function works(T) {
   for (const n of residents.values()) {
-    if (n.far > 16 || n.path || n.stay || n.up || n.pose === POSE.sleep) continue;
-    const s = SOUNDS[n.act];
-    if (!s || T < (n.noise ?? 0) || n.chat > T) continue;
+    const s = SOUNDS[n.act],
+      bell = n.act === 'ring';
+    if (!s || n.far > (bell ? TOWN : LEAD) || n.path || n.stay || n.up || n.pose === POSE.sleep) continue;
+    if (n.chat > T && !KEEP.has(n.act)) continue;
     const [gap, id, vol, pitch, dust, color] = s;
+    if (n.hand !== n.act || T - n.busy > 4) {
+      // 手を動かし始めた人は、まず振り上げる
+      if (BEAT[n.act]) signal(n);
+      n.noise = T + Math.round(gap * (BEAT[n.act] ? 1 : rnd(0.2, 0.8)));
+      n.hand = n.act;
+      n.rung = 0;
+    }
+    n.busy = T;
+    if (T < n.noise) continue;
     // 同じ仕事の人どうしの音が、そろわないようにする
     n.noise = T + Math.round(gap * (gap > 60 ? rnd(0.7, 1.4) : 1));
-    if (n.act === 'ring' && !WD().dawn) continue; // 朝が来るまで、鐘は鳴らさない
-    if (ps.length) snd(id, up(n.loc, 1), vol, pitch * rnd(0.96, 1.04));
+    signal(n);
+    if (bell) {
+      // 朝が来るまで、鐘は鳴らさない。鳴り始めと、そのあとのときどきは、街じゅうに届く
+      const wide = n.rung < PEAL || n.rung % 12 < 3;
+      n.rung++;
+      if (WD().dawn) later(1 + FALL, () => snd(id, MD.bell, wide ? 6 : vol, pitch));
+      continue;
+    }
+    if (n.far > HEAR) continue;
+    later(1 + (SNAP[n.act] ?? 0), () => snd(id, up(n.loc, 1), vol, pitch * rnd(0.96, 1.04)));
     if (dust) {
       const a = (n.yaw * Math.PI) / 180;
       fx.burst(
@@ -98,7 +140,7 @@ const TUNE = SONG.map(([text, notes]) => ({
     return [2 ** ((12 * (+o + 1) + SEMI[k] + (s ? 1 : 0) - 54) / 12), +(b ?? 1)];
   }),
 }));
-const BEAT = 12;
+const TEMPO = 12; // 1拍のティック
 /** いま弾いている所 { v:節, i:音, at:次の音の時刻, quiet:次に弾き始める時刻 } */
 const lute = { v: -1, i: 0, at: 0, quiet: 0 };
 /** いま歌える節の数 */
@@ -126,12 +168,16 @@ function sing(T) {
     lute.quiet = T + irnd(220, 420);
     return;
   }
-  if (!lute.i && !inn) say('luca', V.text, 8 * BEAT - 4);
-  const [pitch, beats] = V.notes[lute.i];
-  snd('note.guitar', up(n.loc, 1), 0.7, pitch);
-  // 拍の頭には、低い音をそえる
-  if (lute.i % 4 === 0) snd('note.guitar', up(n.loc, 1), 0.35, pitch / 2);
-  lute.at = T + Math.round(beats * (inn ? 7 : BEAT));
+  if (!lute.i && !inn) say('luca', V.text, 8 * TEMPO - 4);
+  const [pitch, beats] = V.notes[lute.i],
+    low = lute.i % 4 === 0;
+  signal(n);
+  later(1 + SNAP.strum, () => {
+    snd('note.guitar', up(n.loc, 1), 0.7, pitch);
+    // 拍の頭には、低い音をそえる
+    if (low) snd('note.guitar', up(n.loc, 1), 0.35, pitch / 2);
+  });
+  lute.at = T + Math.round(beats * (inn ? 7 : TEMPO));
   if (++lute.i >= V.notes.length) {
     lute.i = 0;
     lute.v++;
@@ -241,6 +287,6 @@ export function tickBustle() {
   sing(T);
   peck(T);
   if (T % 5 === 0) tomori();
-  if (T % 2 === 0) works(T, players());
+  if (T % 2 === 0) works(T);
   if (T % 40 === 0) keepSword();
 }

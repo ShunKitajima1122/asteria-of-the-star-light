@@ -18,11 +18,12 @@ export const HOURS = [
   [14200, 3],
   [22800, 0],
 ];
-/** 区切りが変わってから動き出すまでの間(ティック)。みんなが同時に歩き出さないように、人ごとにずらす */
+/** 区切りが変わってから動き出すまでの間(ティック)。みんなが同時に歩き出さないように、人ごとにずらす。
+ *  時を知らせる人(拍子木のテオと、朝の鐘のヨハン)は、待たずに動く */
 export const lag = (id, ph) => {
   let h = ph * 37 + 11;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 997;
-  return id === 'teo' ? 0 : 10 + (h % 150);
+  return id === 'teo' || (id === 'oldman' && !ph) ? 0 : 10 + (h % 150);
 };
 /** 姿勢(aster:pose)。居場所を描く generator/rooms.mjs の番号と同じ */
 export const POSE = { stand: 0, walk: 1, sit: 2, sleep: 3, kneel: 4, climb: 5 };
@@ -71,6 +72,10 @@ export const ACTS = {
   chop: '薪を割っている',
 };
 export const ACT = Object.fromEntries(Object.keys(ACTS).map((k, i) => [k, i]));
+/** 休みなくくり返すしぐさの、一振りの間(ティック)。音(systems/bustle.js)も動き(generator/art/gestures.mjs)も、ここから読む */
+export const BEAT = { hammer: 22, sweep: 28, ring: 42, hoe: 34, spar: 28, chop: 44 };
+/** ときどきするしぐさが、始まってから音の出る形になるまで(ティック)。拍子木を打つ、弦をはじく、駒を置く、矢を放つ、など */
+export const SNAP = { clap: 3, strum: 2, board: 8, eat: 8, drink: 12, aim: 30 };
 /** 手に持つ物(aster:hold)。名前ごとの形は generator/art/hands.mjs にある */
 export const HOLDS = [
   '',
@@ -475,8 +480,13 @@ export const LIFE = {
     after: {
       dawn: {
         0: [
-          ['bell_rope', 30, { go: '' }],
+          ['bell_rope', 18, { go: '' }],
           ['bell_view', 0, { go: '' }],
+        ],
+        // みんなより先に起きて、綱の前で朝を待つ
+        3: [
+          ['home_johan', 270],
+          ['bell_rope', 0, { go: '', act: 'gaze' }],
         ],
       },
     },
@@ -588,11 +598,25 @@ export const LIFE = {
       ],
     ],
     after: {
-      // 夜が明けたあとは、飯どきの終わりを鐘が知らせるので、ゆっくり食べられる
       dawn: {
+        // 朝はヨハンの鐘が知らせるので、すぐに街灯を消して回る
+        0: [
+          [LAMPS, 10],
+          ['plaza_call', 0, { act: '', go: '' }],
+        ],
+        // 飯どきが、夜明け前より短い
         2: [
           ['plaza_call', 8],
-          ['inn_b1', 0, { go: '' }],
+          ['inn_b1', 36, { go: '' }],
+          ['plaza_call', 0, { act: '', go: '' }],
+        ],
+        // 夜どおし時を数えなくてよくなったので、眠れる。朝の前に、街灯をひと回りする
+        3: [
+          ['plaza_call', 8],
+          ['teo_fire', 40, { go: '' }],
+          ['teo_bed', 280, { go: '' }],
+          [LAMPS, 10],
+          ['plaza_call', 0, { act: '', go: '' }],
         ],
       },
     },

@@ -103,7 +103,7 @@ const seek = () => {
   );
 };
 /** 立ち話をしながらでも続けるしぐさ */
-const KEEP = new Set(['board', 'strum', 'fish', 'gaze', 'peer', 'guard', 'draw', 'ring', 'polish', 'stir']);
+export const KEEP = new Set(['board', 'strum', 'fish', 'gaze', 'peer', 'guard', 'draw', 'ring', 'polish', 'stir']);
 /** 姿勢・しぐさ・持ち物を、いまの様子に合わせて個体に伝える */
 function dress(n) {
   const e = entOf(n.sid);
