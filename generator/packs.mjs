@@ -20,7 +20,7 @@ import { SKILLS, CLASSES } from '../src/scripts/data/classes.js';
 import { NPCS } from '../src/scripts/data/npcs.js';
 import { checkText, checkIcons } from './textcheck.mjs';
 /** 版と、対応するゲームの版。中身を変えて配り直すときは、必ず版を上げる(docs/release.md) */
-export const VERSION = [1, 1, 0],
+export const VERSION = [1, 2, 0],
   ENGINE = [1, 26, 70];
 /** 確認用のワールドに付ける印(npm run build -- --trial <印>)。配布するワールドでは空 */
 export const TRIAL = process.env.ASTERIA_TRIAL ?? '';
