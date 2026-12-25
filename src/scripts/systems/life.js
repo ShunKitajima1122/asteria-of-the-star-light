@@ -2,7 +2,22 @@
 //   住人の位置は、個体がいなくても計算だけで進む。遊ぶ人が近づくと、その時刻にいるはずの場所に現れる
 import { system, world } from '@minecraft/server';
 import MD from '../data/mapdata.js';
-import { LIFE, PHASES, HOURS, OUT, POSE, ACT, HOLD, BOTH, DAWN, STAGE, lag, hourOf, tended } from '../data/life.js';
+import {
+  LIFE,
+  PHASES,
+  HOURS,
+  OUT,
+  POSE,
+  ACT,
+  HOLD,
+  BOTH,
+  DAWN,
+  STAGE,
+  lag,
+  spend,
+  hourOf,
+  tended,
+} from '../data/life.js';
 import { MAIN } from '../data/quests.js';
 import { RETURNS } from '../data/chats.js';
 import { P, WD, wdirty } from '../core/store.js';
@@ -92,7 +107,7 @@ const plan = n => {
 };
 const stopOf = (n, i) => {
   const [s, sec, o] = plan(n)[i];
-  return { spot: Array.isArray(s) ? s[clock().n % s.length] : s, sec, o: o ?? {} };
+  return { spot: Array.isArray(s) ? s[clock().n % s.length] : s, ticks: spend(sec, WD().dawn), o: o ?? {} };
 };
 /** 物語で探されている住人は、持ち場で待つ */
 let sought = new Set();
@@ -242,7 +257,7 @@ function proceed(n) {
     n.step = Math.min((n.step < 0 ? -1 : n.step) + 1, l.length - 1);
     s = stopOf(n, n.step);
   } while (n.step < l.length - 1 && WD().dawn && tended(s.spot, WD().out, clock().pm));
-  n.left = n.step === l.length - 1 ? Infinity : s.sec * 20;
+  n.left = n.step === l.length - 1 ? Infinity : s.ticks;
   walk(n, s.spot, s.o);
 }
 
@@ -533,7 +548,12 @@ function enter(id) {
   });
   let t = (WD().dawn ? hourOf(world.getTimeOfDay()).ago : (PHASES[c.ph].sec - c.left) * 20) - lag(id, c.ph);
   const l = plan(n);
-  while (n.step < l.length - 1 && t > l[n.step][1] * 20 + 200) t -= l[n.step++][1] * 20 + 200;
+  // 居場所の間を歩く時間は、10秒ずつとみなす
+  for (; n.step < l.length - 1; n.step++) {
+    const ticks = stopOf(n, n.step).ticks + 200;
+    if (t <= ticks) break;
+    t -= ticks;
+  }
   n.call = called(n);
   if (n.call) {
     n.step = -1;
@@ -541,7 +561,7 @@ function enter(id) {
     settle(n, n.call);
   } else {
     const s = stopOf(n, n.step);
-    n.left = n.step === l.length - 1 ? Infinity : Math.max(40, s.sec * 20 - Math.max(0, t));
+    n.left = n.step === l.length - 1 ? Infinity : Math.max(40, s.ticks - Math.max(0, t));
     settle(n, s.spot, s.o);
   }
   n.yaw = n.face;
