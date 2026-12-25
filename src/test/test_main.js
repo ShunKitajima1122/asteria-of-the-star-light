@@ -2801,6 +2801,71 @@ const T = {
     }
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
+  /** スキルを覚えると、その枠にあった持ち物がどこへ行くか */
+  async hotbar() {
+    await area('t', -24, -24, 24, 40);
+    await wait(20);
+    const p = await join('Waku', MD.warps.town);
+    await begin(p);
+    setup(p, 'sword', 1, 1, 0, 1, 0);
+    const c = p.getComponent('minecraft:inventory').container,
+      d = P(p).d,
+      ids = skillsOf('sword'),
+      row = () => Array.from({ length: 9 }, (_, i) => c.getItem(i)?.typeId.replace(/^aster:/, '') ?? '-'),
+      find = id =>
+        Array.from({ length: c.size }, (_, i) => c.getItem(i)).filter(x => x?.typeId === id && x.nameTag !== 'うめ草'),
+      sum = id => find(id).reduce((a, x) => a + x.amount, 0),
+      grow = lv => {
+        while (d.lv < lv) gainExp(p, need(d.lv) - d.exp);
+      },
+      /** 空いている枠を、残り n 個になるまでうめる */
+      fill = n => {
+        for (let i = 0; i < c.size && c.emptySlotsCount > n; i++)
+          if (!c.getItem(i) && !(i > 1 && i < 5)) {
+            const s = new mc.ItemStack('minecraft:stick', 1);
+            s.nameTag = 'うめ草';
+            c.setItem(i, s);
+          }
+      };
+    give(p, 'potion_s', 5);
+    ok(c.getItem(2)?.typeId === 'aster:potion_s', 'もらった道具は、まだ覚えていないスキルの枠に入る', row());
+    grow(5);
+    ok(c.getItem(2)?.typeId === 'aster:skill_' + ids[1], '覚えたスキルが、枠に入る', row());
+    ok(sum('aster:potion_s') === 5, '枠にあった道具が、消えない', [sum('aster:potion_s'), row()]);
+    ok(row().includes('potion_s'), '道具は、ホットバーの空いた枠へ移る', row());
+    // 本体の持ち物(グロウベリーなど)も、名前や数がそのまま残る
+    for (let i = 0; i < c.size; i++) if (c.getItem(i)?.typeId === 'aster:potion_s') c.setItem(i);
+    const s = new mc.ItemStack('minecraft:glow_berries', 7);
+    s.nameTag = 'おみやげ';
+    c.setItem(3, s);
+    grow(12);
+    ok(c.getItem(3)?.typeId === 'aster:skill_' + ids[2], '次のスキルも、枠に入る', row());
+    const g = find('minecraft:glow_berries');
+    ok(g.length === 1 && g[0].amount === 7 && g[0].nameTag === 'おみやげ', '本体の持ち物も、そのまま残る', row());
+    // 持ち物がいっぱいのとき
+    for (let i = 0; i < c.size; i++) if (c.getItem(i)?.typeId === 'minecraft:glow_berries') c.setItem(i);
+    fill(0);
+    c.setItem(4);
+    give(p, 'ether_s', 3);
+    ok(c.getItem(4)?.typeId === 'aster:ether_s' && !c.emptySlotsCount, '持ち物が、いっぱいになる', row());
+    grow(20);
+    ok(c.getItem(4)?.typeId === 'aster:skill_' + ids[3], '最後のスキルも、枠に入る', row());
+    ok(sum('aster:ether_s') === 0 && d.box?.ether_s === 3, '入りきらない道具は、あずかり箱へ入る', d.box);
+    const b = new mc.ItemStack('minecraft:glow_berries', 7);
+    c.setItem(8, b);
+    gearSync(p);
+    const near = d0().getEntities({ type: 'minecraft:item', location: p.location, maxDistance: 4 });
+    ok(
+      c.getItem(8)?.typeId === 'aster:notebook' &&
+        near.some(e => {
+          const x = e.getComponent('minecraft:item')?.itemStack;
+          return x?.typeId === 'minecraft:glow_berries' && x.amount === 7;
+        }),
+      '入りきらない本体の持ち物は、足もとに置かれる',
+      [row(), near.length],
+    );
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
   /** 名札は近くの敵だけに出るか。目盛りの幅がいつも同じか */
   async tags() {
     await area('g', -24, 90, 24, 150);
