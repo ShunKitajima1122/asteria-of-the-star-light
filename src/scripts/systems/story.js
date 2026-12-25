@@ -13,7 +13,8 @@ import { placeLamp, placeExit, DG } from './dungeon.js';
 import { warpTo, fade, setRest, register } from './warp.js';
 import { shake } from './skills.js';
 import { syncEntities } from './entities.js';
-import { pages } from '../core/ui.js';
+import { mark } from './town.js';
+import { gather, stage } from './life.js';
 import G from '../data/glyph.js';
 export const HIDE = [HudElement.Health, HudElement.Hunger, HudElement.Armor];
 export const hudSet = (p, all) =>
@@ -269,6 +270,7 @@ export function onBossDown(D, i, f, l, ps) {
           'ゼフィルの遺品',
         );
         advance(p, STEP.ZEPHYR);
+        mark('zephyr');
       });
     }
     return;
@@ -302,6 +304,7 @@ export function lampTouched(D, p, l) {
   if (first) {
     w.lights[k] = 1;
     wdirty();
+    stage(k);
   }
   const c = { forest: 'green', desert: 'gold', snow: 'cyan', volcano: 'red' }[k];
   fx.beam(l, c, 16, 2, 2.4);
@@ -367,7 +370,7 @@ export function ending(ps) {
         () =>
           safe(() => {
             const t = world.getTimeOfDay();
-            world.setTimeOfDay((t + 9) % 24000);
+            world.setTimeOfDay((t + 4) % 24000);
           }),
         2,
       );
@@ -385,17 +388,24 @@ export function ending(ps) {
             'end',
           );
       for (let i = 0; i < 560; i += 10) {
+        // 「そして、鐘が鳴る」
+        if (i >= 210 && i <= 420 && i % 70 === 0)
+          for (const p of ps) if (p.isValid && !P(p).skip) psnd(p, 'block.bell.hit', 0.8, 0.72);
         yield 10;
         if (ps.every(p => !p.isValid || P(p).skip)) break;
       }
       system.clearRun(go);
-      world.setTimeOfDay(1000);
+      // 街では、東門の上に日が出てくるところ
+      world.setTimeOfDay(23800);
       world.gameRules.doDayLightCycle = true;
       for (const p of ps) if (p.isValid) fade(p, 0.6, 1.4, 1.2);
-      yield 18;
-      for (const p of ps)
+      yield 14;
+      gather(true);
+      yield 4;
+      for (const [i, p] of ps.entries())
         if (p.isValid) {
-          p.teleport({ x: 1.5, y: 71, z: 22.5 }, { rotation: { x: 0, y: 180 } });
+          const { x, y, z, yaw } = MD.dawn;
+          p.teleport({ x, y, z: z + [0, 1, -1][i % 3] }, { rotation: { x: -4, y: yaw } });
           scene(p, false);
           P(p).forceTrack = null;
           full(p);
