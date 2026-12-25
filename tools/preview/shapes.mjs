@@ -9,6 +9,7 @@ Object.assign(COLORS, {
   'aster:crop': '9aa04a,28,0.5',
   'aster:seal': '3a2a66,30,1',
   'aster:bridge': 'f2dc8c,20,1',
+  'aster:unlit_lantern': '505664,16,1',
 });
 /** 面の番号: 0=下 1=上 2=北 3=南 4=西 5=東 */
 const FACE = { north: 2, south: 3, west: 4, east: 5 };
@@ -181,7 +182,8 @@ function boxesOf(n, s) {
     const o = { west: [-5, 0], east: [5, 0], north: [0, -5], south: [0, 5] }[s.torch_facing_direction];
     return [o ? box(7 + o[0], 3, 7 + o[1], 9 + o[0], 13, 9 + o[1]) : box(7, 0, 7, 9, 10, 9)];
   }
-  if (/lantern$/.test(n) && !/sea_/.test(n)) return [s.hanging ? box(5, 1, 5, 11, 8, 11) : box(5, 0, 5, 11, 7, 11)];
+  if (/lantern$/.test(n) && !/sea_/.test(n))
+    return [s.hanging || n === 'aster:unlit_lantern' ? box(5, 1, 5, 11, 8, 11) : box(5, 0, 5, 11, 7, 11)];
   if (/chain$|^lightning_rod|end_rod/.test(n)) {
     const a = s.pillar_axis ?? ['y', 'y', 'z', 'z', 'x', 'x'][s.facing_direction] ?? 'y';
     return [a === 'x' ? box(0, 7, 7, 16, 9, 9) : a === 'z' ? box(7, 7, 0, 9, 9, 16) : box(7, 0, 7, 9, 16, 9)];

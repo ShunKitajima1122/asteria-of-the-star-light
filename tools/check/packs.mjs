@@ -144,6 +144,19 @@ export function checkPacks(BP, RP, vanilla) {
     for (const m of Object.values(c['minecraft:material_instances'] ?? {}))
       if (m.texture) ok(terrain[m.texture], f, `絵がない ${m.texture}`);
     if (id) ok(geo[id] || id.startsWith('minecraft:'), f, `形がない ${id}`);
+    // 当たり判定の書き方は、書式の版で変わる(1.26.60から箱の並びだけ、1.26.70から min と max)。まちがうと、ブロックがまるごと登録されない
+    const [, a, b] = j.format_version.split('.').map(Number),
+      v = a * 1000 + b,
+      keys = v < 26070 ? 'origin,size' : 'max,min';
+    for (const q of [c, ...(j['minecraft:block'].permutations ?? []).map(p => p.components)]) {
+      const box = q['minecraft:collision_box'];
+      if (typeof box === 'object')
+        ok(
+          (v < 26060 || Array.isArray(box)) && [box].flat().every(o => Object.keys(o).sort().join() === keys),
+          f,
+          `当たり判定の書き方が、書式 ${j.format_version} に合わない ${JSON.stringify(box)}`,
+        );
+    }
   }
 
   // ---- 粒子・霧・音 ----

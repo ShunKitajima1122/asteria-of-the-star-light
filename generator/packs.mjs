@@ -78,6 +78,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     'entity.aster:device.name': '仕掛け',
     'tile.aster:seal.name': '夜の封印',
     'tile.aster:bridge.name': '光の橋',
+    'tile.aster:unlit_lantern.name': '火の消えた街灯',
     'tile.aster:field.name': '畑',
     'tile.aster:crop.name': '作物',
     'entity.aster:shot.name': '弾',
@@ -593,6 +594,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     texture_data: {
       aster_seal: { textures: 'textures/aster/blocks/seal' },
       aster_bridge: { textures: 'textures/aster/blocks/bridge' },
+      aster_lamp: { textures: 'textures/aster/blocks/lamp' },
       aster_field_top: { textures: 'textures/blocks/farmland_wet' },
       aster_field_side: { textures: 'textures/blocks/dirt' },
       ...Object.fromEntries(CROPS.map((t, i) => ['aster_crop_' + i, { textures: 'textures/blocks/' + t }])),
@@ -602,6 +604,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     format_version: [1, 1, 0],
     'aster:seal': { sound: 'amethyst_block' },
     'aster:bridge': { sound: 'glass' },
+    'aster:unlit_lantern': { sound: 'lantern' },
     'aster:field': { sound: 'gravel' },
     'aster:crop': { sound: 'grass' },
   });
@@ -672,8 +675,68 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
       permutations: [{ condition: "q.block_state('aster:top') == true", components: half(1) }],
     },
   });
-  // 畑と作物: 本体の畑は、上でとびはねると踏みあらされて作物が消えるので、こわれない自前のブロックにする。aster:kind は CROPS の番号(generator/town.mjs の crop と同じ)
   const solid = { destructible_by_mining: false, destructible_by_explosion: false };
+  // 火の消えた街灯。夜が明けたあと、昼のあいだだけ、つり下げたランタンと置きかわる(src/scripts/systems/town.js)
+  //   本体には火の消えたランタンがない。入れかわっても形が動いて見えないよう、胴・笠・鎖の大きさと高さを、本体のランタンにそろえる
+  const part = (u, v, w, h) => ({ uv: [u, v], uv_size: [w, h] }),
+    round = (side, cap) => ({ north: side, south: side, east: side, west: side, up: cap, down: cap }),
+    link = { pivot: [0, 8, 0], rotation: [0, 45, 0] };
+  rp('models/blocks/unlit_lantern.geo.json', {
+    format_version: '1.12.0',
+    'minecraft:geometry': [
+      {
+        description: {
+          identifier: 'geometry.aster.unlit_lantern',
+          texture_width: 16,
+          texture_height: 16,
+          visible_bounds_width: 2,
+          visible_bounds_height: 2,
+          visible_bounds_offset: [0, 0.5, 0],
+        },
+        bones: [
+          {
+            name: 'lantern',
+            pivot: [0, 0, 0],
+            cubes: [
+              { origin: [-3, 1, -3], size: [6, 7, 6], uv: round(part(0, 0, 6, 7), part(0, 7, 6, 6)) },
+              { origin: [-2, 8, -2], size: [4, 2, 4], uv: round(part(6, 0, 4, 2), part(6, 2, 4, 4)) },
+              {
+                origin: [-1.5, 11, 0],
+                size: [3, 4, 0],
+                ...link,
+                uv: { north: part(11, 0, 3, 4), south: part(11, 0, 3, 4) },
+              },
+              {
+                origin: [0, 10, -1.5],
+                size: [0, 6, 3],
+                ...link,
+                uv: { east: part(11, 5, 3, 6), west: part(11, 5, 3, 6) },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  bp('blocks/unlit_lantern.json', {
+    format_version: '1.26.70',
+    'minecraft:block': {
+      description: { identifier: 'aster:unlit_lantern', menu_category: { category: 'none' } },
+      components: mc({
+        geometry: 'geometry.aster.unlit_lantern',
+        material_instances: {
+          // to_opaque の付かない種類は、遠くから見ると消えてしまう
+          '*': { texture: 'aster_lamp', render_method: 'alpha_test_single_sided_to_opaque', ambient_occlusion: 0 },
+        },
+        collision_box: [{ min: [5, 1, 5], max: [11, 10, 11] }],
+        selection_box: { origin: [-3, 1, -3], size: [6, 9, 6] },
+        map_color: '#424a5a',
+        light_dampening: 0,
+        ...solid,
+      }),
+    },
+  });
+  // 畑と作物: 本体の畑は、上でとびはねると踏みあらされて作物が消えるので、こわれない自前のブロックにする。aster:kind は CROPS の番号(generator/town.mjs の crop と同じ)
   bp('blocks/field.json', {
     format_version: '1.21.40',
     'minecraft:block': {
