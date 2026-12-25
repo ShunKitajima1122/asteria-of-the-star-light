@@ -7,6 +7,7 @@ import { M as EN } from './art/enemies.mjs';
 import './art/bosses.mjs';
 import './art/people.mjs';
 import { NPCS as NPC_ORDER } from './art/people.mjs';
+import { HANDS, GESTURES, ANIMATE, INIT, SETUP, SCALE } from './art/gestures.mjs';
 import { M as DV, DEVICES } from './art/devices.mjs';
 import { ICONS, GLYPH, glyphSheet, PART, BLOCKS, ARMOR } from './art/icons.mjs';
 import { ANIMATIONS, rigOf } from './art/anims.mjs';
@@ -71,6 +72,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     'pack.name': NAME,
     'pack.description': DESC,
     'action.interact.aster.talk': '話す',
+    'action.interact.aster.pet': 'なでる',
     'action.interact.aster.touch': '調べる',
     'entity.aster:npc.name': '住人',
     'entity.aster:device.name': '仕掛け',
@@ -144,6 +146,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     png(`textures/aster/${dir}/${id}`, m.canvas);
   };
   for (const id in EN) model(id, EN[id], id.startsWith('npc_') ? 'npc' : 'mob');
+  for (const m of HANDS) model(m.id, m, 'npc');
   for (const id in DV) model(id, DV[id], 'prop');
   for (const id in ARMOR) model('armor_' + id, ARMOR[id], 'armor');
   {
@@ -177,6 +180,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     );
   }
   rp('animations/aster.animation.json', ANIMATIONS);
+  rp('animations/gestures.animation.json', GESTURES);
   for (const id in PARTICLES) rp(`particles/${id}.json`, PARTICLES[id]);
   for (const id in PART) png(`textures/aster/particle/${id}`, PART[id]);
   const std = { materials: [{ '*': 'Material.default' }], geometry: 'Geometry.default', textures: ['Texture.default'] };
@@ -201,6 +205,23 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
         materials: std.materials,
         geometry: `Array.geos[${V}]`,
         textures: [`Array.texs[${V}]`],
+      },
+      // 手に持つ物。人の形に重ねて描く
+      'controller.render.aster.hold': {
+        arrays: {
+          geometries: arr(
+            'held',
+            [0, ...HANDS.keys()].map(i => 'Geometry.h' + i),
+          ),
+          textures: arr(
+            'held',
+            [0, ...HANDS.keys()].map(i => 'Texture.h' + i),
+          ),
+        },
+        materials: std.materials,
+        geometry: "Array.held[q.property('aster:hold')]",
+        textures: ["Array.held[q.property('aster:hold')]"],
+        part_visibility: [{ '*': "q.property('aster:hold') > 0" }],
       },
       'controller.render.aster.mark': {
         arrays: { textures: arr('marks', ['Texture.mark1', 'Texture.mark1', 'Texture.mark2']) },
@@ -252,20 +273,22 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     fire_immune: {},
     movement: { value: 0 },
   };
-  const inter = t => ({
-    interactions: [
-      {
-        on_interact: {
-          filters: { test: 'is_family', subject: 'other', value: 'player' },
-          event: 'aster:touched',
-          target: 'self',
-        },
-        interact_text: 'action.interact.aster.' + t,
-        swing: true,
-        cooldown: 0.2,
+  /** 触れられる物。一覧は [画面に出す言葉, 条件] */
+  const inter = (...l) => ({
+    interactions: l.map(([word, ...when]) => ({
+      on_interact: {
+        filters: { all_of: [{ test: 'is_family', subject: 'other', value: 'player' }, ...when] },
+        event: 'aster:touched',
+        target: 'self',
       },
-    ],
+      interact_text: 'action.interact.aster.' + word,
+      swing: true,
+      cooldown: 0.2,
+    })),
   });
+  const beasts = NPC_ORDER.flatMap((n, i) =>
+    NPCS[n]?.beast ? [{ test: 'int_property', subject: 'self', domain: 'aster:v', value: i }] : [],
+  );
   const pInt = (lo, hi) => ({ type: 'int', range: [lo, hi], default: 0, client_sync: true });
   const entity = (id, properties, comp, groups = {}, events = {}, desc = {}) =>
     bp(`entities/${id}.json`, {
@@ -287,13 +310,19 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     goneE = { 'aster:gone': { add: { component_groups: ['aster:gone'] } } };
   entity(
     'npc',
-    { 'aster:v': pInt(0, 31), 'aster:mark': pInt(0, 2) },
+    {
+      'aster:v': pInt(0, 31),
+      'aster:mark': pInt(0, 2),
+      'aster:pose': pInt(0, 7),
+      'aster:act': pInt(0, 63),
+      'aster:hold': pInt(0, 31),
+      'aster:look': pInt(-4, 4), // 顔の向き。1つで18度、プラスが右
+    },
     {
       ...still,
       collision_box: { width: 0.7, height: 1.9 },
-      interact: inter('talk'),
+      interact: inter(['pet', { any_of: beasts }], ['talk', { none_of: beasts }]),
       nameable: { always_show: true, allow_name_tag_renaming: false },
-      'behavior.look_at_player': { priority: 1, look_distance: 7, probability: 1, look_time: [40, 80] },
       'navigation.walk': {},
       'movement.basic': {},
       'jump.static': {},
@@ -304,15 +333,21 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
   client('npc', {
     textures: {
       ...Object.fromEntries(NPC_ORDER.map((n, i) => ['t' + i, 'textures/aster/npc/npc_' + n])),
+      ...Object.fromEntries(HANDS.map((m, i) => ['h' + i, 'textures/aster/npc/' + m.id])),
       mark1: 'textures/aster/npc/mark1',
       mark2: 'textures/aster/npc/mark2',
     },
     geometry: {
       ...Object.fromEntries(NPC_ORDER.map((n, i) => ['g' + i, 'geometry.aster.npc_' + n])),
+      ...Object.fromEntries(HANDS.map((m, i) => ['h' + i, 'geometry.aster.' + m.id])),
       mark: 'geometry.aster.mark',
     },
-    ...anim(['look', 'talk', 'spin']),
-    render_controllers: ['controller.render.aster.npc', 'controller.render.aster.mark'],
+    animations: {
+      spin: 'animation.aster.spin',
+      ...Object.fromEntries(Object.keys(GESTURES.animations).map(k => [k.replace('animation.aster.', ''), k])),
+    },
+    scripts: { initialize: INIT, pre_animation: SETUP, animate: ['spin', ...ANIMATE], scale: SCALE },
+    render_controllers: ['controller.render.aster.npc', 'controller.render.aster.hold', 'controller.render.aster.mark'],
   });
   entity(
     'device',
@@ -320,7 +355,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     {
       ...still,
       collision_box: { width: 1, height: 1.6 },
-      interact: inter('touch'),
+      interact: inter(['touch']),
       nameable: { always_show: true, allow_name_tag_renaming: false },
     },
     gone,

@@ -310,7 +310,7 @@ treant('treant');
 }
 /** 人型。o.robe=長衣, o.bone=骸骨体型 */
 export function humanoid(id, o) {
-  const m = new Model(id, { w: 2.5, h: 2.8, off: 1.3, tex: o.tex ?? 128 });
+  const m = new Model(id, { w: o.wide ?? 2.5, h: 2.8, off: 1.3, tex: o.tex ?? 128 });
   const S = o.thin ? 2 : 4,
     bm = o.mat ?? 'cloth',
     ax = o.thin ? 2 : 4;

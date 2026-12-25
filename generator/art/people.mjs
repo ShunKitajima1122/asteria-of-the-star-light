@@ -1,7 +1,7 @@
-// 住人のモデル。NPCS の並び順が aster:npc の variant 番号になる
-import { Model, glow, MAT } from './model.mjs';
-import { shade, blend } from './canvas.mjs';
-import { hash3 } from '../lib/noise.mjs';
+// 住人のモデル。NPCS の並び順が aster:npc の番号(aster:v)になる
+//   手に持つ物は hands.mjs、姿勢としぐさは gestures.mjs にある
+import { Model, glow } from './model.mjs';
+import { shade } from './canvas.mjs';
 import { M as EN, humanoid } from './enemies.mjs';
 const before = new Set(Object.keys(EN));
 const K = '#2a1c18',
@@ -16,11 +16,11 @@ const face = (eye, o = {}) => [
     '........',
     o.brow ? 'bb.bb.bb'.replace('.bb.', '....') : '........',
     '.WE..EW.',
-    '...nn...',
+    o.cheek ? 'cc.nn.cc' : '...nn...',
     o.mouth ?? '...mm...',
     '........',
   ],
-  { W, E: eye, n: o.n ?? '#d49a74', m: o.m ?? '#a85a4a', b: o.brow ?? K },
+  { W, E: eye, n: o.n ?? '#d49a74', m: o.m ?? '#a85a4a', b: o.brow ?? K, c: o.cheek },
 ];
 /** 髪: 前髪+側面+後ろ。len=後ろ髪の長さ */
 const hair =
@@ -32,6 +32,9 @@ const hair =
       .box([-4.7, 27, -2.5], [1, 5, 7], 'fur', shade(c, 0.96))
       .box([3.7, 27, -2.5], [1, 5, 7], 'fur', shade(c, 0.96));
   };
+/** かぶり物の下の、短い髪。寝るときにかぶり物を脱ぐと見える */
+const crop = c => m =>
+  m.box([-4.3, 29.6, -4.3], [8.6, 2.8, 8.6], 'fur', c).box([-4.3, 26, 0], [8.6, 5, 4.35], 'fur', shade(c, 0.94));
 const beard =
   (c, l = 5) =>
   m =>
@@ -40,6 +43,7 @@ const person = (id, o) =>
   humanoid('npc_' + id, {
     tex: 64,
     armMat: 'cloth',
+    wide: 4.6, // 横になると広がるので、そのぶんも描く範囲に入れる
     ...o,
     face: o.face ?? face(o.eye ?? '#4a3424', o),
     headX: m => (o.hx ?? []).forEach(f => f(m)),
@@ -51,7 +55,27 @@ const person = (id, o) =>
           m.cur = b;
           m.box([s < 0 ? -8.1 : 3.9, 11.8, -2.1], [4.2, 2, 4.2], 'skin', o.head);
         }
-      (o.ex ?? []).forEach(f => f(m));
+      if (o.robe) {
+        // すそは1枚なので、足とは別にゆらす。歩く足は、すその下からのぞかせる
+        m.bones.find(b => b.name === 'leg_r').name = 'skirt';
+        m.bones = m.bones.filter(b => b.name !== 'leg_l');
+        for (const s of [-1, 1])
+          m.bone(s < 0 ? 'foot_r' : 'foot_l', [s * 2, 12, 0], 'skirt').box(
+            [s * 2 - 1.5, 0, -4.6],
+            [3, 2, 4],
+            'cloth',
+            o.shoe ?? '#4a3426',
+          );
+      }
+      // まぶた。ふだんは高さを0にしておき、まばたきと眠りのときに下ろす(gestures.mjs)
+      m.bone('lids', [0, 28, -4], 'head')
+        .box([-3, 27, -4.15], [2, 1, 0.2], 'plain', shade(o.head, 0.74))
+        .box([1, 27, -4.15], [2, 1, 0.2], 'plain', shade(o.head, 0.74));
+      // 帽子・かぶと・めがね。寝るときは外すので、頭とは別の部品にする
+      if (o.hat) {
+        m.bone('hat', [0, 30, 0], 'head');
+        o.hat.forEach(f => f(m));
+      }
     },
   });
 const belt =
@@ -63,10 +87,6 @@ const apron = c => m =>
     .box([-3.5, 5, -2.7], [7, 14, 1], 'cloth', c)
     .box([-3, 18, -2.6], [1, 6, 1], 'cloth', c)
     .box([2, 18, -2.6], [1, 6, 1], 'cloth', c);
-const held = f => m => {
-  m.cur = m.bones.find(b => b.name === 'arm_r');
-  f(m);
-};
 // 0: 案内の精霊トモリ
 {
   const m = new Model('npc_tomori', { w: 1.5, h: 2, off: 0.8 });
@@ -106,14 +126,6 @@ person('elder', {
   eye: '#3a5a7a',
   hx: [hair('#e8e8e4', 10, 1), beard('#f0f0ec', 9)],
   bx: [belt('#d8c48a'), m => m.box([-4.4, 20, -2.5], [8.8, 4, 5], 'cloth', '#d8c48a')],
-  ex: [
-    held(m =>
-      m
-        .box([-6.5, 0, -5], [1, 30, 1], 'bark', '#7a5a34')
-        .box([-7.5, 29, -6], [3, 4, 3], 'glow', '#ffe08a')
-        .box([-8, 28, -5.5], [4, 1, 2], 'bark', '#7a5a34'),
-    ),
-  ],
 });
 // 2: ギルド受付ミナ
 person('guild', {
@@ -143,10 +155,8 @@ person('inn', {
   head: SKIN,
   robe: '#a04a3e',
   arm: '#f0e6d8',
-  hx: [
-    hair('#6a3a24', 6, 2),
-    m => m.box([-2.5, 32, 0], [5, 4, 5], 'fur', '#6a3a24').box([-4.8, 31, -4.8], [9.6, 1.4, 9.6], 'cloth', '#f4ecdc'),
-  ],
+  hx: [hair('#6a3a24', 6, 2), m => m.box([-2.5, 32, 0], [5, 4, 5], 'fur', '#6a3a24')],
+  hat: [m => m.box([-4.8, 31, -4.8], [9.6, 1.4, 9.6], 'cloth', '#f4ecdc')],
   bx: [apron('#f4ecdc')],
 });
 // 4: 鍛冶師ガンド
@@ -159,9 +169,6 @@ person('smith', {
   brow: '#5a2a18',
   hx: [hair('#5a2a18', 5, 1), beard('#6a3420', 7)],
   bx: [apron('#5a3a26'), belt('#3a2a20')],
-  ex: [
-    held(m => m.box([-6.5, 11, -8], [1, 1, 8], 'bark', '#6a4a2c').box([-8, 9.5, -11], [4, 4, 3], 'metal', '#8a8a92')),
-  ],
 });
 // 5: 防具屋リゼ
 person('armorer', {
@@ -170,7 +177,8 @@ person('armorer', {
   leg: '#3a3440',
   arm: '#d8ccb8',
   eye: '#4a6a9a',
-  hx: [hair('#d8b45a', 12, 2), m => m.box([-4.8, 29.4, -4.8], [9.6, 1.6, 9.6], 'cloth', '#3a8a9a')],
+  hx: [hair('#d8b45a', 12, 2)],
+  hat: [m => m.box([-4.8, 29.4, -4.8], [9.6, 1.6, 9.6], 'cloth', '#3a8a9a')],
   bx: [m => m.box([-4.4, 16, -2.5], [8.8, 8, 5], 'metal', '#8a9ab0'), belt('#5a3a26')],
 });
 // 6: 道具屋ポポ
@@ -179,8 +187,8 @@ person('item', {
   head: SKIN,
   leg: '#5a4a34',
   arm: '#f0e0b8',
-  hx: [
-    hair('#4a3424', 5, 2),
+  hx: [hair('#4a3424', 5, 2)],
+  hat: [
     m =>
       m
         .box([-6, 31, -6], [12, 1.2, 12], 'cloth', '#c8862e')
@@ -206,9 +214,8 @@ person('class', {
   arm: '#f0ead8',
   eye: '#7a5a1a',
   brow: '#c8c8c8',
-  hx: [
-    hair('#c8c8c8', 6, 1),
-    beard('#d8d8d8', 4),
+  hx: [hair('#c8c8c8', 6, 1), beard('#d8d8d8', 4)],
+  hat: [
     m =>
       m.box([-4.8, 29.6, -4.8], [9.6, 1.4, 9.6], 'metal', '#e0b040').box([-1, 30, -5.4], [2, 2, 1], 'glow', '#8fe6ff'),
   ],
@@ -223,8 +230,8 @@ person('astro', {
   robe: '#3e307a',
   arm: '#4a3a86',
   eye: '#8a4ac8',
-  hx: [
-    hair('#b8a8e8', 14, 2),
+  hx: [hair('#b8a8e8', 14, 2)],
+  hat: [
     m =>
       m
         .box([-6, 31, -6], [12, 1.2, 12], 'cloth', '#3a2c70')
@@ -244,8 +251,8 @@ person('library', {
   robe: '#5a3e30',
   arm: '#e8dcc4',
   eye: '#3a5a4a',
-  hx: [
-    hair('#3a4a3a', 9, 3),
+  hx: [hair('#3a4a3a', 9, 3)],
+  hat: [
     m =>
       m
         .box(
@@ -261,12 +268,6 @@ person('library', {
           '#c8a03a',
         ),
   ],
-  ex: [
-    m => {
-      m.cur = m.bones.find(b => b.name === 'arm_l');
-      m.box([4, 10, -5], [2, 7, 5], 'cloth', '#a83a34').box([5.6, 10.5, -4.6], [1, 6, 4.4], 'plain', '#f4ecd8');
-    },
-  ],
 });
 // 10: 農夫ロブ
 person('farmer', {
@@ -274,10 +275,8 @@ person('farmer', {
   head: SKIN2,
   leg: '#4a5f8a',
   arm: '#c8b48a',
-  hx: [
-    hair('#8a5a2e', 5, 1),
-    m => m.box([-7, 31, -7], [14, 1, 14], 'cloth', '#e0c468').box([-4.5, 32, -4.5], [9, 3, 9], 'cloth', '#e8d07a'),
-  ],
+  hx: [hair('#8a5a2e', 5, 1)],
+  hat: [m => m.box([-7, 31, -7], [14, 1, 14], 'cloth', '#e0c468').box([-4.5, 32, -4.5], [9, 3, 9], 'cloth', '#e8d07a')],
   bx: [
     m =>
       m
@@ -313,11 +312,15 @@ person('oldman', {
         tint: (c, a, v, w, h, f) => (f === 'north' && a > 2 && a < 6 ? shade('#e8dcc4', 0.95) : null),
       }),
   ],
-  ex: [
-    held(m => m.box([-6.5, 0, -4], [1, 13, 1], 'bark', '#6a4a2c').box([-6.5, 12, -5], [1, 1, 3], 'bark', '#6a4a2c')),
-  ],
 });
-// 13: 門番・守備隊長
+/** 守備隊の胸当て。星の印の前垂れは、4人ともおそろい */
+const tabard = m =>
+  m.box([-3.5, 5, -2.95], [7, 18, 1], 'cloth', '#c8423a', {
+    faces: {
+      north: [['.......', '.......', '...Y...', '..YYY..', '.YYYYY.', '..YYY..', '...Y...'], { Y: '#f0d060' }, 0, 3],
+    },
+  });
+// 13: 守備隊長バルト
 person('guard', {
   body: '#8a929e',
   head: SKIN,
@@ -326,7 +329,8 @@ person('guard', {
   legMat: 'metal',
   arm: '#8a929e',
   leg: '#6a727e',
-  hx: [
+  hx: [crop('#5a3a26')],
+  hat: [
     m =>
       m
         .box([-4.6, 28.6, -4.6], [9.2, 4.6, 9.2], 'metal', '#9aa2ae')
@@ -335,23 +339,7 @@ person('guard', {
         .box([-4.6, 24, 3.4], [9.2, 5, 1.4], 'metal', '#8a929e')
         .box([-1, 33, -3], [2, 3, 8], 'fur', '#c8323c'),
   ],
-  bx: [
-    m =>
-      m.box([-3.5, 5, -2.8], [7, 18, 1], 'cloth', '#c8423a', {
-        faces: {
-          north: [
-            ['.......', '.......', '...Y...', '..YYY..', '.YYYYY.', '..YYY..', '...Y...'],
-            { Y: '#f0d060' },
-            0,
-            3,
-          ],
-        },
-      }),
-    belt('#4a3a2a'),
-  ],
-  ex: [
-    held(m => m.box([-6.5, 0, -4], [1, 32, 1], 'bark', '#7a5a34').box([-7, 31, -4.5], [2, 6, 2], 'metal', '#c8d0d8')),
-  ],
+  bx: [tabard, belt('#4a3a2a')],
 });
 // 14: 釣り人ゲン
 person('fisher', {
@@ -360,14 +348,12 @@ person('fisher', {
   leg: '#6a6a4a',
   arm: '#d8ccb0',
   brow: '#4a4a4a',
-  hx: [
-    hair('#4a4a4a', 4, 1),
-    beard('#5a5a5a', 2),
+  hx: [hair('#4a4a4a', 4, 1), beard('#5a5a5a', 2)],
+  hat: [
     m =>
       m.box([-5.5, 31, -5.5], [11, 1, 11], 'cloth', '#5a7a4a').box([-4.2, 32, -4.2], [8.4, 3, 8.4], 'cloth', '#64884f'),
   ],
   bx: [belt('#4a3a2a')],
-  ex: [held(m => m.box([-6.5, 11, -18], [1, 1, 20], 'bark', '#8a6a3a', { rot: [28, 0, 0], pivot: [-6, 12, 0] }))],
 });
 // 15: 森の隠者
 person('hermit', {
@@ -376,8 +362,8 @@ person('hermit', {
   robe: '#425234',
   arm: '#4a5a3a',
   eye: '#5a8a3a',
-  hx: [
-    beard('#a8a890', 8),
+  hx: [beard('#a8a890', 8), crop('#a8a890')],
+  hat: [
     m =>
       m
         .box([-5, 30.4, -5], [10, 3, 10], 'cloth', '#3a4a2e')
@@ -387,9 +373,6 @@ person('hermit', {
         .box([-3, 33, -3], [2, 2, 2], 'leaf', '#7ab04a'),
   ],
   bx: [m => m.box([-4.4, 11, -2.5], [8.8, 1.6, 5], 'bark', '#6a4a2c')],
-  ex: [
-    held(m => m.box([-6.5, 0, -5], [1, 28, 1], 'bark', '#5a4228').box([-7.5, 27, -6], [3, 3, 3], 'leaf', '#7ab04a')),
-  ],
 });
 // 16: 隊商長サリム
 person('salim', {
@@ -398,8 +381,8 @@ person('salim', {
   robe: '#e8dcc0',
   arm: '#f0e6d0',
   brow: K,
-  hx: [
-    beard('#2a1c18', 3),
+  hx: [beard('#2a1c18', 3), crop('#2a1c18')],
+  hat: [
     m =>
       m
         .box([-4.8, 30, -4.8], [9.6, 4, 9.6], 'cloth', '#c8543a')
@@ -410,7 +393,7 @@ person('salim', {
   bx: [
     m =>
       m
-        .box([-4.5, 11, -2.6], [9, 3, 5.2], 'cloth', '#c8543a')
+        .box([-4.7, 11, -2.7], [9.4, 3, 5.4], 'cloth', '#c8543a')
         .box([-4.4, 14, -2.6], [2, 10, 5.2], 'cloth', '#3a7a8a')
         .box([2.4, 14, -2.6], [2, 10, 5.2], 'cloth', '#3a7a8a'),
   ],
@@ -422,8 +405,8 @@ person('yuki', {
   leg: '#4a4a5a',
   arm: '#6a8ab0',
   eye: '#3a7ab8',
-  hx: [
-    hair('#e6ecf4', 11, 2),
+  hx: [hair('#e6ecf4', 11, 2)],
+  hat: [
     m =>
       m
         .box([-5, 30, -5], [10, 3.6, 10], 'fur', '#f0f0ec')
@@ -446,8 +429,8 @@ person('igna', {
   leg: '#3a3440',
   arm: '#a83a2e',
   eye: '#a85a1a',
-  hx: [
-    hair('#c8322a', 8, 2),
+  hx: [hair('#c8322a', 8, 2)],
+  hat: [
     m =>
       m
         .box([-4.7, 30, -5.3], [9.4, 2, 1], 'cloth', '#3a2a22')
@@ -459,6 +442,304 @@ person('igna', {
     belt('#3a2a22'),
   ],
 });
+// 19: パン屋のマルタ。髪の色は、息子のトトとおそろい
+person('marta', {
+  body: '#f0e4cc',
+  head: SKIN3,
+  robe: '#7c8a5a',
+  arm: '#f0e4cc',
+  eye: '#5a7a3a',
+  cheek: '#eaa48c',
+  hx: [hair('#c8602a', 5, 2), m => m.box([-2, 26, 4], [4, 4, 3], 'fur', '#b8561f')],
+  hat: [
+    m =>
+      m
+        .box([-4.8, 30, -4.9], [9.6, 2.9, 9.8], 'cloth', '#f8f4e8')
+        .box([-2, 27, 4.4], [4, 4, 1], 'cloth', '#f8f4e8', { rot: [20, 0, 0] }),
+  ],
+  bx: [apron('#f8f4e8'), m => m.box([-4.3, 11.6, -2.4], [8.6, 1.4, 4.8], 'cloth', '#5f6b43')],
+});
+// 20: 農家の娘メイ。髪の色は、父のロブとおそろい
+person('mei', {
+  body: '#f4e4c0',
+  head: SKIN3,
+  robe: '#e8b84a',
+  arm: '#f4e4c0',
+  eye: '#6a4a2a',
+  cheek: '#f0a48c',
+  mouth: '..mmmm..',
+  shoe: '#8a4a3a',
+  hx: [
+    hair('#8a5a2e', 5, 2),
+    m =>
+      m
+        .pair([-4.7, 18, -4.4], [1.8, 10, 1.8], 'fur', '#8a5a2e')
+        .pair([-4.9, 19.4, -4.6], [2.2, 1.4, 2.2], 'cloth', '#e0605a')
+        .box([2.2, 31, -5], [2, 2, 1], 'plain', '#f8f4e8')
+        .box([2.7, 31.5, -5.3], [1, 1, 1], 'plain', '#f0c040'),
+  ],
+  bx: [
+    m =>
+      m
+        .box([-3, 12, -2.6], [6, 8, 1], 'cloth', '#e8b84a')
+        .box([-3, 19, -2.5], [1.2, 5, 5], 'cloth', '#e8b84a')
+        .box([1.8, 19, -2.5], [1.2, 5, 5], 'cloth', '#e8b84a'),
+  ],
+});
+// 21: 点灯夫テオ
+person('teo', {
+  body: '#3a4466',
+  head: SKIN,
+  leg: '#2c3040',
+  arm: '#3a4466',
+  eye: '#4a6ac8',
+  hx: [hair('#2c2a36', 6, 2)],
+  hat: [
+    m =>
+      m
+        .box([-4.9, 30.6, -4.9], [9.8, 3, 9.8], 'cloth', '#4a5478')
+        .box([-4, 30.4, -7], [8, 1, 3], 'cloth', '#3a4466')
+        .box([-1, 33.4, -1], [2, 1, 2], 'cloth', '#3a4466'),
+  ],
+  bx: [
+    m =>
+      m
+        .box([-4.6, 21, -2.8], [9.2, 3, 5.6], 'cloth', '#e0a040')
+        .box([1.4, 12, -3], [2.4, 10, 1], 'cloth', '#e0a040')
+        .box([-4.8, 8, -1.4], [1.6, 3.4, 2.6], 'glow', '#ffd98a')
+        .box([-5, 11, -1.6], [2, 1, 3], 'metal', '#6a5a3a'),
+    belt('#2a2020'),
+  ],
+});
+// 22: 西門の見習いカイ
+person('guard_w', {
+  body: '#98a0ac',
+  head: SKIN3,
+  mat: 'metal',
+  arm: '#c8b48a',
+  armMat: 'cloth',
+  leg: '#5a4a3a',
+  eye: '#3a7a9a',
+  cheek: '#eaa48c',
+  hx: [
+    hair('#d8b060', 4, 2),
+    m =>
+      m
+        .box([-3, 32, -4], [2, 2.4, 3], 'fur', '#d8b060', { rot: [-14, 0, -12] })
+        .box([0, 32, -3.4], [2.4, 3, 3], 'fur', '#e0ba6c', { rot: [-10, 0, 8] })
+        .box([-1.6, 32, 0], [3, 2.4, 3], 'fur', '#d0a856', { rot: [12, 0, 0] })
+        .box([2.2, 25.4, -4.5], [1.8, 1, 1], 'plain', '#f4ecdc'),
+  ],
+  bx: [tabard, belt('#4a3a2a')],
+});
+// 23: 北門の古参オットー
+person('guard_n', {
+  body: '#7a8290',
+  head: SKIN2,
+  mat: 'metal',
+  armMat: 'metal',
+  legMat: 'metal',
+  arm: '#7a8290',
+  leg: '#5a626e',
+  brow: '#d0d0cc',
+  hat: [
+    m =>
+      m.box([-6, 29.4, -6], [12, 1.4, 12], 'metal', '#8a929e').box([-4.6, 30, -4.6], [9.2, 4, 9.2], 'metal', '#949ca8'),
+  ],
+  hx: [
+    crop('#c8c8c4'),
+    m =>
+      m
+        .box([-4.6, 25, 3], [9.2, 5, 1.6], 'fur', '#c8c8c4')
+        .box([-3.4, 24.8, -5], [6.8, 2, 1.4], 'fur', '#d8d8d4')
+        .box([-2.4, 22.4, -4.8], [4.8, 2.6, 1.2], 'fur', '#c8c8c4'),
+  ],
+  bx: [tabard, belt('#4a3a2a'), m => m.box([-4.8, 6, 2], [9.6, 18, 1], 'cloth', '#7a2a2e')],
+});
+// 24: 東門のフリーダ
+person('guard_e', {
+  body: '#8a929e',
+  head: SKIN3,
+  mat: 'metal',
+  armMat: 'metal',
+  legMat: 'metal',
+  arm: '#8a929e',
+  leg: '#6a727e',
+  eye: '#4a7a5a',
+  hx: [
+    hair('#4a2a20', 6, 2),
+    m =>
+      m
+        .box([-1.6, 16, 4], [3.2, 14, 2.6], 'fur', '#4a2a20', { rot: [8, 0, 0], pivot: [0, 30, 4] })
+        .box([-1.9, 27, 4], [3.8, 1.6, 3], 'cloth', '#c8423a'),
+  ],
+  hat: [
+    m =>
+      m.box([-4.9, 29.6, -5], [9.8, 1.2, 9.8], 'metal', '#c8d0d8').box([-1, 29.2, -5.3], [2, 2, 1], 'glow', '#ffd98a'),
+  ],
+  bx: [tabard, belt('#4a3a2a'), m => m.pair([-8.6, 21, -2.6], [5, 3.4, 5.2], 'metal', '#a8b0bc')],
+});
+// 25: 冒険者エッダ
+person('edda', {
+  body: '#7a5232',
+  head: SKIN2,
+  leg: '#3a3a30',
+  arm: '#d8ccb0',
+  eye: '#5a8a4a',
+  hx: [
+    hair('#2a2430', 7, 2),
+    m =>
+      m
+        .box([-4.8, 29.2, -4.9], [9.6, 1.4, 9.8], 'cloth', '#c83a3a')
+        .box([2, 24, 4.6], [1.4, 6, 1], 'cloth', '#c83a3a', { rot: [10, 0, -10] }),
+  ],
+  bx: [
+    belt('#3a2a1e'),
+    m =>
+      m
+        .box([-4.7, 6, 2], [9.4, 18, 1.2], 'cloth', '#4a6a3a')
+        .box([-4.7, 21.4, -2.6], [9.4, 2.6, 5.4], 'cloth', '#4a6a3a')
+        .box([1, 13, 3], [3.4, 11, 3], 'bark', '#6a4a2c', { rot: [0, 0, 14] })
+        .box([1.6, 23, 3.4], [2.2, 3, 2.2], 'plain', '#f0ece0', { rot: [0, 0, 14], pivot: [2.7, 18.5, 4.5] }),
+  ],
+});
+// 26: 冒険者レオ。髪と目の色は、妹のミナとおそろい
+person('leo', {
+  body: '#8a6a42',
+  head: SKIN3,
+  leg: '#4a4438',
+  arm: '#d8ccb0',
+  eye: '#3a7a4a',
+  brow: '#8a4824',
+  hx: [
+    hair('#a8582e', 4, 2),
+    m =>
+      m
+        .box([-3.6, 23.8, -4.4], [7.2, 1.6, 1], 'fur', '#8a4824')
+        .box([-4.6, 27.6, -4.5], [2.6, 1.2, 1], 'plain', '#f4ecdc'),
+  ],
+  bx: [
+    belt('#3a2a1e'),
+    m =>
+      m
+        .box([-4.6, 21, -2.8], [9.2, 3, 5.6], 'cloth', '#3a6ac8')
+        .box([-3.6, 13, -3], [2.4, 9, 1], 'cloth', '#3a6ac8')
+        .box([-3.6, 11, 2.2], [7.2, 11, 4], 'cloth', '#6a5236')
+        .box([-4.4, 22, 2.4], [8.8, 3, 3.6], 'cloth', '#c8b48a'),
+  ],
+});
+// 27: 隊商の娘ナディ
+person('nadi', {
+  body: '#3a8a9a',
+  head: SKIN2,
+  robe: '#e8dcc0',
+  arm: '#f0e6d0',
+  eye: '#3a2a1a',
+  shoe: '#c8783a',
+  hx: [
+    hair('#3a2018', 6, 2),
+    m => m.box([3, 17, -4], [2, 10, 2], 'fur', '#3a2018').box([2.8, 17, -4.2], [2.4, 1.4, 2.4], 'metal', '#e0b040'),
+  ],
+  hat: [
+    m =>
+      m
+        .box([-4.8, 29.8, -4.8], [9.6, 3.2, 9.6], 'cloth', '#e0803a')
+        .box([-4.2, 20, 3.4], [8.4, 11, 1.4], 'cloth', '#e0803a')
+        .box([-3, 29.4, -5.3], [6, 1, 1], 'metal', '#f0c850'),
+  ],
+  bx: [
+    m =>
+      m
+        .box([-4.7, 11, -2.7], [9.4, 2.4, 5.4], 'cloth', '#e0803a')
+        .box([-1.6, 5, -3.3], [3.2, 7, 1], 'cloth', '#e0803a')
+        .box([-2, 21, -2.8], [4, 2, 1], 'metal', '#f0c850'),
+  ],
+});
+// 28: 旅の楽士リュカ
+person('luca', {
+  body: '#8a3a4a',
+  head: SKIN3,
+  leg: '#4a3a5a',
+  arm: '#f4ecd8',
+  eye: '#6a5ab8',
+  hx: [hair('#e0c070', 9, 2)],
+  hat: [
+    m =>
+      m
+        .box([-6, 30.6, -6], [12, 1, 12], 'cloth', '#4a7a4a')
+        .box([-4.4, 31.4, -4.4], [8.8, 3.4, 8.8], 'cloth', '#548654')
+        .box([-4.6, 31.4, -4.6], [9.2, 1.2, 9.2], 'cloth', '#e0b040')
+        .box([4, 31, 0], [1, 9, 3], 'fur', '#f4ecd8', { rot: [-30, 0, 0] }),
+  ],
+  bx: [
+    belt('#4a3426'),
+    m =>
+      m.box([-1.4, 13, -2.7], [2.8, 11, 1], 'cloth', '#f4ecd8').box([-4.8, 8, 2.1], [9.6, 16, 1], 'cloth', '#4a7a4a'),
+  ],
+});
+// 29: 黒猫のスス。人とは別の動きをするので、部品の名前も分ける
+{
+  const m = new Model('npc_cat', { w: 1.6, h: 1.2, off: 0.5 }),
+    c = '#33303a';
+  m.bone('cat', [0, 0, 0])
+    .bone('cat_body', [0, 6, 5], 'cat')
+    .box([-2, 4, -5], [4, 4, 11], 'fur', c)
+    .box([-1.4, 4, -5.2], [2.8, 2.6, 1], 'fur', '#f0ece6')
+    .bone('cat_head', [0, 8, -5], 'cat_body')
+    .box([-2.5, 6.6, -9.4], [5, 4.4, 5], 'fur', c, {
+      faces: { north: [['.....', 'Y...Y', 'K...K', '..p..'], { Y: '#ffd84a', K: '#1a1418', p: '#e89a9a' }] },
+    })
+    .box([-2.4, 10.8, -7.6], [1.4, 1.8, 1], 'fur', c)
+    .box([1, 10.8, -7.6], [1.4, 1.8, 1], 'fur', c)
+    .box([-1.4, 6.6, -10], [2.8, 1.6, 1], 'fur', '#4a4650')
+    .bone('cat_lids', [0, 10.2, -9.4], 'cat_head')
+    .box([-2.5, 8, -9.55], [1, 2, 0.2], 'plain', '#26232c')
+    .box([1.5, 8, -9.55], [1, 2, 0.2], 'plain', '#26232c')
+    .bone('cat_tail', [0, 7.4, 6], 'cat_body')
+    .box([-0.6, 6.8, 6], [1.2, 1.2, 6], 'fur', c)
+    .bone('cat_tail2', [0, 7.4, 12], 'cat_tail')
+    .box([-0.6, 6.8, 12], [1.2, 1.2, 5], 'fur', '#f0ece6');
+  for (const [k, x, z] of [
+    [0, -1.9, -4.6],
+    [1, 0.3, -4.6],
+    [2, -1.9, 3.6],
+    [3, 0.3, 3.6],
+  ])
+    m.bone('cat_leg' + k, [x + 0.8, 5, z + 0.8], k < 2 ? 'cat' : 'cat')
+      .box([x, 0, z], [1.6, 5, 1.6], 'fur', c)
+      .box([x - 0.05, 0, z - 0.1], [1.7, 1.2, 1.8], 'fur', '#f0ece6');
+  EN[m.id] = m.build();
+}
+// 30: 鶏
+{
+  const m = new Model('npc_hen', { w: 1.2, h: 1.2, off: 0.5 });
+  m.bone('hen', [0, 0, 0])
+    .bone('hen_body', [0, 5, 0], 'hen')
+    .box([-3, 4, -3.4], [6, 5.4, 7], 'fur', '#f4f0e6')
+    .box([-1.6, 7.6, 3], [3.2, 4, 2], 'fur', '#e4dccc', { rot: [24, 0, 0] })
+    .bone('hen_head', [0, 8.4, -3], 'hen_body')
+    .box([-1.6, 8, -5], [3.2, 5.4, 3], 'fur', '#f8f4ea', {
+      faces: {
+        east: [['...', '.K.'], { K: '#2a1c18' }],
+        west: [['...', '.K.'], { K: '#2a1c18' }],
+      },
+    })
+    .box([-1, 10.4, -7], [2, 1.4, 2], 'plain', '#f0a030')
+    .box([-0.6, 13.2, -4.8], [1.2, 1.6, 2.6], 'plain', '#d83a34')
+    .box([-0.8, 8.8, -5.8], [1.6, 1.6, 1], 'plain', '#d83a34');
+  for (const s of [-1, 1])
+    m.bone(s < 0 ? 'hen_wing_r' : 'hen_wing_l', [s * 3, 9, 0], 'hen_body').box(
+      [s < 0 ? -4 : 3, 5, -2.4],
+      [1, 4, 5.4],
+      'fur',
+      '#e8e0d0',
+    );
+  for (const s of [-1, 1])
+    m.bone(s < 0 ? 'hen_leg_r' : 'hen_leg_l', [s * 1.4, 4, 0.4], 'hen')
+      .box([s * 1.4 - 0.5, 0, 0], [1, 4, 1], 'plain', '#e09a30')
+      .box([s * 1.4 - 1, 0, -1.6], [2, 0.5, 2.4], 'plain', '#e09a30');
+  EN[m.id] = m.build();
+}
 export const NPCS = [
   'tomori',
   'elder',
@@ -479,5 +760,21 @@ export const NPCS = [
   'salim',
   'yuki',
   'igna',
+  'marta',
+  'mei',
+  'teo',
+  'guard_w',
+  'guard_n',
+  'guard_e',
+  'edda',
+  'leo',
+  'nadi',
+  'luca',
+  'cat',
+  'hen',
 ];
+/** すその長い服の人。座り方と歩き方が変わる */
+export const ROBED = NPCS.flatMap((n, i) => (EN['npc_' + n].bones.some(b => b.name === 'skirt') ? [i] : []));
+/** 背の高さ。書いていない人は1 */
+export const SIZE = { kid: 0.74, mei: 0.68, cat: 0.8, hen: 0.72 };
 export const M = Object.fromEntries(Object.entries(EN).filter(([k]) => !before.has(k)));

@@ -137,16 +137,6 @@ a('spin', {
   },
 });
 a('lid', { loop: true, bones: { lid: { rotation: ["q.property('aster:lit') > 0 ? -100 : 0", 0, 0] } } });
-a('talk', {
-  loop: true,
-  bones: {
-    arm_r: { rotation: ['math.sin(q.life_time * 70) * 2.5', 0, 'math.cos(q.life_time * 60) * 1.4 + 1.4'] },
-    arm_l: { rotation: ['-math.sin(q.life_time * 70) * 2.5', 0, '-math.cos(q.life_time * 60) * 1.4 - 1.4'] },
-    body: { scale: [1, '1 + math.sin(q.life_time * 110) * 0.006', 1] },
-    wing_r: { rotation: [0, 'math.sin(q.life_time * 900) * 24', 0] },
-    wing_l: { rotation: [0, '-math.sin(q.life_time * 900) * 24', 0] },
-  },
-});
 a('melee', {
   loop: true,
   bones: {
