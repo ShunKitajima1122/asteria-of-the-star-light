@@ -3,7 +3,7 @@ import { P, AIR } from './lib/world.mjs';
 import { Site, M, MIX, OPP } from './kit.mjs';
 import { hash3, makeNoise, rng, smooth, mix } from './lib/noise.mjs';
 import { CASTLE, CAPE } from './layout.mjs';
-import { ROOF } from './town.mjs';
+import { ROOF } from './timber.mjs';
 import { darkOak, put } from './flora.mjs';
 import { pedestal } from './dungeons.mjs';
 const DK = [

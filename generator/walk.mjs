@@ -10,7 +10,7 @@ const DROP = 24,
   OUTSIDE = 40000; // 迷宮の部屋の広さ(面の数)は、いちばん広くてもこれよりずっと少ない
 
 /** 0=通れる 1=下半分がふさがる 2=ふさがる 3=柵(高さ1.5) 4=水 5=つたって登れる 6=溶岩・火 7=上半分がふさがる */
-function gait(id) {
+export function gait(id) {
   const i = info(id),
     { name: n, states: s } = PAL[id];
   if (i.liquid) return n.includes('lava') ? 6 : 4;
