@@ -56,7 +56,7 @@ npm run check
 | 装備・道具・値段 | `src/scripts/data/items.js` |
 | 迷宮の敵の組み合わせ・宝箱 | `src/scripts/data/world.js` |
 | ボスの技 | `src/scripts/bosses/moves.js` |
-| 地形・街・迷宮・城 | `generator/` の `terrain.mjs`・`homes.mjs`（街の建物）・`squares.mjs`（広場など）・`dungeons.mjs`・`castle.mjs` など |
+| 地形・街・迷宮・城 | `generator/` の `terrain.mjs`・`homes.mjs`（街の建物）・`yards.mjs`（家の外まわり）・`squares.mjs`（広場など）・`dungeons.mjs`・`castle.mjs` など |
 | モデル・アイコン・動き・粒子 | `generator/art/` |
 | 曲 | `generator/music.mjs` |
 | 配布ページの説明文・画像 | `tools/release/page/`（[書き方の決まり](docs/release.md#配布ページの説明文と画像を直す)） |

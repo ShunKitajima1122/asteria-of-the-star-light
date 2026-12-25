@@ -157,6 +157,9 @@ const FORMS = {
       .box([-8, 28, -5.5], [4, 1, 2], 'bark', WOOD),
   branch: k =>
     k('grip').box([-6.5, 0, -5], [1, 28, 1], 'bark', '#5a4228').box([-7.5, 27, -6], [3, 3, 3], 'leaf', '#7ab04a'),
+  // くわと同じく、腕の先へまっすぐのびる
+  axe: k =>
+    k('grip').box([-6.5, 1, -0.5], [1, 13, 1], 'bark', '#9a7444').box([-6.9, 1.2, 0.4], [1.8, 4.2, 4.2], 'metal', IRON),
 };
 /** 長い物。歩くときに、右腕をあまり振らない */
 export const LONG = ['spear', 'cane', 'staff', 'branch', 'rod', 'hoe', 'basket', 'can', 'mug'];

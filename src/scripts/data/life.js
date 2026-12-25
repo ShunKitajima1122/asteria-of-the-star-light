@@ -68,6 +68,7 @@ export const ACTS = {
   sow: 'えさや種をまいている',
   warm: '火にあたっている',
   pet: '猫をなでている',
+  chop: '薪を割っている',
 };
 export const ACT = Object.fromEntries(Object.keys(ACTS).map((k, i) => [k, i]));
 /** 手に持つ物(aster:hold)。名前ごとの形は generator/art/hands.mjs にある */
@@ -103,6 +104,7 @@ export const HOLDS = [
   'blanket',
   'staff',
   'branch',
+  'axe',
 ];
 export const HOLD = Object.fromEntries(HOLDS.map((k, i) => [k, i]));
 /** 両手で持つ物。歩くときも話すときも、体の前でかかえたままにする */
@@ -274,6 +276,7 @@ export const LIFE = {
         ['armor_desk', 60],
         ['forge_visit', 25],
         ['armor_anvil', 50],
+        ['armor_dry', 30, { go: 'cloth' }],
         ['armor_desk', 0],
       ],
       [['inn_d1', 0]],
@@ -293,9 +296,10 @@ export const LIFE = {
         ['item_desk', 0],
       ],
       [
-        ['item_desk', 70],
-        ['item_brew', 40],
-        ['item_shelf', 25],
+        ['item_desk', 55],
+        ['herb_bed', 35, { go: 'basket' }],
+        ['item_brew', 35, { go: 'basket' }],
+        ['item_shelf', 20],
         ['item_desk', 0],
       ],
       [['inn_d2', 0]],
@@ -307,9 +311,10 @@ export const LIFE = {
     after: {
       desert: {
         1: [
-          ['item_desk', 60],
-          ['stall_nadi_buy', 30],
-          ['item_brew', 40],
+          ['item_desk', 20],
+          ['stall_nadi_buy', 25],
+          ['herb_bed', 25, { go: 'basket' }],
+          ['item_brew', 35, { go: 'basket' }],
           ['item_desk', 0],
         ],
       },
@@ -367,7 +372,7 @@ export const LIFE = {
       [
         ['field_a', 35],
         ['stall_veg', 70, { go: 'basket' }],
-        ['field_b', 25],
+        ['seedbed', 25, { go: 'can' }],
         ['field_gate', 0],
       ],
       [['inn_d3', 0, { go: '' }]],
@@ -519,7 +524,8 @@ export const LIFE = {
     go: 'spear',
     day: [
       [
-        ['mess_grind', 35, { go: '' }],
+        ['mess_grind', 18, { go: '' }],
+        ['mess_dry', 20, { go: 'cloth' }],
         ['mess_b', 0, { go: '' }],
       ],
       [
@@ -632,7 +638,7 @@ export const LIFE = {
       ],
       [
         ['guild_board2', 35],
-        ['bench_n2', 40],
+        ['wood_chop', 45],
         ['yard_target', 45, { go: 'bow' }],
         ['guild_c', 0],
       ],
@@ -652,8 +658,9 @@ export const LIFE = {
         ['guild_a', 0],
       ],
       [
-        ['guild_d', 80],
-        ['bench_e3', 45],
+        ['guild_d', 35],
+        ['wood_seat', 55],
+        ['bench_e3', 40],
         ['guild_d', 0],
       ],
       [['inn_b0', 0]],

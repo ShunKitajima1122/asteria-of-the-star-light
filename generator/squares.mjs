@@ -304,8 +304,8 @@ export function buildSquares(w, MD, r) {
     t.box(-32, 1, 24, -31, 2, 25, 'hay_block').set(-32, 3, 24, 'hay_block');
     t.set(-33, 1, 28, P('composter', { composter_fill_level: 5 })).barrel(-33, 1, 27);
     t.set(-40, 1, 26, 'spruce_fence').set(-40, 2, 26, P('carved_pumpkin', { cardinal: 'south' }));
-    R.spot('field_a', -43, 1, 25, 's', 'hoe', 'hoe').spot('field_b', -36, 1, 24, 'e', 'hoe', 'hoe');
-    R.kneel('field_c', -37, 1, 29, 'w', 'pick', 'basket').spot('field_gate', -37, 1, 20, 's', 'think', 'hoe');
+    R.spot('field_a', -43, 1, 25, 's', 'hoe', 'hoe').spot('field_gate', -37, 1, 20, 's', 'think', 'hoe');
+    R.kneel('field_c', -37, 1, 29, 'w', 'pick', 'basket');
     R.kneel('field_mei', -44, 1, 28, 'e', 'pick', 'basket');
   }
   // ---- 広場 ----
@@ -336,7 +336,7 @@ export function buildSquares(w, MD, r) {
     R.sit('bench_w1', -11, 1, 4, 'e', 'gaze', 'cane').sit('bench_w2', -11, 1, 5, 'e', 'talk');
     R.sit('bench_w3', -11, 1, -4, 'e', 'talk').sit('bench_e1', 11, 1, -4, 'w', 'eat', 'bread');
     R.sit('bench_e2', 11, 1, 4, 'w', 'read', 'book').sit('bench_e3', 11, 1, 5, 'w', 'talk');
-    R.sit('bench_n1', 4, 1, -11, 's', 'strum', 'lute').sit('bench_n2', -4, 1, -11, 's', 'think');
+    R.sit('bench_n1', 4, 1, -11, 's', 'strum', 'lute');
     R.spot('plaza_kid', 7, 1, 12, 'n', 'play', 'stick').spot('plaza_kid2', 8, 1, 13, 'w', 'play');
     R.spot('plaza_pray', 0, 1, -7, 's', 'pray').spot('plaza_lamp', -7, 1, -5, 'e', 'gaze');
     R.spot('plaza_call', 5, 1, 7, 'e', 'clap', 'clapper').spot('plaza_song', -6, 1, 7, 'e', 'strum', 'lute');
