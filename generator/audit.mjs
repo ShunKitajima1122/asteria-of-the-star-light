@@ -2,6 +2,7 @@
 //   settle(w)    … 支えを失った自然物(ベリー・ツタ・草花・こけ・雪・浮いた葉など)を片付ける。建物の部品には触らない
 //   audit(w, md) … 残った問題を { 種類: ['x,y,z 説明', …] } で返す。build.mjs が最後に呼び、1件でもあれば作成を止める
 import { P, PAL, info, AIR } from './lib/world.mjs';
+import { TOWN } from './layout.mjs';
 import { strand, leaks } from './walk.mjs';
 
 const FACE = { 0: [0, -1, 0], 1: [0, 1, 0], 2: [0, 0, -1], 3: [0, 0, 1], 4: [-1, 0, 0], 5: [1, 0, 0] };
@@ -22,7 +23,7 @@ const LICHEN = [
 const HANG = /^(cave_vines.*|hanging_roots|spore_blossom)$/,
   DOUBLE = /^(tall_grass|large_fern|sunflower|lilac|rose_bush|peony)$/;
 const PLANT =
-  /^(short_grass|fern|poppy|dandelion|cornflower|oxeye_daisy|azure_bluet|allium|bush|firefly_bush|leaf_litter|wildflowers|deadbush|short_dry_grass|tall_dry_grass|brown_mushroom|red_mushroom)$/;
+  /^(short_grass|fern|poppy|dandelion|cornflower|oxeye_daisy|.*_tulip|azure_bluet|allium|bush|firefly_bush|leaf_litter|wildflowers|deadbush|short_dry_grass|tall_dry_grass|brown_mushroom|red_mushroom)$/;
 const ON_TOP =
   /^(snow_layer|.*carpet|candle|flower_pot|.*pressure_plate|.*standing_sign|standing_banner|brewing_stand|decorated_pot|bed|campfire|soul_campfire|lectern|.*fence_gate|cauldron|anvil|grindstone|enchanting_table)$/;
 const CROP = /^(aster:crop|wheat|carrots|potatoes|beetroot)$/,
@@ -309,6 +310,9 @@ export function settle(w) {
   each(w, kinds, (x, y, z) => list.push([x, y, z]));
   const drop = (x, y, z) => {
     const m = PAL[w.get(x, y, z)].name;
+    // 街は手で置いた物ばかりなので、だまって消さない。audit が作成を止める
+    if (Math.hypot(x, z) < TOWN.r && y > TOWN.y)
+      (w.lost ??= []).push([x, y, z, `${m} 上=${w.name(x, y + 1, z)} 下=${w.name(x, y - 1, z)}`]);
     w.set(x, y, z, m === 'seagrass' || w.wet.has(`${x},${y},${z}`) ? water : AIR);
     n[m] = (n[m] ?? 0) + 1;
   };
@@ -341,6 +345,7 @@ export function audit(w, MD) {
     const f = flaw(w, x, y, z, id, k);
     if (f) hit(f[0], x, y, z, f[1]);
   });
+  for (const l of w.lost ?? []) hit('街に置いた物が、支えがなくて消えた', ...l);
   for (const g of lumpsOf(w)) hit('宙に浮いた固まり', ...g.at, `${g.cells.length}個 ${g.names.slice(0, 5).join('/')}`);
   // ---- 人が立つ位置: 足もとの高さが合い、体(幅0.6・高さ1.8)がふさがれず、水や火の中でもないこと ----
   const stand = (k, o, { h = 1.8, r = 0.3 } = {}) => {
