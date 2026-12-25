@@ -21,7 +21,7 @@
 
 1. 地形 `terrain.mjs`、道・橋・草木 `flora.mjs`
 2. 街と祠 `town.mjs`（建物は `homes.mjs`、家の外まわりは `yards.mjs`、広場や市などは `squares.mjs`）、4つの迷宮 `dungeons.mjs`（洞窟を掘る道具は `cave.mjs`）、城 `castle.mjs`、キャンプや見どころ `places.mjs`
-3. `settle`: 支えを失ったツタや草花などを片付ける（建物には触らない）
+3. `settle`: 支えを失ったツタや草花などを片付ける（建物には触らない）。街に置いた物が消えたときは、7の検査で止まる
 4. `escape`: 落ちると出られない所を手当てする
 5. `connect`: 柵・塀・窓のつながりを計算する
 6. `buildLife`: 住人が歩く道の図を作る（`life.mjs`）。日課の表に、行けない所やまちがった名前があると止まる
