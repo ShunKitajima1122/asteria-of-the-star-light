@@ -160,14 +160,15 @@ export function buildPlaces(w, T, MD) {
           )
             h.set(a, y + 1, b, 'snow_layer');
     fire(s, 6, 2);
-    s.box(3, 1, -6, 5, 2, -6, 'spruce_log');
+    // まん中は、まきを割る台
+    s.box(3, 1, -6, 5, 2, -6, 'spruce_log').set(4, 2, -6, AIR);
     s.box(3, 1, -7, 5, 1, -7, 'spruce_log');
     s.sign(7, 1, -4, 's', '§l白銀の山小屋\n§r北東 ￫ 氷晶洞', 'spruce');
     pot(s, 7, 2);
     new Room(MD, h, '山小屋').bed('yuki_bed', -4, 1, -5, 'n').seat('yuki_table', 4, 1, -3, 's', 'write', 'pen');
     new Room(MD, s, '山小屋のまわり')
       .seat('yuki_fire', 8, 1, 2, 'w', 'stir', 'ladle')
-      .spot('yuki_wood', 4, 1, -5, 'n', 'carry', 'sack')
+      .spot('yuki_wood', 4, 1, -5, 'n', 'chop', 'axe', { dz: 0.3 })
       .spot('yuki_look', 8, 1, -1, 'e', 'peer');
     const p = warpAltar(s, -6, 7, ['polished_diorite', 'calcite', 'polished_diorite_stairs']);
     MD.warps.snow = { x: p.x, y: p.y - 1, z: p.z + 2.6, yaw: 180, name: c.name, crystal: p };

@@ -47,7 +47,7 @@
 | --- | --- |
 | `generator/layout.mjs` | 世界の配置図（場所・道・迷宮の部屋割り）。地形・建築・スクリプトが共有する |
 | `generator/terrain.mjs` `flora.mjs` `town.mjs` `dungeons.mjs` `cave.mjs` `castle.mjs` `places.mjs` | 地形、草木と道、街、4つの迷宮、城、野外の見どころ |
-| `generator/homes.mjs` `squares.mjs` | 街の建物と、広場・庭・市など。住人の居場所にも、ここで名前を付ける |
+| `generator/homes.mjs` `yards.mjs` `squares.mjs` | 街の建物、家の外まわり（仕事場・庭・物干し）、広場・市など。住人の居場所にも、ここで名前を付ける |
 | `generator/kit.mjs` `timber.mjs` `rooms.mjs` | 建物・木組みの家・家具を描く道具。正面を南に向けて描き、向きを変えて置く |
 | `generator/life.mjs` | 住人が歩く道の図 |
 | `generator/audit.mjs` `walk.mjs` | できた世界の検査（浮いた物、水没、行けない所、戻れない所、扉の抜け道） |
