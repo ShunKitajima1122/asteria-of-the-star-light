@@ -15,10 +15,14 @@ import { cast, basic, guard, cleave } from './skills.js';
 import { skillsOf } from '../data/classes.js';
 import { openMenu } from './menu.js';
 import { warpTo, backId, placeOf, fade } from './warp.js';
+import { restHome } from './shop.js';
+import { whereIs } from '../core/where.js';
 import { regionAt } from './spawner.js';
 import { DG, reset } from './dungeon.js';
 import { reachCheck, main, advance } from './quest.js';
 import { intro, hudSet, bridgeScene, syncWorld, scene } from './story.js';
+import { resetLife } from './life.js';
+import { resetChatter } from './chatter.js';
 import { syncEntities } from './entities.js';
 const say = (p, t, n = 30) => {
   p.onScreenDisplay.setActionBar(t);
@@ -35,6 +39,7 @@ export function join(p, first) {
   r.ov = {};
   r.hint = null;
   r.warping = false;
+  r.find = null;
   safe(() => {
     if (p.getGameMode() === GameMode.Survival) p.setGameMode(GameMode.Adventure);
   });
@@ -82,6 +87,9 @@ export function restart(p) {
     w.bridge = false;
     w.dawn = false;
     w.first = {};
+    w.done = {}; // 街のブロックは、syncTown がもとに戻す
+    resetLife();
+    resetChatter();
     wdirty();
     const b = MD.bridge;
     for (const [z, S0] of b.steps)
@@ -279,6 +287,7 @@ export function tickPlayer(p) {
       r.spd = s.spd;
     }
   });
+  if (r.find && d3(whereIs(r.find) ?? l, l) < 4) r.find = null; // さがしていた人に会えた
   gearSync(p);
   bounds(p, r, l, g);
   if (reachCheck(p)) bridgeScene(p);
@@ -361,6 +370,11 @@ export function initPlayers() {
     const ok = OPEN.test(e.block.typeId) && !/trapdoor/.test(e.block.typeId);
     if (!ok) {
       e.cancel = true;
+      // 灯守の家のベッド
+      if (e.block.typeId === 'minecraft:bed' && d3(e.block.location, MD.home.bed) < 3) {
+        if (e.isFirstEvent) system.run(() => restHome(p));
+        return;
+      }
       if (e.isFirstEvent && e.itemStack) {
         const s = e.itemStack;
         system.run(() => safe(() => useItem(p, s), 'useOn'));

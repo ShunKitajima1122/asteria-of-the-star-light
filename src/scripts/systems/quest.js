@@ -3,15 +3,18 @@ import MD from '../data/mapdata.js';
 import { MAIN, STEP, SUBS, RANKS, STAR_REWARDS, huntReward } from '../data/quests.js';
 import { LIGHTS, LIGHT_IDS, REGIONS } from '../data/world.js';
 import { ENEMIES } from '../data/enemies.js';
+import { NPCS } from '../data/npcs.js';
 import { P, dirty, save } from '../core/store.js';
 import { reward } from '../core/stats.js';
 import { banner, pop2 } from '../core/screen.js';
-import { hd, d3, later, players } from '../core/util.js';
+import { whereIs } from '../core/where.js';
+import { hd, d3, later } from '../core/util.js';
 import { psnd, fx } from '../core/fx.js';
 import G from '../data/glyph.js';
 export const cleared = d => LIGHT_IDS.filter(k => d.clear[k]).length;
 export const main = d => MAIN[d.main];
-export const evt = { step: [] };
+/** ほかの仕組みへの知らせ。step(p, 進んだ先の段階)  gift(p, 終えた頼みごとの鍵) */
+export const evt = { step: [], gift: [] };
 const next = p => {
   const d = P(p).d,
     m = main(d);
@@ -57,16 +60,34 @@ export function subAccept(p, k) {
   p.sendMessage(`§e${G.quest} 「${SUBS[k].name}」を引き受けた。`);
   psnd(p, 'random.orb', 0.7, 1.4);
 }
+/** 訪ねる頼みごとで、まだ会っていない人か */
+export const awaited = (d, k, id) =>
+  SUBS[k].type === 'visit' && SUBS[k].who.includes(id) && subState(d, k) === 'active' && !d.vis[k]?.includes(id);
+/** 訪ねた人に会ったことを記録する */
+export function subMeet(p, k, id) {
+  const d = P(p).d,
+    s = SUBS[k];
+  if (!awaited(d, k, id)) return false;
+  (d.vis[k] ??= []).push(id);
+  d.sub[k]++;
+  dirty(p);
+  pop2(p, `§e${s.name} ${d.sub[k]}/${s.n}`);
+  psnd(p, 'random.orb', 0.7, 1.4);
+  if (d.sub[k] === s.n) p.sendMessage(`§a${G.check} 「${s.name}」の目標を達成! 依頼主に報告しよう。`);
+  return true;
+}
 export function subFinish(p, k) {
   const d = P(p).d,
     s = SUBS[k];
   if (subState(d, k) !== 'ready') return false;
   if (s.type === 'mat') d.mats[s.mat] -= s.n;
   d.sub[k] = 'done';
+  delete d.vis[k];
   d.gp += 2;
   psnd(p, 'random.levelup', 0.7, 1.5);
   p.sendMessage(`§6${G.check} 「${s.name}」を終えた!`);
   reward(p, s.reward);
+  for (const f of evt.gift) f(p, k);
   return true;
 }
 // ---- ギルドの討伐依頼 ----
@@ -168,16 +189,19 @@ export function markOf(d, id) {
       if (s === 'ready') return 2;
       if (s === 'open') o = 1;
     }
+  for (const k in SUBS) if (awaited(d, k, id)) return 2;
   if (id === 'guild' && d.hunts.some(h => h.c >= h.n)) return 2;
   if (id === 'astro' && d.main > STEP.CLASS && starReady(d) >= 0) return 2;
   return o;
 }
 export const nextLight = d => (d.clear[d.track] || !LIGHTS[d.track] ? LIGHT_IDS.find(k => !d.clear[k]) : d.track);
-/** 今の目的 {t:文字, l:場所} */
+/** 今の目的 {t:文字, l:場所}。手帳で人をさがしている間は、その人のいる所 */
 export function objective(p) {
-  const d = P(p).d,
+  const r = P(p),
+    d = r.d,
     m = main(d);
-  if (m.type === 'talk') return { t: m.goal, l: MD.npcs[m.npc] };
+  if (r.find) return { t: `${NPCS[r.find].name}をさがす`, l: whereIs(r.find) };
+  if (m.type === 'talk') return { t: m.goal, l: whereIs(m.npc) };
   if (m.type === 'kill')
     return { t: `${m.goal} (${d.cnt}/${m.n})`, l: hd(p.location, MD.start) > 60 ? MD.start : null };
   if (m.type === 'lights') {

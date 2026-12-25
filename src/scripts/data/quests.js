@@ -1,5 +1,23 @@
-// 本編・サブクエスト・ギルドの依頼
-/** 本編。type: talk(npc) / kill(kind,n) / lights / reach(at,r) / boss(id) / free */
+// 本編・頼みごと・ギルドの依頼
+/** 本編の段階。MAIN の並びと同じ */
+export const STEP = Object.fromEntries(
+  [
+    'WAKE',
+    'FIRST',
+    'ELDER',
+    'CLASS',
+    'GUILD',
+    'TABLE',
+    'LIGHTS',
+    'REPORT',
+    'CAPE',
+    'ZEPHYR',
+    'NOX',
+    'DAWN',
+    'FREE',
+  ].map((k, i) => [k, i]),
+);
+/** 本編。type: talk(npc) / kill(kind,n) / lights / reach(at,r) / boss(id) / free。phase を付けると、終えたときに街がその時の区切りになる */
 export const MAIN = [
   {
     title: 'はじまりの祠',
@@ -60,6 +78,7 @@ export const MAIN = [
       'はい、登録できました! 討伐依頼は、こちらの窓口でどうぞ。\n報酬のほかに、ランクが上がるとお祝いの品も出ますよ。',
       '魔物が落とした素材は、取っておいてくださいね。\nガンドさんが武器を、リゼさんが防具を作ってくれます。',
       '初めは西門から、北西のエルダの森へ行くのがおすすめです。\nこれ、旅のお供に。……無事に帰ってきてくださいね。',
+      'あっ、その前に! 灯火亭のハンナさんが、席を作って待ってますよ。\nおなかをすかせて旅に出る人は、この街にはいないんです。',
     ],
     reward: {
       gold: 120,
@@ -69,6 +88,20 @@ export const MAIN = [
         ['bento', 1],
       ],
     },
+  },
+  {
+    title: '灯火亭の夕飯',
+    goal: '灯火亭でハンナに会う',
+    type: 'talk',
+    npc: 'inn',
+    pages: [
+      'おや、あんたが灯守さんだね。ちょうどよかった。\nいま、みんなの分をよそうところだよ。',
+      'パンはマルタ、野菜はロブ、魚はうちの亭主。\n……朝が来なくても、おなかはへるからねえ。',
+      '奥の席があいてるだろう? 旅に出た人の席なんだ。\n帰ってくるまで片づけないのが、この街の決まりでね。',
+      '今日からは、あんたの席もこしらえるよ。\nだから、ちゃんと食べに帰っておいで。',
+    ],
+    reward: { exp: 30, items: [['bento', 2]] },
+    phase: 2,
   },
   { title: '四つの星灯', goal: '四つの迷宮で星灯に触れる', type: 'lights' },
   {
@@ -110,26 +143,14 @@ export const MAIN = [
   },
   { title: '灯のつづき', goal: '自由に冒険する。ギルドでは「追憶の戦い」に挑める', type: 'free' },
 ];
-export const STEP = {
-  WAKE: 0,
-  FIRST: 1,
-  ELDER: 2,
-  CLASS: 3,
-  GUILD: 4,
-  LIGHTS: 5,
-  REPORT: 6,
-  CAPE: 7,
-  ZEPHYR: 8,
-  NOX: 9,
-  DAWN: 10,
-  FREE: 11,
-};
-/** サブ。type: mat(納品) / kill(kinds,n) / elite(n) / book(n) */
+/** 頼みごと。type: mat(納品) / kill(kinds,n) / elite(n) / book(n) / visit(who の人をたずねる。lines=たずねた人の言葉 hand=そのときのボタン)
+ *   ask・wait・lines・done は、data/npcs.js と同じ [[条件, 文]…] の形でも書ける(夜明けのあとに受けたときなど)
+ *   need=この本編の段階から light=星灯がこの数だけ戻ってから。終えると、街の出来事 gift_鍵 になる(systems/town.js) */
 export const SUBS = {
   toto: {
     npc: 'kid',
     name: 'トトのひみつ基地',
-    need: 3,
+    need: STEP.CLASS,
     type: 'mat',
     mat: 'gel',
     n: 5,
@@ -138,10 +159,28 @@ export const SUBS = {
     done: 'わあっ、ぷるっぷる! これなら転んでも平気だ!\nお礼にぼくの宝物、あげる。……基地のことは、ないしょね。',
     reward: { gold: 80, exp: 60, items: [['potion_s', 3]] },
   },
+  marta: {
+    npc: 'marta',
+    name: '焼きたてを、三軒',
+    need: STEP.CLASS,
+    type: 'visit',
+    who: ['guard_n', 'smith', 'astro'],
+    n: 3,
+    hand: 'パンを届ける',
+    ask: 'ちょうどよかった! 焼きたてを三つ、届けてくれない?\n北門のオットー、鍛冶場のガンド、星読みの塔のルナ。冷めないうちにね。',
+    wait: 'みんな、時の区切りごとに居場所が変わるの。\n手帳の「街の人」を見れば、いまどこにいるか分かるわよ。',
+    lines: {
+      guard_n: '……マルタのか。まだ温かいな。\n俺の所まで温かいまま届いたのは、初めてだ。',
+      smith: 'おっ、来た来た! 槌を置く口実ができたぜ。\n……うめえ。耳は多めがいいって、マルタに言っといてくれ。',
+      astro: '……いい匂い。夢の中と、同じ匂いだわ。\n半分は、ノエルに残しておくの。',
+    },
+    done: 'ありがとう! ……へえ、みんな、そんなことを言ってたの?\nふふ。それが聞きたくて、毎日焼いてるのよ。',
+    reward: { gold: 70, exp: 60, items: [['bento', 2]] },
+  },
   rob: {
     npc: 'farmer',
     name: '畑を荒らす者',
-    need: 3,
+    need: STEP.CLASS,
     type: 'kill',
     kinds: ['rabbit'],
     n: 6,
@@ -153,7 +192,7 @@ export const SUBS = {
   hanna: {
     npc: 'inn',
     name: '光るシチュー',
-    need: 5,
+    need: STEP.LIGHTS,
     type: 'mat',
     mat: 'spore',
     n: 5,
@@ -162,10 +201,41 @@ export const SUBS = {
     done: 'ほら、ふたを開けてごらん。……ふふ、いい顔するねえ!\nこれから、あんたの宿代はずっとタダだよ。',
     reward: { exp: 200, items: [['bento', 5]], flag: 'freeInn' },
   },
+  lunch: {
+    npc: 'inn',
+    name: 'いつもの弁当',
+    need: STEP.LIGHTS,
+    type: 'visit',
+    who: ['fisher'],
+    n: 1,
+    hand: '弁当を届ける',
+    ask: [
+      [
+        null,
+        'うちの人に、弁当を届けてくれないかい? ゲンっていうんだ。\n南の街道の先、祠のそばの桟橋で釣りをしてるよ。',
+      ],
+      ['dawn', '久しぶりに、弁当をこしらえたんだけどね。\nうちの人、忘れていっちまったんだ。桟橋まで、頼めるかい?'],
+    ],
+    wait: 'いつもの桟橋にいるはずだよ。\n返事がないときは、魚がかかってるときさ。',
+    lines: {
+      fisher: [
+        [null, '……弁当か。……卵焼きが、二つ。……いつもどおりだ。\n……「朝になったら帰る」と、伝えてくれ。'],
+        ['dawn', '……弁当か。……卵焼きが、三つ。……ひとつ、多いな。\n……「日が落ちるまでに帰る」と、伝えてくれ。'],
+      ],
+    },
+    done: [
+      [
+        null,
+        '「朝になったら帰る」? ……ふふ。あの人が、そう言って出ていったのはね、\n朝が来なくなった日なんだよ。……伝えてくれて、ありがとうね。',
+      ],
+      ['dawn', 'そうかい、そう言ってたかい。……ふふ。\n帰ってくる時分が分かるってのは、いいもんだねえ。ありがとうね。'],
+    ],
+    reward: { gold: 120, exp: 160, items: [['potion_m', 2]] },
+  },
   balt: {
     npc: 'guard_s',
     name: '街道の用心棒',
-    need: 5,
+    need: STEP.LIGHTS,
     type: 'elite',
     n: 3,
     ask: '街道で、腕の立つ魔物に出くわす者が増えた。\n名の頭に金色の星がついた魔物を、3体倒してくれないか。',
@@ -176,7 +246,7 @@ export const SUBS = {
   gand: {
     npc: 'smith',
     name: '名匠のこだわり',
-    need: 5,
+    need: STEP.LIGHTS,
     type: 'mat',
     mat: 'wood',
     n: 5,
@@ -188,7 +258,7 @@ export const SUBS = {
   hermit: {
     npc: 'hermit',
     name: '森の声',
-    need: 5,
+    need: STEP.LIGHTS,
     type: 'kill',
     kinds: ['treant'],
     n: 4,
@@ -200,7 +270,7 @@ export const SUBS = {
   gen: {
     npc: 'fisher',
     name: '消えた釣果',
-    need: 5,
+    need: STEP.LIGHTS,
     type: 'kill',
     kinds: ['goblin', 'goblin_archer'],
     n: 8,
@@ -209,10 +279,50 @@ export const SUBS = {
     done: '……久しぶりだ。浮きだけ見てられるのは。\n湖の主にもらった「疾風の羽飾り」だ。……やる。',
     reward: { gold: 260, exp: 260, acc: 'a_wind' },
   },
+  mei: {
+    npc: 'mei',
+    name: '朝の色',
+    need: STEP.LIGHTS,
+    light: 1,
+    type: 'visit',
+    who: ['elder', 'oldman', 'class'],
+    n: 3,
+    hand: '朝の色をたずねる',
+    ask: [
+      [
+        null,
+        '朝の絵を描きたいの。でも、見たことないから、色が分からなくて。\n朝を覚えてる人に、何色だったか聞いてきてくれない?',
+      ],
+      [
+        'dawn',
+        'むかしの朝も、描いてみたいの。いまの朝と、おんなじ色かなあ。\nむかしの朝を覚えてる人に、何色だったか聞いてきてくれない?',
+      ],
+    ],
+    wait: [
+      [null, '長老さまと、ヨハンおじいちゃんと、導師さま。\n三人とも、朝を見たことがあるんだって!'],
+      ['dawn', '長老さまと、ヨハンおじいちゃんと、導師さま。\n三人とも、むかしの朝を、毎日見てたんだって!'],
+    ],
+    lines: {
+      elder: '朝の色か。……茜色じゃ。東の山のふちから、\nにじむように広がってのう。……昨日のことのようじゃ。',
+      oldman: '金色じゃぞい! 鐘のふちが、ぴかっと光ってな。\nそれを合図に、思いきり綱を引くんじゃ。',
+      class: [
+        [
+          null,
+          '白じゃな。息も、屋根も、何もかも白うて、影だけが長い。\n……ほかの二人は違うと? 年寄りは、みな忘れっぽいのう。',
+        ],
+        [
+          'dawn',
+          'むかしの朝は、白かった。息も、屋根も、何もかものう。\n……ほかの二人は違うと? 年寄りは、みな忘れっぽいのう。',
+        ],
+      ],
+    },
+    done: 'あかねいろと、金色と、白……。みんな、ちがうんだね。\n……わかった! 朝って、ぜんぶの色なんだ!',
+    reward: { gold: 300, exp: 400, sp: 1 },
+  },
   popo: {
     npc: 'item',
     name: '砂に消えた荷物',
-    need: 5,
+    need: STEP.LIGHTS,
     light: 1,
     type: 'kill',
     kinds: ['scorpion'],
@@ -225,7 +335,7 @@ export const SUBS = {
   salim: {
     npc: 'salim',
     name: '隊商の護り',
-    need: 5,
+    need: STEP.LIGHTS,
     type: 'kill',
     kinds: ['mummy', 'sand_golem'],
     n: 8,
@@ -244,7 +354,7 @@ export const SUBS = {
   noel: {
     npc: 'library',
     name: '魔物図鑑',
-    need: 5,
+    need: STEP.LIGHTS,
     type: 'book',
     n: 10,
     ask: 'あ、あのっ。魔物図鑑の空白を、少しでも埋めたいんです。\n魔物を10種類倒したら、見たことを聞かせてもらえませんか?',
@@ -255,13 +365,16 @@ export const SUBS = {
   yuki: {
     npc: 'yuki',
     name: '雪山の約束',
-    need: 5,
+    need: STEP.LIGHTS,
     type: 'kill',
     kinds: ['yeti'],
     n: 5,
     ask: '仲間が山を下りられないの。イエティに道をふさがれてる。\nお願い、5体倒して。みんなを迎えに行きたいの。',
     wait: 'イエティは雪原の高いところにいるわ。\nあの太い腕を振り上げたら、迷わず離れて。',
-    done: 'みんな帰ってきたわ。ひとりずつ、ちゃんと顔を見たの。\n……ありがとう。山守の秘薬よ。あなたも無事に帰ってね。',
+    done: [
+      'みんな帰ってきたわ。ひとりずつ、ちゃんと顔を見たの。\n……ありがとう。山守の秘薬よ。あなたも無事に帰ってね。',
+      '雪の洞には、ルーメンの冒険者もいたの。レオっていう、よく食べる人。\nもう街へ向かったわ。妹さんが待ってるんだって。',
+    ],
     reward: {
       gold: 1800,
       exp: 2000,
@@ -271,10 +384,26 @@ export const SUBS = {
       ],
     },
   },
+  johan: {
+    npc: 'oldman',
+    name: '鐘つきの支度',
+    need: STEP.LIGHTS,
+    light: 3,
+    type: 'mat',
+    mat: 'wrap',
+    n: 4,
+    ask: '鐘の綱が、すっかり細うなってしもうた。\n「古代の包帯」を4つ、より合わせれば、丈夫な綱になるんじゃが。',
+    wait: 'サフラ砂漠のミイラ兵が、古代の包帯を落とすぞい。\nなに、ほどくのは、わしがやる。',
+    done: [
+      [null, 'うむ、これなら何十年でも持つわい。\nいつ朝が来ても、すぐに鳴らせるぞい。……来るとも。かならずな。'],
+      ['dawn', 'うむ、これなら何十年でも持つわい。\n毎朝、思いきり引けるぞい。……トトの代になっても、な。'],
+    ],
+    reward: { gold: 900, exp: 1200, items: [['potion_l', 2]] },
+  },
   igna: {
     npc: 'igna',
     name: '灼熱の標本',
-    need: 5,
+    need: STEP.LIGHTS,
     type: 'mat',
     mat: 'ember',
     n: 6,
