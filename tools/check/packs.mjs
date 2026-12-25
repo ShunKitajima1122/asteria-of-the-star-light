@@ -101,6 +101,17 @@ export function checkPacks(BP, RP, vanilla) {
           ok(d[{ Geometry: 'geometry', Texture: 'textures', Material: 'materials' }[kind]]?.[key], id, `${m} がない`);
     }
   }
+  // 動きが動かす部品。名前をまちがえても、ゲームは何も言わずに、その部品だけ動かさない
+  const parts = {};
+  for (const d of client.values())
+    for (const a of Object.values(d.animations ?? {}))
+      for (const g of Object.values(d.geometry ?? {}))
+        for (const b of geo[g]?.bones ?? []) (parts[a] ??= new Set()).add(b);
+  // スクリプトから流す動きは、どの形に使うかがここでは分からないので、すべての形と、本体のプレイヤーの形の部品と比べる
+  const player = ['root', 'waist', 'body', 'head', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg', 'rightItem'],
+    every = new Set([...player, ...Object.values(geo).flatMap(g => g.bones)]);
+  for (const [a, { bones }] of Object.entries(animations))
+    for (const b in bones) ok((parts[a] ?? every).has(b), a, `動かす部品 ${b} が、どの形にもない`);
   const entities = list('B/entities/').map(([, j]) => j['minecraft:entity'].description);
   for (const e of entities) ok(client.has(e.identifier), e.identifier, '見た目の定義がない');
   const props = Object.fromEntries(entities.map(e => [e.identifier, e.properties ?? {}]));
