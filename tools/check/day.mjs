@@ -3,7 +3,7 @@
 //   1人の予定を時刻つきで見る: node tools/check/day.mjs <住人> [出来事…]
 import path from 'path';
 import { ROOT, readJson } from '../lib/files.mjs';
-import { LIFE, PHASES, HOURS, POSE, lag } from '../../src/scripts/data/life.js';
+import { LIFE, PHASES, HOURS, OUT, POSE, FLAME, lag, hourOf, tended } from '../../src/scripts/data/life.js';
 import { CHATS, EARSHOT } from '../../src/scripts/data/chats.js';
 import { NPCS } from '../../src/scripts/data/npcs.js';
 import { SUBS } from '../../src/scripts/data/quests.js';
@@ -30,7 +30,7 @@ const fits = (c, seen) => {
   if (LAMPS.includes(c) || c.startsWith('lamp')) return seen.has(c) || !['desert', 'snow'].includes(c);
   return seen.has(c) || !['gift_yuki', 'zephyr', 'dawn'].includes(c);
 };
-/** 区切りの並び [区切り, 始まり, 終わり, 何巡め]。夜明け前は秒の表、夜明け後は空の時刻から */
+/** 区切りの並び [区切り, 始まり, 終わり, 何巡め, 空の時刻]。夜明け前は秒の表、夜明け後は空の時刻から */
 function phases(dawn) {
   const out = [];
   let t = 0;
@@ -40,7 +40,7 @@ function phases(dawn) {
         const len = (HOURS[i + 1]?.[0] ?? 24000) - h;
         // 日づけの変わり目で分かれている起きどきは、1つにつなぐ
         if (out.length && out.at(-1)[0] === ph) out.at(-1)[2] = t + len;
-        else out.push([ph, t, t + len, n]);
+        else out.push([ph, t, t + len, n, h]);
         t += len;
       });
     else
@@ -74,22 +74,31 @@ export function makeDay(MD) {
     return known.get(k) / speed;
   };
   /** 1人の予定 [居場所, 着く時刻, 出る時刻, 区切りの番号]。systems/life.js の動きと同じ順で計算する
-   *   late は、最後の居場所に着いてから区切りが変わるまでの秒数 [区切り, 秒] */
+   *   late は、最後の居場所に着いてから区切りが変わるまでの秒数 [区切りの名前, 秒]
+   *   dark は、夜明け後の区切りが始まるときに消えている街灯 [空の時刻, 街灯…] */
   const live = (id, seen) => {
     const L = LIFE[id],
       out = [],
-      late = [];
+      late = [],
+      dark = [],
+      dawn = seen.has('dawn'),
+      snuffed = {};
     let spot = null,
       arrive = 0;
-    phases(seen.has('dawn')).forEach(([ph, from, to, n], at) => {
+    phases(dawn).forEach(([ph, from, to, n, h], at) => {
+      const pm = dawn && hourOf(h).pm,
+        on = k => (k === 'pm' ? pm : seen.has(k));
       let l = L.day[ph];
-      for (const k in L.after ?? {}) if (L.after[k][ph] && seen.has(k)) l = L.after[k][ph];
+      for (const k in L.after ?? {}) if (L.after[k][ph] && on(k)) l = L.after[k][ph];
       let t = Math.max(from, arrive) + lag(id, ph);
       let gone = spot,
         end = t;
+      if (n) dark.push([h, ...Object.keys(snuffed)]);
       l.forEach(([s, sec], i) => {
-        const go = Array.isArray(s) ? s[n % s.length] : s,
-          walk = gone === null ? 0 : travel(gone, go, L.speed ?? 0.11);
+        const go = Array.isArray(s) ? s[n % s.length] : s;
+        // もう済んでいる街灯は飛ばす
+        if (dawn && i < l.length - 1 && tended(go, snuffed, pm)) return;
+        const walk = gone === null ? 0 : travel(gone, go, L.speed ?? 0.11);
         gone = go;
         end += walk + (i === l.length - 1 ? 0 : sec * 20);
         if (t >= to) return;
@@ -98,13 +107,16 @@ export function makeDay(MD) {
         spot = go;
         out.push([go, arrive, Infinity, at]);
         t = i === l.length - 1 ? Infinity : arrive + sec * 20;
+        if (dawn && go.startsWith('lamp_') && arrive + FLAME < to)
+          if (pm) delete snuffed[go];
+          else snuffed[go] = 1;
       });
       // 始めの1巡は、朝の途中から始まることがあるので数えない
-      if (n) late.push([ph, (to - end) / 20, gone, at]);
+      if (n) late.push([(L.after?.pm?.[ph] && pm ? '午後の' : '') + PHASES[ph].name, (to - end) / 20, gone, at]);
     });
     // 次の区切りも同じ所で始まる人は、歩いているうちに区切りが変わってもよい
     const firsts = new Map(out.map(([s, , , at]) => [at, s]).reverse());
-    return { out, late: late.filter(([, , spot, at]) => firsts.get(at + 1) !== spot) };
+    return { out, dark, late: late.filter(([, , spot, at]) => firsts.get(at + 1) !== spot) };
   };
   return { live };
 }
@@ -144,13 +156,23 @@ export function checkDay(MD) {
       day = {};
     for (const id of ids) {
       if (LIFE[id].when && !seen.has(LIFE[id].when)) continue;
-      const { out, late } = live(id, seen);
+      const { out, late, dark } = live(id, seen);
       day[id] = out;
-      // 働きどきと飯どきは1日に2回来ることがある。どちらかで回りきれればよい
+      // 働きどきと飯どきは1日に2回来ることがある。過ごし方が同じなら、どちらかで回りきれればよい
       for (const ph of new Set(late.map(l => l[0]))) {
-        const k = `${id} の${PHASES[ph].name}`,
+        const k = `${id} の${ph}`,
           left = Math.max(...late.filter(l => l[0] === ph).map(l => l[1]));
         if (left < (short.get(k)?.[0] ?? SPARE)) short.set(k, [left, state.join('+')]);
+      }
+      // 街灯は、昼までに全部消え、夜までに全部灯るか。休んで時を進めたときの様子(OUT)とも合うか
+      if (id === 'teo' && seen.has('dawn')) {
+        const all = Object.keys(MD.lamps).sort().join();
+        for (const [h, ...l] of dark) {
+          if (l.sort().join() !== [...(OUT[h] ?? [])].sort().join())
+            bad.add(`空の時刻 ${h} に消えている街灯が、OUT の表とちがう: ${l.length}本と${OUT[h]?.length ?? 0}本`);
+          if ((h === 6000 && l.join() !== all) || (h === 14200 && l.length))
+            bad.add(`空の時刻 ${h} に、${h === 6000 ? '消し' : '灯し'}残した街灯がある`);
+        }
       }
     }
     // 同じ居場所に、同じときに2人が来ないか

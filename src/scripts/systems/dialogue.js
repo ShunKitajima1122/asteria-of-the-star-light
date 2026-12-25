@@ -90,7 +90,7 @@ export const talk = (p, id) =>
     try {
       let woke = false;
       if (d.cls && asleep(id)) {
-        const v = await menu(p, `${n.name}  §8${n.title}`, `\n§7${n.zzz}§r\n\n`, [
+        const v = await menu(p, `${n.name}  §8${n.title}`, `\n§7${choose(n.zzz, d)}§r\n\n`, [
           { t: '起こす', i: 'm_talk', v: true },
           { t: 'そっとしておく', i: 'm_exit', v: 'no' },
         ]);

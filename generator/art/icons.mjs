@@ -1003,6 +1003,25 @@ export const BLOCKS = {};
       );
     }
   BLOCKS.bridge = b;
+  // 火の消えた街灯。左上から: 胴の横 6×7・胴の上下 6×6・笠の横 4×2・笠の上 4×4・鎖 3×4 と 3×6(形は packs.mjs)
+  const l = new Canvas(16),
+    INK = {
+      k: [38, 42, 54, 255], // 鉄のわく
+      f: [66, 72, 90, 255],
+      h: [98, 106, 126, 255],
+      g: [92, 96, 104, 255], // くもったガラス
+      w: [126, 132, 140, 255],
+      s: [44, 38, 40, 255], // 燃えさしの芯
+    };
+  const put = (x0, y0, rows) =>
+    rows.forEach((r, y) => [...r].forEach((c, x) => INK[c] && l.set(x0 + x, y0 + y, INK[c])));
+  put(0, 0, ['fhhhhf', 'kgwggk', 'kwgggk', 'kggsgk', 'kggsgk', 'kssssk', 'kffffk']);
+  put(0, 7, ['kffffk', 'fhhhhf', 'fhffhf', 'fhffhf', 'fhhhhf', 'kffffk']);
+  put(6, 0, ['fhhf', 'kffk']);
+  put(6, 2, ['kffk', 'fhhf', 'fhhf', 'kffk']);
+  put(11, 0, ['.f.', 'k.h', 'k.h', '.f.']);
+  put(11, 5, ['f.h', '.k.', '...', '...', '.f.', 'k.h']);
+  BLOCKS.lamp = l;
 }
 // ---- 防具(立体) ----
 export const ARMOR = {};

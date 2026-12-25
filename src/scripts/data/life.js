@@ -18,6 +18,12 @@ export const HOURS = [
   [14200, 3],
   [22800, 0],
 ];
+/** 夜が明けたあとの、空の時刻 t に当たる区切り。ago: 始まってから過ぎたティック  pm: 昼の飯どきより後か */
+export const hourOf = t => {
+  const [from, ph] = HOURS.findLast(([h]) => t >= h);
+  // 起きどきは、日づけの変わり目をまたぐ
+  return { ph, ago: from ? t - from : t + 24000 - HOURS.at(-1)[0], pm: t >= HOURS[3][0] && t < HOURS.at(-1)[0] };
+};
 /** 区切りが変わってから動き出すまでの間(ティック)。みんなが同時に歩き出さないように、人ごとにずらす。
  *  時を知らせる人(拍子木のテオと、朝の鐘のヨハン)は、待たずに動く */
 export const lag = (id, ph) => {
@@ -115,16 +121,32 @@ export const HOLD = Object.fromEntries(HOLDS.map((k, i) => [k, i]));
 /** 両手で持つ物。歩くときも話すときも、体の前でかかえたままにする */
 export const BOTH = ['book', 'tray', 'sack', 'lute', 'broom'];
 
+// ---- 街灯 ----
+// 夜が明けるまでは、毎日1本ずつ手入れをする
 const LAMPS = ['lamp_00', 'lamp_04', 'lamp_01', 'lamp_05', 'lamp_02', 'lamp_06', 'lamp_03', 'lamp_07'],
   FAR = ['lamp_10', 'lamp_20', 'lamp_30', 'lamp_40', 'lamp_11', 'lamp_21', 'lamp_31', 'lamp_41'],
   EDGE = ['lamp_12', 'lamp_22', 'lamp_32', 'lamp_42', 'lamp_13', 'lamp_33', 'lamp_43'];
+// 明けたあとは、朝に全部を消し、夕方に全部を灯す。広場の8本と大通りの15本を、歩く道のりがいちばん短い順に回る
+const tour = s => s.split(' ').map(n => 'lamp_' + n),
+  PLAZA = tour('01 00 06 07 02 03 05 04'),
+  AVENUE = tour('10 40 41 11 21 31 33 22 12 43 42 13 32 30 20');
+/** 街灯1本にかける秒数と、手をのばしてから火が変わるまでのティック */
+export const TEND = 3,
+  FLAME = 26;
+/** 街灯を回る。もう済んでいる街灯は、その場で飛ばす(tended) */
+const tend = l => l.map(k => [k, TEND]);
+/** 夜が明けたあと、居場所 spot の街灯は、もう手入れがいらないか。out は消えている街灯。朝は消えていれば、午後は灯っていればよい */
+export const tended = (spot, out, pm) => spot.startsWith('lamp_') && !!out?.[spot] === !pm;
+/** 夜が明けたあと、休んで時を進めたときに消えている街灯。空の時刻ごと。書いていない時刻は、全部灯っている */
+export const OUT = { 1200: PLAZA, 6000: [...PLAZA, ...AVENUE], 7800: [...PLAZA, ...AVENUE], 12400: PLAZA };
+
 /**
  * 住人ごとの一日。
  *   post  … 持ち場。物語で探されている間は、ここで待つ
  *   speed … 歩く速さ(1ティックに進むマス)。省くと 0.11
  *   day   … 区切りごとの [居場所, 秒, しぐさや持ち物の上書き] の並び。最後の場所で、次の区切りを待つ
  *           居場所を並べて書くと、一巡するたびに次の場所へ移る。go は、そこへ歩く間だけ手に持つ物
- *   after … 街に起きた出来事のあと、その区切りの過ごし方を差しかえる
+ *   after … 街に起きた出来事のあと、その区切りの過ごし方を差しかえる。pm は、夜が明けたあとの午後と夜
  *   when  … この出来事のあとにだけ、街にいる
  *   out   … 街の外で暮らしている。会うまでは、手帳の「街の人」に出ない
  */
@@ -599,24 +621,29 @@ export const LIFE = {
     ],
     after: {
       dawn: {
-        // 朝はヨハンの鐘が知らせるので、すぐに街灯を消して回る
-        0: [
-          [LAMPS, 10],
-          ['plaza_call', 0, { act: '', go: '' }],
-        ],
+        // 朝はヨハンの鐘が知らせるので、起きたらすぐに、広場の街灯を消して回る
+        0: [...tend(PLAZA), ['plaza_call', 0, { act: '', go: '' }]],
+        1: [['plaza_call', 10], ...tend(PLAZA), ...tend(AVENUE), ['plaza_call', 0, { act: '', go: '' }]],
         // 飯どきが、夜明け前より短い
         2: [
           ['plaza_call', 8],
           ['inn_b1', 36, { go: '' }],
           ['plaza_call', 0, { act: '', go: '' }],
         ],
-        // 夜どおし時を数えなくてよくなったので、眠れる。朝の前に、街灯をひと回りする
+      },
+      pm: {
+        // 大通りは遠いので、日の高いうちから灯し始める。広場に灯が入るのは、みんなの夕飯のころ
+        1: [['plaza_call', 10], ...tend(AVENUE), ['plaza_call', 0, { act: '', go: '' }]],
+        2: [['plaza_call', 8], ...tend(PLAZA), ...tend(AVENUE), ['plaza_call', 0, { act: '', go: '' }]],
+        // 灯し残しがあれば先に済ませ、遅い夕飯をとる。夜どおし時を数えなくてよくなったので、朝まで眠れる
         3: [
           ['plaza_call', 8],
-          ['teo_fire', 40, { go: '' }],
-          ['teo_bed', 280, { go: '' }],
-          [LAMPS, 10],
-          ['plaza_call', 0, { act: '', go: '' }],
+          ...tend(PLAZA),
+          ...tend(AVENUE),
+          ['inn_b1', 45, { go: '' }],
+          ['teo_fire', 35, { go: '' }],
+          ['teo_bench', 30],
+          ['teo_bed', 0, { go: '' }],
         ],
       },
     },

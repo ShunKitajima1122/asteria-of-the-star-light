@@ -64,6 +64,9 @@ Minecraft 1.26.71と `@minecraft/server` 2.12.0で、実際に測って分かっ
 ## ブロック
 
 - 本体の畑（`farmland`）は、上でとびはねると踏み荒らされ、作物がこわれます。`mobGriefing` を切っていても、プレイヤーはこわせます。飾りの畑には、自作のブロック（`aster:field`・`aster:crop`）を使っています。
+- 本体には、火の消えたランタンがありません。朝に消える街灯には、自作のブロック（`aster:unlit_lantern`）を使います。
+- 自作ブロックの書き方は、`format_version` で変わります。当たり判定（`collision_box`）は、1.26.60から箱の並び（`[{ origin, size }]`）、1.26.70から `[{ min, max }]` です。まちがえると、ブロックがまるごと登録されません。書式の定義は、公式の見本（<https://github.com/Mojang/bedrock-samples>）の `metadata/json_schemas` にあります。ほかのまちがいも、`npm test` がサーバーの記録から見つけます。
+- 透ける所のある絵の描き方（`render_method`）のうち、`alpha_test` と `alpha_test_single_sided` は、遠くから見ると消えます。遠くでも見せたい物は、末尾に `_to_opaque` の付く種類にします。
 - 向きの指定は、ブロックの種類ごとに違います（階段は `weirdo_direction`、扉は `minecraft:cardinal_direction`、看板は別の番号など）。測った表が `generator/kit.mjs` のはじめにあるので、直接指定せず、`kit.mjs` の道具を使ってください。
 - 柵・塀・板ガラスのつながりは、ワールドの保存データに書かれた状態で決まります。自分で書き出すワールドでは、`connect` で計算して書きこみます。
 

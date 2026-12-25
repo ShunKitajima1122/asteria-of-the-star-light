@@ -14,7 +14,7 @@ import { DG } from './systems/dungeon.js';
 import { entOf, touch, syncEntities, undefine, has } from './systems/entities.js';
 import { residents, whereIs } from './core/where.js';
 import { phase, turnTo, pass, stage } from './systems/life.js';
-import { happened, mark, choose } from './systems/town.js';
+import { happened, mark, choose, flames } from './systems/town.js';
 import { LIFE, PHASES, STAGE, DAWN, BEAT, SNAP, lag } from './data/life.js';
 import { ears } from './core/fx.js';
 import { RETURNS, CHATS } from './data/chats.js';
@@ -2445,9 +2445,18 @@ const T = {
     const go = [...residents.values()].filter(n => n.path).length;
     await wait(200);
     log('歩き出した人', go, [...residents.values()].filter(n => n.path).length);
+    // 街灯の火。数は [灯っている, 消えている, まだ灯の入っていない]
+    const lamps = Object.keys(MD.lamps),
+      lampIs = (k, id) => flames(k).every(l => d0().getBlock(l)?.typeId === id),
+      fires = () =>
+        ['minecraft:lantern', 'aster:unlit_lantern', 'minecraft:iron_chain'].map(
+          id => lamps.filter(k => lampIs(k, id)).length,
+        ),
+      teo = () => residents.get('teo');
     // 夜が明けてからの朝は、ヨハンの鐘で始まる
     pass(3);
     await wait(40);
+    ok(fires().join() === '23,0,0', '夜のあいだ、街灯はぜんぶ灯っている', fires());
     {
       const bell = listen('block.bell.hit'),
         rope = signals('oldman');
@@ -2468,6 +2477,48 @@ const T = {
       );
       ok(late.length && late.every(n => n === late[0] && n > 8), '鐘は、綱を引いて、ひと息おくれて鳴る', late);
     }
+    // テオが、朝に街灯を消し、夕方に灯して回る
+    {
+      const hiss = listen('extinguish.candle');
+      ok(await until(() => hiss.length, 900), '朝、街灯を消す音がする', teo().to);
+      ok(
+        lampIs(teo().spot, 'aster:unlit_lantern') &&
+          fires()[1] === 1 &&
+          d3(up(teo().loc, 3), hiss[0]?.at ?? p.location) < 1,
+        'テオが手をのばした街灯だけ、火が消える',
+        [teo().spot, fires()],
+      );
+      ears.on = null;
+      // 休んで時を進めると、その時刻までにテオが回り終えた様子になっている
+      for (const [ph, n, name] of /** @type {[number, number, string][]} */ ([
+        [1, 8, '朝の働きどきには、広場の街灯が消えている'],
+        [2, 23, '昼の飯どきには、街灯がぜんぶ消えている'],
+        [1, 23, '昼すぎの働きどきにも、街灯はぜんぶ消えている'],
+        [2, 8, '夕方の飯どきには、大通りの街灯が灯っている'],
+      ])) {
+        pass(ph);
+        ok(fires().join() === [23 - n, n, 0].join(), name, [w.getTimeOfDay(), fires()]);
+        await wait(10);
+      }
+      const spark = listen('fire.ignite');
+      ok(await until(() => spark.length, 600), '夕方、街灯を灯す音がする', teo().to);
+      const first = teo().spot;
+      ok(lampIs(first, 'minecraft:lantern') && fires()[1] === 7, 'テオが手をのばした街灯に、火が灯る', [
+        first,
+        fires(),
+      ]);
+      ears.on = null;
+      // 灯し残したまま休みどきになったら、もう灯っている街灯は飛ばして、続きから回る
+      w.setTimeOfDay(14300);
+      await until(() => phase() === 3 && teo().spot === 'plaza_call', 300);
+      await until(() => teo().to?.startsWith('lamp_'), 300);
+      const next = teo().to ?? '';
+      ok(
+        next.startsWith('lamp_') && lampIs(next, 'aster:unlit_lantern'),
+        '休みどきになっても、灯し残した街灯から続ける',
+        [first, next],
+      );
+    }
     // 空の時刻で、区切りが変わる
     for (const [t, ph] of [
       [1500, 1],
@@ -2485,6 +2536,15 @@ const T = {
     touch(p, entOf('sword'));
     await wait(20);
     ok(auto.log.length > n0, '剣に触れると、文が出る', auto.log.slice(n0));
+    // はじめからやり直すと、街灯もはじめの様子に戻る
+    w.setTimeOfDay(5000);
+    pass(2);
+    const out = fires();
+    (await import('./systems/player.js')).restart(p);
+    ok(await until(() => fires().join() === '8,0,15', 200), 'やり直すと、広場の街灯だけが灯った、はじめの街に戻る', [
+      out,
+      fires(),
+    ]);
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** 区切り ph の from 秒めから to 秒めまで、街じゅうの住人を見張る。
