@@ -3,6 +3,7 @@ import { world } from '@minecraft/server';
 import MD from '../data/mapdata.js';
 import { NPCS } from '../data/npcs.js';
 import { CHEST_LOOT, CHEST_FIXED, REGIONS } from '../data/world.js';
+import { LIFE } from '../data/life.js';
 import { P, dirty, save } from '../core/store.js';
 import { foes } from '../core/combat.js';
 import { reward } from '../core/stats.js';
@@ -33,6 +34,8 @@ export const DV = Object.fromEntries(
     'lamp_snow',
     'lamp_volcano',
     'board',
+    'bell',
+    'sword',
   ].map((k, i) => [k, i]),
 );
 const defs = new Map(),
@@ -42,7 +45,9 @@ export const entOf = sid => {
   return e?.isValid ? e : null;
 };
 export const has = sid => defs.has(sid);
-/** def = {sid, type:'npc'|'device', v, loc, yaw, lit, name, see?, use(p,e), view(p) → {lit?,hide?,mark?}}。see を付けると、その距離までで、さえぎる物がないときだけ名札を出す(迷宮の名札が地上から透けて見えないように) */
+/** def = {sid, type:'npc'|'device', v, loc, yaw, lit, name, see?, live?, use(p,e), view(p) → {lit?,hide?,mark?}}
+ *   see  … その距離までで、さえぎる物がないときだけ名札を出す(迷宮の名札が地上から透けて見えないように)
+ *   live … 歩き回る住人。loc は systems/life.js が書きかえ続ける。個体は、どこにいても sid で見つけて引き取る。born(e) は、姿を伝え直す関数 */
 export function define(def) {
   defs.set(def.sid, { seen: 0, lit: 0, yaw: 0, ...def });
   if (def.now) safe(() => spawn(defs.get(def.sid)), 'define');
@@ -64,10 +69,24 @@ export const litOf = sid => defs.get(sid)?.lit;
 function dress(e, d) {
   e.setProperty('aster:v', d.v);
   if (d.type === 'device') e.setProperty('aster:lit', d.lit ? 1 : 0);
-  e.nameTag = d.see && !d.now ? '' : (d.name ?? '');
+  e.nameTag = d.see && !d.now ? '' : nameOf(d);
   e.setRotation({ x: 0, y: d.yaw });
   ents.set(d.sid, e);
   d.eid = e.id;
+  d.vis = false;
+  d.born?.(e);
+}
+/** 名札の文。住人がしゃべっている間は、その言葉を上にのせる */
+const nameOf = d => (d.say ? `§f「${d.say}」\n` : '') + (d.name ?? '');
+/** 名札が見えているか */
+export const visible = sid => !!defs.get(sid)?.vis;
+/** 住人の頭の上に、言葉を出す。空にすると消える */
+export function speak(sid, t) {
+  const d = defs.get(sid),
+    e = entOf(sid);
+  if (!d) return;
+  d.say = t;
+  if (e && (d.vis || !d.see)) e.nameTag = nameOf(d);
 }
 function spawn(d) {
   const e = dim().spawnEntity('aster:' + d.type, d.loc);
@@ -78,6 +97,18 @@ function spawn(d) {
 export function syncEntities(force) {
   const ps = players();
   if (!ps.length) return;
+  let live = null;
+  /** 読み込まれている住人を、名前ごとに集める(1回だけ) */
+  const folk = sid => {
+    if (!live) {
+      live = new Map();
+      for (const x of dim().getEntities({ type: 'aster:npc' })) {
+        const k = x.getDynamicProperty('sid');
+        live.set(k, [...(live.get(k) ?? []), x]);
+      }
+    }
+    return live.get(sid) ?? [];
+  };
   for (const d of defs.values()) {
     const nearP = ps.filter(p => d3(p.location, d.loc) < 72);
     if (!nearP.length) continue;
@@ -88,22 +119,23 @@ export function syncEntities(force) {
     let e = entOf(d.sid);
     if (!e) {
       d.seen++;
-      const l = dim()
-        .getEntities({ type: 'aster:' + d.type, location: d.loc, maxDistance: 6 })
-        .filter(x => x.getDynamicProperty('sid') === d.sid);
+      const l = d.live
+        ? folk(d.sid)
+        : dim()
+            .getEntities({ type: 'aster:' + d.type, location: d.loc, maxDistance: 6 })
+            .filter(x => x.getDynamicProperty('sid') === d.sid);
       if (l.length) {
         e = l[0];
         dress(e, d);
         for (const x of l.slice(1)) x.remove();
       } else if (d.seen >= 3) e = spawn(d);
       else continue;
-    } else if (d3(e.location, d.loc) > 0.3) e.teleport(d.loc, { rotation: { x: 0, y: d.yaw } });
+    } else if (!d.live && d3(e.location, d.loc) > 0.3) e.teleport(d.loc, { rotation: { x: 0, y: d.yaw } });
     if (d.see) {
-      const n = nearP.some(
+      d.vis = nearP.some(
         p => d3(p.location, d.loc) < d.see && [0.6, 1.7].some(h => clear(p.getHeadLocation(), up(d.loc, h))),
-      )
-        ? (d.name ?? '')
-        : '';
+      );
+      const n = d.vis ? nameOf(d) : '';
       if (e.nameTag !== n) e.nameTag = n;
     }
     if (d.view)
@@ -126,6 +158,11 @@ export function cleanup(e) {
       const sid = e.getDynamicProperty('sid'),
         d = defs.get(sid);
       if (!d || (ents.get(sid)?.isValid && ents.get(sid).id !== e.id)) e.remove();
+      else if (d.live && ents.get(sid)?.id !== e.id) {
+        // 前に読み込まれていた場所から戻ってきた住人。いまいるはずの場所が見えない所なら、いったん消す
+        if (loaded(d.loc)) dress(e, d);
+        else e.remove();
+      }
     } else if (!foes.has(e.id)) e.remove();
   } catch {}
 }
@@ -141,6 +178,7 @@ export function touch(p, e) {
 }
 export function initEntities() {
   for (const id in MD.npcs) {
+    if (LIFE[id]) continue; // 街の住人は systems/life.js が置く
     const n = NPCS[id],
       l = MD.npcs[id];
     define({
@@ -150,7 +188,7 @@ export function initEntities() {
       loc: l,
       yaw: l.yaw,
       name: `§e${n.name}\n§7${n.title}`,
-      use: (p, e) => talk(p, id, e),
+      use: p => talk(p, id),
       view: p => ({ mark: markOf(P(p).d, id) }),
     });
   }

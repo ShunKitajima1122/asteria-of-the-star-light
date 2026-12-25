@@ -9,15 +9,29 @@ import { initEntities, syncEntities, cleanup } from './systems/entities.js';
 import { initDungeons, tickDungeon, tickTraps } from './systems/dungeon.js';
 import { tickSpawner } from './systems/spawner.js';
 import { tickAI } from './systems/ai.js';
-import { onKill } from './systems/quest.js';
+import { onKill, evt } from './systems/quest.js';
+import { STEP } from './data/quests.js';
 import { initPlayers, tickPlayer, knockout, join } from './systems/player.js';
 import { syncWorld } from './systems/story.js';
+import { gather, tickLife, tickNear, tickResidents } from './systems/life.js';
+import { mark, syncTown } from './systems/town.js';
+import { tickChatter } from './systems/chatter.js';
+import { initBustle, tickBustle } from './systems/bustle.js';
 initCombat();
 initEntities();
 initDungeons();
 initPlayers();
+initBustle();
 on.kill.push(onKill);
 on.knockout = knockout;
+// 頼みごとを終えると、街のどこかが変わる
+evt.gift.push((p, k) => mark('gift_' + k));
+// 長老と話し終えると、街はふだんの暮らしに戻り、星台のふちに剣が眠る
+evt.step.push((p, at) => {
+  if (at !== STEP.FREE) return;
+  gather(false);
+  mark('sword');
+});
 world.afterEvents.worldLoad.subscribe(() => {
   safe(() => {
     const g = world.gameRules;
@@ -48,6 +62,12 @@ world.afterEvents.worldLoad.subscribe(() => {
     },
     'shots',
   );
+  tickResidents();
+  every(1, () => tickLife(), 'life');
+  every(5, () => tickNear(), 'near');
+  every(20, () => tickResidents(), 'residents');
+  every(5, () => tickChatter(), 'chatter');
+  every(1, () => tickBustle(), 'bustle');
   every(4, () => tickAI(), 'ai');
   every(
     5,
@@ -72,6 +92,7 @@ world.afterEvents.worldLoad.subscribe(() => {
     () => {
       tickSpawner();
       syncWorld();
+      syncTown();
     },
     'spawner',
   );

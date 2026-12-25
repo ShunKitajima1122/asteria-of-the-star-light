@@ -1,0 +1,835 @@
+// 住人の一日: 時の区切り・姿勢・しぐさ・手に持つ物・だれがいつどこにいるか
+//   居場所の名前は、建物を描く所(generator の homes・squares・town・places)で付けた物。表と合わなければ、作成が止まる
+
+/** 街の一日。夜が明けるまでは点灯夫テオの拍子木で、明けたあとは空の時刻で区切る */
+export const PHASES = [
+  { id: 'wake', name: '起きどき', sec: 90 },
+  { id: 'work', name: '働きどき', sec: 240 },
+  { id: 'meal', name: '飯どき', sec: 120 },
+  { id: 'rest', name: '休みどき', sec: 150 },
+];
+/** 夜が明けたあとの区切り。[この時刻から, 区切り] */
+export const HOURS = [
+  [0, 0],
+  [1200, 1],
+  [6000, 2],
+  [7800, 1],
+  [12400, 2],
+  [14200, 3],
+  [22800, 0],
+];
+/** 区切りが変わってから動き出すまでの間(ティック)。みんなが同時に歩き出さないように、人ごとにずらす */
+export const lag = (id, ph) => {
+  let h = ph * 37 + 11;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 997;
+  return id === 'teo' ? 0 : 10 + (h % 150);
+};
+/** 姿勢(aster:pose)。居場所を描く generator/rooms.mjs の番号と同じ */
+export const POSE = { stand: 0, walk: 1, sit: 2, sleep: 3, kneel: 4, climb: 5 };
+/** しぐさ(aster:act)。名前ごとの動きは generator/art/gestures.mjs にある。文は手帳に出す */
+export const ACTS = {
+  '': '',
+  hammer: '槌をふるっている',
+  sweep: '掃きそうじをしている',
+  read: '本を読んでいる',
+  write: '書き物をしている',
+  stir: 'なべをまぜている',
+  knead: '生地をこねている',
+  eat: '食べている',
+  drink: '飲んで一息ついている',
+  talk: 'おしゃべりをしている',
+  think: '考えごとをしている',
+  gaze: '空を見上げている',
+  peer: '遠くを見ている',
+  pray: '祈っている',
+  guard: '見張りに立っている',
+  clap: '拍子木を打っている',
+  ring: '鐘の綱をにぎっている',
+  polish: '鐘をみがいている',
+  hoe: '畑をたがやしている',
+  pick: '草花をつんでいる',
+  pour: '水や油を足している',
+  reach: '街灯の手入れをしている',
+  wash: '洗い物をしている',
+  hang: '布を干している',
+  mend: 'つくろい物をしている',
+  draw: '絵を描いている',
+  play: '遊んでいる',
+  spar: 'けいこをしている',
+  aim: '弓のけいこをしている',
+  strum: 'リュートを弾いている',
+  fish: '釣りをしている',
+  poke: '火の番をしている',
+  carry: '荷を運んでいる',
+  grind: '刃を研いでいる',
+  board: '盤で遊んでいる',
+  stretch: 'のびをしている',
+  work: '手仕事をしている',
+  sow: 'えさや種をまいている',
+  warm: '火にあたっている',
+  pet: '猫をなでている',
+};
+export const ACT = Object.fromEntries(Object.keys(ACTS).map((k, i) => [k, i]));
+/** 手に持つ物(aster:hold)。名前ごとの形は generator/art/hands.mjs にある */
+export const HOLDS = [
+  '',
+  'pen',
+  'book',
+  'mug',
+  'spoon',
+  'bread',
+  'tray',
+  'paper',
+  'hammer',
+  'tongs',
+  'sword',
+  'spear',
+  'bow',
+  'cane',
+  'broom',
+  'ladle',
+  'peel',
+  'cloth',
+  'sack',
+  'basket',
+  'brush',
+  'oilcan',
+  'can',
+  'hoe',
+  'rod',
+  'clapper',
+  'lute',
+  'stick',
+  'blanket',
+  'staff',
+  'branch',
+];
+export const HOLD = Object.fromEntries(HOLDS.map((k, i) => [k, i]));
+/** 両手で持つ物。歩くときも話すときも、体の前でかかえたままにする */
+export const BOTH = ['book', 'tray', 'sack', 'lute', 'broom'];
+
+const LAMPS = ['lamp_00', 'lamp_04', 'lamp_01', 'lamp_05', 'lamp_02', 'lamp_06', 'lamp_03', 'lamp_07'],
+  FAR = ['lamp_10', 'lamp_20', 'lamp_30', 'lamp_40', 'lamp_11', 'lamp_21', 'lamp_31', 'lamp_41'],
+  EDGE = ['lamp_12', 'lamp_22', 'lamp_32', 'lamp_42', 'lamp_13', 'lamp_33', 'lamp_43'];
+/**
+ * 住人ごとの一日。
+ *   post  … 持ち場。物語で探されている間は、ここで待つ
+ *   speed … 歩く速さ(1ティックに進むマス)。省くと 0.11
+ *   day   … 区切りごとの [居場所, 秒, しぐさや持ち物の上書き] の並び。最後の場所で、次の区切りを待つ
+ *           居場所を並べて書くと、一巡するたびに次の場所へ移る。go は、そこへ歩く間だけ手に持つ物
+ *   after … 街に起きた出来事のあと、その区切りの過ごし方を差しかえる
+ *   when  … この出来事のあとにだけ、街にいる
+ *   out   … 街の外で暮らしている。会うまでは、手帳の「街の人」に出ない
+ */
+export const LIFE = {
+  elder: {
+    post: 'hall_front',
+    speed: 0.075,
+    go: 'staff',
+    day: [
+      [
+        ['garden_lamp', 30, { go: 'oilcan' }],
+        ['garden_bench', 0],
+      ],
+      [
+        ['hall_desk', 60],
+        ['plaza_pray', 45],
+        ['hall_front', 0],
+      ],
+      [['inn_a2', 0]],
+      [
+        ['hall_board_e', 55],
+        ['hall_bed_e', 0],
+      ],
+    ],
+    after: {
+      zephyr: {
+        0: [
+          ['hall_window', 22],
+          ['garden_bench', 0],
+        ],
+      },
+    },
+  },
+  class: {
+    post: 'temple_altar',
+    speed: 0.09,
+    day: [
+      [
+        ['hall_fire', 20],
+        ['temple_sweep', 0],
+      ],
+      [
+        ['temple_altar', 90],
+        ['temple_pray', 30],
+        ['temple_altar', 0],
+      ],
+      [['inn_b2', 0]],
+      [
+        ['hall_board_o', 60],
+        ['hall_bed_o', 0],
+      ],
+    ],
+  },
+  guild: {
+    post: 'guild_desk',
+    day: [
+      [
+        ['mina_flower', 30],
+        ['guild_board', 0],
+      ],
+      [
+        ['guild_desk', 100],
+        ['guild_shelf', 30],
+        ['guild_desk', 0],
+      ],
+      [['inn_c1', 0]],
+      [
+        ['mina_chair', 70],
+        ['mina_bed', 0],
+      ],
+    ],
+    after: {
+      snow: {
+        0: [
+          ['wash_b', 30],
+          ['guild_board', 0],
+        ],
+      },
+    },
+  },
+  inn: {
+    post: 'inn_desk',
+    day: [
+      [
+        ['inn_laundry', 40],
+        ['inn_board', 0],
+      ],
+      [
+        ['inn_desk', 90],
+        ['stall_buy', 25, { go: 'basket' }],
+        ['inn_laundry2', 30, { go: 'cloth' }],
+        ['inn_desk', 0],
+      ],
+      [
+        ['inn_pot', 12],
+        ['inn_serve', 35, { go: 'tray' }],
+        ['inn_pot', 12],
+        ['inn_serve', 0, { go: 'tray' }],
+      ],
+      [
+        ['inn_front', 25, { go: 'broom' }],
+        ['inn_bed_h', 0],
+      ],
+    ],
+    after: {
+      snow: {
+        1: [
+          ['inn_desk', 90],
+          ['wash_a', 35, { go: 'cloth' }],
+          ['wash_line', 20, { go: 'cloth' }],
+          ['inn_desk', 0],
+        ],
+      },
+      // 桟橋から帰ってくる夫を、起きて待つ
+      dawn: {
+        3: [
+          ['inn_front', 25, { go: 'broom' }],
+          ['inn_desk', 150],
+          ['inn_bed_h', 0],
+        ],
+      },
+    },
+  },
+  smith: {
+    post: 'forge_desk',
+    day: [
+      [
+        ['forge_fire', 40],
+        ['forge_anvil', 0],
+      ],
+      [
+        ['forge_anvil', 60],
+        ['forge_desk', 60],
+        ['armor_visit', 20],
+        ['forge_grind', 30],
+        ['forge_desk', 0],
+      ],
+      [['inn_d0', 0]],
+      [
+        ['gand_fire', 70],
+        ['gand_bed', 0],
+      ],
+    ],
+  },
+  armorer: {
+    post: 'armor_desk',
+    speed: 0.12,
+    day: [
+      [
+        ['lize_tidy', 15],
+        ['armor_loom', 0],
+      ],
+      [
+        ['armor_desk', 60],
+        ['forge_visit', 25],
+        ['armor_anvil', 50],
+        ['armor_desk', 0],
+      ],
+      [['inn_d1', 0]],
+      [
+        ['lize_table', 75],
+        ['lize_bed', 0],
+      ],
+    ],
+  },
+  item: {
+    post: 'item_desk',
+    speed: 0.12,
+    day: [
+      [
+        ['popo_bed', 45],
+        ['popo_stretch', 12],
+        ['item_desk', 0],
+      ],
+      [
+        ['item_desk', 70],
+        ['item_brew', 40],
+        ['item_shelf', 25],
+        ['item_desk', 0],
+      ],
+      [['inn_d2', 0]],
+      [
+        ['popo_table', 75],
+        ['popo_bed', 0],
+      ],
+    ],
+    after: {
+      desert: {
+        1: [
+          ['item_desk', 60],
+          ['stall_nadi_buy', 30],
+          ['item_brew', 40],
+          ['item_desk', 0],
+        ],
+      },
+    },
+  },
+  astro: {
+    post: 'tower_front',
+    speed: 0.1,
+    day: [
+      [['plaza_lamp', 0]],
+      [
+        ['tower_bed', 80],
+        ['tower_map', 55],
+        ['tower_front', 0],
+      ],
+      [['tower_table1', 0]],
+      [
+        ['tower_scope', 60],
+        ['tower_note', 30],
+        ['tower_top', 0],
+      ],
+    ],
+  },
+  library: {
+    post: 'library_desk',
+    speed: 0.13,
+    day: [
+      [
+        ['library_shelf', 45],
+        ['library_desk', 0],
+      ],
+      [
+        ['library_desk', 110],
+        ['bench_e2', 40, { go: 'book' }],
+        ['library_desk', 0, { go: 'book' }],
+      ],
+      [
+        ['inn_visit', 6, { act: 'talk', hold: '' }],
+        ['tower_table2', 0, { go: 'tray' }],
+      ],
+      [
+        ['library_read1', 45],
+        ['library_bed', 0],
+      ],
+    ],
+  },
+  farmer: {
+    post: 'field_gate',
+    go: 'hoe',
+    day: [
+      [
+        ['coop_feed', 30, { go: 'sack' }],
+        ['field_a', 0],
+      ],
+      [
+        ['field_a', 35],
+        ['stall_veg', 70, { go: 'basket' }],
+        ['field_b', 25],
+        ['field_gate', 0],
+      ],
+      [['inn_d3', 0, { go: '' }]],
+      [
+        ['rob_fire', 70, { go: '' }],
+        ['rob_bed', 0, { go: '' }],
+      ],
+    ],
+    after: {
+      dawn: {
+        1: [
+          ['field_c', 45],
+          ['stall_veg', 60, { go: 'basket' }],
+          ['field_gate', 0],
+        ],
+      },
+    },
+  },
+  mei: {
+    post: 'plaza_easel',
+    speed: 0.13,
+    day: [
+      [
+        ['rob_door', 10],
+        ['field_mei', 25, { go: 'basket' }],
+        ['plaza_flower', 0, { go: 'basket' }],
+      ],
+      [
+        ['plaza_easel', 45],
+        ['library_read2', 40],
+        ['base_in2', 35],
+        ['plaza_easel', 0],
+      ],
+      [['inn_d4', 0]],
+      [
+        ['plaza_kid2', 25],
+        ['mei_table', 40],
+        ['mei_bed', 0],
+      ],
+    ],
+  },
+  kid: {
+    post: 'plaza_kid',
+    speed: 0.17,
+    go: 'stick',
+    day: [
+      [
+        ['bakery_front', 30, { go: '' }],
+        ['coop_watch', 18],
+        ['plaza_kid', 0],
+      ],
+      [
+        ['base_in', 40],
+        ['base_top', 25],
+        ['yard_watch', 40],
+        ['base_front', 25],
+        ['plaza_kid', 0],
+      ],
+      [['inn_b4', 0, { go: '' }]],
+      [
+        ['plaza_kid', 25],
+        ['home_floor', 40, { go: '' }],
+        ['home_toto', 0, { go: '' }],
+      ],
+    ],
+  },
+  marta: {
+    post: 'bakery_shop',
+    day: [
+      [
+        ['home_window', 5],
+        ['bakery_knead', 35],
+        ['bakery_oven', 0],
+      ],
+      [
+        ['bakery_shop', 30],
+        ['inn_visit', 20, { go: 'sack' }],
+        ['bench_w2', 35],
+        ['bakery_knead', 30],
+        ['bakery_shop', 0],
+      ],
+      [['inn_b3', 0]],
+      [['home_marta', 0]],
+    ],
+  },
+  oldman: {
+    post: 'bench_w1',
+    speed: 0.075,
+    go: 'cane',
+    day: [
+      [['bell_rope', 0, { go: '', act: 'gaze' }]],
+      [
+        ['bell_top', 40, { go: '' }],
+        ['bench_w1', 60],
+        ['forge_visit2', 0],
+      ],
+      [['inn_a3', 0]],
+      [['home_johan', 0]],
+    ],
+    after: {
+      dawn: {
+        0: [
+          ['bell_rope', 30, { go: '' }],
+          ['bell_view', 0, { go: '' }],
+        ],
+      },
+    },
+  },
+  guard_s: {
+    post: 'gate_s',
+    go: 'spear',
+    day: [
+      [['yard_teach', 0]],
+      [
+        ['gate_in_s', 12],
+        ['gate_s', 0],
+      ],
+      [['inn_c3', 0, { go: '' }]],
+      [
+        ['gate_s', 25],
+        ['home_balt', 0, { go: '' }],
+      ],
+    ],
+  },
+  guard_w: {
+    post: 'gate_w',
+    speed: 0.125,
+    go: 'spear',
+    day: [
+      [
+        ['yard_a', 32],
+        ['bench_e1', 0, { go: '' }],
+      ],
+      [
+        ['gate_w', 80],
+        ['yard_dummy', 45],
+        ['gate_w', 0],
+      ],
+      [['inn_c4', 0, { go: '' }]],
+      [
+        ['mess_c', 45, { go: '' }],
+        ['guard_bed_w', 0, { go: '' }],
+      ],
+    ],
+  },
+  guard_n: {
+    post: 'gate_n',
+    speed: 0.09,
+    go: 'spear',
+    day: [
+      [
+        ['mess_grind', 35, { go: '' }],
+        ['mess_b', 0, { go: '' }],
+      ],
+      [
+        [['gate_n', 'wall_n'], 95],
+        ['temple_pew1', 0, { go: '' }],
+      ],
+      [['mess_a', 0, { go: '' }]],
+      [
+        ['mess_b', 75, { go: '' }],
+        ['guard_bed_n', 0, { go: '' }],
+      ],
+    ],
+  },
+  guard_e: {
+    post: 'gate_e',
+    speed: 0.12,
+    go: 'spear',
+    day: [
+      [['yard_b', 0]],
+      [
+        ['gate_e', 90],
+        ['wall_e', 45],
+        ['gate_e', 0],
+      ],
+      [['inn_c0', 0, { go: '' }]],
+      [
+        [['wall_e', 'temple_pew2'], 45],
+        ['guard_bed_e', 0, { go: '' }],
+      ],
+    ],
+  },
+  teo: {
+    post: 'plaza_call',
+    speed: 0.13,
+    go: 'oilcan',
+    day: [
+      [
+        ['plaza_call', 10],
+        [LAMPS, 10],
+        ['plaza_call', 0, { act: '', go: '' }],
+      ],
+      [
+        ['plaza_call', 10],
+        [FAR, 12],
+        [EDGE, 12],
+        ['teo_bench', 40],
+        ['teo_bed', 45, { go: '' }],
+        ['plaza_call', 0, { act: '', go: '' }],
+      ],
+      [
+        ['plaza_call', 8],
+        ['inn_b1', 50, { go: '' }],
+        ['plaza_call', 0, { act: '', go: '' }],
+      ],
+      [
+        ['plaza_call', 8],
+        ['teo_fire', 40, { go: '' }],
+        [LAMPS, 10],
+        ['plaza_call', 0, { act: '', go: '' }],
+      ],
+    ],
+    after: {
+      // 夜が明けたあとは、飯どきの終わりを鐘が知らせるので、ゆっくり食べられる
+      dawn: {
+        2: [
+          ['plaza_call', 8],
+          ['inn_b1', 0, { go: '' }],
+        ],
+      },
+    },
+  },
+  fisher: {
+    out: true,
+    post: 'pier_fish',
+    speed: 0.1,
+    go: 'rod',
+    day: [
+      [
+        ['hut_front', 25],
+        ['pier_fish', 0],
+      ],
+      [
+        ['pier_fish', 110],
+        ['pier_barrel', 30],
+        ['pier_fish', 0],
+      ],
+      [['hut_table', 0]],
+      [
+        ['hut_fire', 60, { go: '' }],
+        ['hut_bed', 0, { go: '' }],
+      ],
+    ],
+    after: {
+      dawn: {
+        0: [['pier_fish', 0]],
+        2: [['hut_front', 0]],
+        3: [
+          ['inn_gen', 40, { go: '' }],
+          ['inn_bed_g', 0, { go: '' }],
+        ],
+      },
+    },
+  },
+  edda: {
+    post: 'guild_c',
+    day: [
+      [
+        ['guild_window', 40],
+        ['guild_b', 0],
+      ],
+      [
+        ['guild_board2', 35],
+        ['bench_n2', 40],
+        ['yard_target', 45, { go: 'bow' }],
+        ['guild_c', 0],
+      ],
+      [['inn_a1', 0]],
+      [
+        ['guild_map_a', 65],
+        ['guild_bed', 0],
+      ],
+    ],
+  },
+  leo: {
+    when: 'gift_yuki',
+    post: 'guild_d',
+    day: [
+      [
+        ['leo_chair', 35],
+        ['guild_a', 0],
+      ],
+      [
+        ['guild_d', 80],
+        ['bench_e3', 45],
+        ['guild_d', 0],
+      ],
+      [['inn_b0', 0]],
+      [
+        ['guild_map_b', 50],
+        ['leo_bed', 0],
+      ],
+    ],
+  },
+  nadi: {
+    when: 'desert',
+    post: 'stall_nadi',
+    day: [
+      [
+        ['inn_room3', 30],
+        ['stall_nadi', 0],
+      ],
+      [
+        ['stall_nadi', 110],
+        ['item_visit', 35, { go: 'sack' }],
+        ['stall_nadi', 0],
+      ],
+      [['inn_c2', 0]],
+      [
+        ['bench_w3', 40],
+        ['inn_room3', 0],
+      ],
+    ],
+  },
+  luca: {
+    post: 'plaza_song',
+    go: 'lute',
+    day: [
+      [
+        ['inn_room1', 40],
+        ['bench_n1', 0],
+      ],
+      [
+        ['plaza_song', 90],
+        ['bench_n1', 60],
+        ['plaza_song', 0],
+      ],
+      [['inn_a4', 0, { act: 'strum', hold: 'lute' }]],
+      [['inn_room1', 0]],
+    ],
+  },
+  cat: {
+    post: 'cat_hall',
+    speed: 0.15,
+    day: [
+      [
+        ['cat_coop', 15],
+        ['cat_inn', 0],
+      ],
+      [
+        ['cat_stall', 60],
+        ['cat_bench', 90],
+        ['cat_library', 0],
+      ],
+      [['cat_inn', 0]],
+      [['cat_hall', 0]],
+    ],
+  },
+  // 宿営地の4人。街の拍子木は聞こえないが、同じころに起きて、同じころに眠る
+  hermit: {
+    out: true,
+    post: 'hermit_field',
+    speed: 0.075,
+    go: 'cane',
+    day: [
+      [['hermit_field', 0, { go: 'basket' }]],
+      [
+        ['hermit_tree', 70],
+        ['hermit_field', 60, { go: 'basket' }],
+        ['hermit_fire', 0],
+      ],
+      [['hermit_fire', 0]],
+      [
+        ['hermit_table', 60],
+        ['hermit_bed', 0],
+      ],
+    ],
+  },
+  salim: {
+    out: true,
+    post: 'salim_desk',
+    speed: 0.105,
+    day: [
+      [
+        ['salim_well', 35],
+        ['salim_load', 0],
+      ],
+      [
+        ['salim_desk', 100],
+        ['salim_load', 40],
+        ['salim_desk', 0],
+      ],
+      [['salim_fire', 0]],
+      [
+        ['salim_well', 25],
+        ['salim_bed', 0],
+      ],
+    ],
+  },
+  yuki: {
+    out: true,
+    post: 'yuki_look',
+    day: [
+      [
+        ['yuki_look', 30],
+        ['yuki_wood', 0],
+      ],
+      [
+        ['yuki_wood', 50],
+        ['yuki_look', 100],
+        ['yuki_fire', 0],
+      ],
+      [['yuki_fire', 0]],
+      [
+        ['yuki_table', 60],
+        ['yuki_bed', 0],
+      ],
+    ],
+  },
+  igna: {
+    out: true,
+    post: 'igna_look',
+    speed: 0.125,
+    day: [
+      [
+        ['igna_look', 40],
+        ['igna_desk', 0],
+      ],
+      [
+        ['igna_look', 80],
+        ['igna_tent', 45],
+        ['igna_desk', 60],
+        ['igna_look', 0],
+      ],
+      [['igna_fire', 0]],
+      [
+        ['igna_look', 80],
+        ['igna_bed', 0],
+      ],
+    ],
+  },
+};
+/** 夜明けの朝、街の人が並んで待つ所 */
+export const DAWN = Object.fromEntries([
+  ...[
+    'elder',
+    'class',
+    'guild',
+    'inn',
+    'fisher',
+    'smith',
+    'armorer',
+    'item',
+    'astro',
+    'library',
+    'farmer',
+    'mei',
+    'kid',
+    'marta',
+    'guard_s',
+    'guard_w',
+    'guard_n',
+    'guard_e',
+    'teo',
+    'edda',
+    'leo',
+    'nadi',
+    'luca',
+    'cat',
+  ].map((k, i) => [k, 'dawn_' + i]),
+  ['oldman', 'bell_rope'], // 鐘を鳴らしている
+]);
+/** 星灯が戻ったあと、星門の前で帰りを待つ所 */
+export const STAGE = ['stage_0', 'stage_1', 'stage_2'];
