@@ -38,8 +38,10 @@ export const DV = Object.fromEntries(
     'sword',
   ].map((k, i) => [k, i]),
 );
-const defs = new Map(),
+const NEAR = 72, // 遊ぶ人がこの距離まで近づいた物だけを置く
+  defs = new Map(),
   ents = new Map();
+const nearTo = (ps, l) => ps.filter(p => d3(p.location, l) < NEAR);
 export const entOf = sid => {
   const e = ents.get(sid);
   return e?.isValid ? e : null;
@@ -110,7 +112,7 @@ export function syncEntities(force) {
     return live.get(sid) ?? [];
   };
   for (const d of defs.values()) {
-    const nearP = ps.filter(p => d3(p.location, d.loc) < 72);
+    const nearP = nearTo(ps, d.loc);
     if (!nearP.length) continue;
     if (!loaded(d.loc)) {
       d.seen = 0;
@@ -159,8 +161,8 @@ export function cleanup(e) {
         d = defs.get(sid);
       if (!d || (ents.get(sid)?.isValid && ents.get(sid).id !== e.id)) e.remove();
       else if (d.live && ents.get(sid)?.id !== e.id) {
-        // 前に読み込まれていた場所から戻ってきた住人。いまいるはずの場所が見えない所なら、いったん消す
-        if (loaded(d.loc)) dress(e, d);
+        // 前にいた場所で読み込まれた住人。いまいるはずの場所へ動かせないなら、いったん消す
+        if (loaded(d.loc) && nearTo(players(), d.loc).length) dress(e, d);
         else e.remove();
       }
     } else if (!foes.has(e.id)) e.remove();
