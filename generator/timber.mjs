@@ -176,6 +176,8 @@ export function lamp(s, x, z, y = 0) {
   s.slab(x, y + 6, z, 'spruce_slab');
 }
 
+/** 洗濯ひも(自作ブロック)。axis は 'x' か 'z'、hang は下がる物の番号(art/icons.mjs の LINE) */
+export const line = (axis, hang) => P('aster:line', { 'aster:axis': axis === 'x' ? 0 : 1, 'aster:hang': hang });
 /** 畑の作物(自作ブロック)。段階は本体の作物と同じ 0〜7 */
 export const crop = (name, growth) =>
   P('aster:crop', {

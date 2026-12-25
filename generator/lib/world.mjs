@@ -8,8 +8,14 @@ import { NbtWriter, C, Str, I, B, writeNbt, Tag, T } from './nbt.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const DATA = JSON.parse(fs.readFileSync(path.join(here, '../data/blocks.json'), 'utf8'));
 // 自作ブロック(定義は packs.mjs)。本体のブロックと同じ手順で検証・書き出しができるよう、名前と状態を登録する
-Object.assign(DATA.blocks, { 'aster:field': {}, 'aster:crop': { 'aster:kind': 0 } });
+Object.assign(DATA.blocks, {
+  'aster:field': {},
+  'aster:crop': { 'aster:kind': 0 },
+  'aster:line': { 'aster:axis': 0, 'aster:hang': 0 },
+});
 DATA.states['aster:kind'] = ['i', [0, 1, 2, 3, 4, 5, 6, 7, 8]];
+DATA.states['aster:axis'] = ['i', [0, 1]];
+DATA.states['aster:hang'] = ['i', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]];
 const BLOCK_VERSION = 18168865; // 1.21.60.33 (現行クライアントが保存する値)
 // 1.26.71のサーバーが平坦ワールド(シード1)のチャンクに付けるメタデータと同一のもの
 const META_HASH = Buffer.from('f667eaef3d2a0e7d', 'hex');
@@ -88,7 +94,7 @@ export { withState };
 // ブロック分類 (パレット番号ごとに遅延計算)
 const cls = [];
 const NONSOLID =
-  /^(air|light_block.*|structure_void|short_grass|tall_grass|fern|large_fern|.*torch|vine|glow_lichen|dandelion|poppy|blue_orchid|allium|azure_bluet|.*_tulip|oxeye_daisy|cornflower|lily_of_the_valley|wither_rose|sunflower|lilac|rose_bush|peony|deadbush|short_dry_grass|tall_dry_grass|bush|firefly_bush|leaf_litter|wildflowers|pink_petals|torchflower.*|pitcher.*|open_eyeblossom|closed_eyeblossom|cactus_flower|wheat|carrots|potatoes|beetroot|brown_mushroom|red_mushroom|crimson_roots|warped_roots|nether_sprouts|crimson_fungus|warped_fungus|hanging_roots|spore_blossom|.*sapling|sweet_berry_bush|reeds|web|fire|soul_fire|.*button|lever|.*pressure_plate|.*sign|.*banner|.*carpet|waterlily|seagrass|kelp|aster:crop|.*rail|ladder|cave_vines.*|twisting_vines|weeping_vines|.*wire.*|pale_hanging_moss|resin_clump|sculk_vein|mangrove_propagule)$/;
+  /^(air|light_block.*|structure_void|short_grass|tall_grass|fern|large_fern|.*torch|vine|glow_lichen|dandelion|poppy|blue_orchid|allium|azure_bluet|.*_tulip|oxeye_daisy|cornflower|lily_of_the_valley|wither_rose|sunflower|lilac|rose_bush|peony|deadbush|short_dry_grass|tall_dry_grass|bush|firefly_bush|leaf_litter|wildflowers|pink_petals|torchflower.*|pitcher.*|open_eyeblossom|closed_eyeblossom|cactus_flower|wheat|carrots|potatoes|beetroot|brown_mushroom|red_mushroom|crimson_roots|warped_roots|nether_sprouts|crimson_fungus|warped_fungus|hanging_roots|spore_blossom|.*sapling|sweet_berry_bush|reeds|web|fire|soul_fire|.*button|lever|.*pressure_plate|.*sign|.*banner|.*carpet|waterlily|seagrass|kelp|aster:crop|aster:line|.*rail|ladder|cave_vines.*|twisting_vines|weeping_vines|.*wire.*|pale_hanging_moss|resin_clump|sculk_vein|mangrove_propagule)$/;
 const PARTIAL =
   /(slab|stairs|fence|wall|pane|bars|door|chest|bed$|campfire|candle|lantern$|chain$|end_rod|lightning_rod|anvil|cauldron|hopper|bell|lectern|grindstone|brewing_stand|enchanting_table|flower_pot|skull|head$|decorated_pot|azalea$|cactus|bamboo$|dripleaf|dripstone|amethyst_cluster|amethyst_bud|snow_layer|composter|farmland|grass_path|conduit|coral|shelf|scaffolding|sea_pickle|turtle_egg|stonecutter|heavy_core|soul_sand|honey_block|mud$|chorus)/;
 export function info(id) {

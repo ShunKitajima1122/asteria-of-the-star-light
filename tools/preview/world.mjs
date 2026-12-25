@@ -202,9 +202,14 @@ if (!isMainThread) {
         if (best < Infinity) {
           const px = ox + dx * best - x,
             py = oy + dy * best - y,
-            pz = oz + dz * best - z;
-          if (!shadow) mark(id, x, y, z, face, face < 4 ? px : pz, face < 2 ? pz : 1 - py, water);
-          return best;
+            pz = oz + dz * best - z,
+            u = face < 4 ? px : pz,
+            v = face < 2 ? pz : 1 - py;
+          // see: 絵の透ける所から、向こうが見える
+          if (!b.see || (face > 1 && tex[texel(b, face, u, v) + 3] > 100)) {
+            if (!shadow) mark(id, x, y, z, face, u, v, water);
+            return best;
+          }
         }
       } else if (kind === KIND.cross && !shadow) {
         // 2枚の板をななめに組んだ形

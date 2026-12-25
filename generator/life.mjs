@@ -438,7 +438,15 @@ export function buildLife(w, MD) {
       }
       return known.get(id);
     };
-  const turns = {};
+  const turns = {},
+    turned = new Map();
+  for (const [k, l] of Object.entries(MD.turns))
+    for (const [x, y, z] of l) {
+      const at = `${x},${y},${z}`;
+      // やり直したときに、もとの様子へ戻らなくなる
+      if (turned.has(at)) throw new Error(`${at} を、2つの出来事(${turned.get(at)} と ${k})で変えている`);
+      turned.set(at, k);
+    }
   for (const [k, l] of Object.entries(MD.turns))
     turns[k] = l.map(([x, y, z, id]) => [x, y, z, st(w.get(x, y, z)), st(id)]);
   MD.turns = { states, at: turns };

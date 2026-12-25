@@ -1,10 +1,10 @@
 // 灯の街ルーメンの、家の外まわり: 仕事場・庭・物干し・薪。外から見て、だれがどう暮らす家なのかが分かるようにする
 //   木を植えたあと、草花を散らす前に描く。空いた場所を探して木を植えるので、先に描くと木がすべて動く
-import { P, AIR } from './lib/world.mjs';
+import { P, PAL, AIR, info } from './lib/world.mjs';
 import { Site } from './kit.mjs';
 import { TOWN } from './layout.mjs';
 import { hash3 } from './lib/noise.mjs';
-import { crop } from './timber.mjs';
+import { crop, line } from './timber.mjs';
 import { Room, turn } from './rooms.mjs';
 
 /** 荷車。(x,z)が荷台の手前で、+z へ引き手がのびる。load=荷台にのせる物 [手前, 奥] */
@@ -36,6 +36,30 @@ function trodden(s, x0, z0, x1, z1, seed, ids = ['coarse_dirt', 'grass_path', 'p
       const h = hash3(x, seed, z);
       if (h < 0.78) s.set(x, 0, z, ids[Math.floor((h / 0.78) * ids.length)]);
     }
+}
+/** 洗濯ひもに下がる物の記号。番号は art/icons.mjs の LINE */
+const HUNG = { '.': 0, s: 1, h: 2, t: 3, n: 4, k: 5, p: 6, f: 7, g: 8, e: 10 };
+/** 大通りをまたぐ洗濯ひも。東西(axis='x')か南北('z')へ、通りのまん中から壁に当たるまで張る
+ *   now   … 下がっている物を、西か北の端から順に。空なら、はじめはひももない
+ *   later … 出来事のあとに変わる物 { 出来事の名前: now と同じ長さの文 }。_ は変えない */
+function clothesline(t, MD, axis, at, y, now, later = {}) {
+  const spot = q => (axis === 'x' ? [q, y, at] : [at, y, q]),
+    id = q => t.w.get(...t.at(...spot(q)));
+  let a = 0,
+    b = 1;
+  while (id(a) === AIR && a > -12) a--;
+  while (id(b) === AIR && b < 12) b++;
+  const flush = i => info(i).full || PAL[i].states.upside_down_bit,
+    // 屋根の段の低いほうには届かないので、端のひもを長くする
+    eave = axis === 'x' && !flush(id(b)) && PAL[id(b)].states.weirdo_direction === 0;
+  if (!flush(id(a)) || !(flush(id(b)) || eave))
+    throw new Error(`洗濯ひもを結べない ${spot(a)} ${PAL[id(a)].name} / ${spot(b)} ${PAL[id(b)].name}`);
+  for (const l of [now, ...Object.values(later)].filter(Boolean))
+    if (l.length !== b - a - 1) throw new Error(`洗濯ひもの長さは ${b - a - 1} マス: ${l}`);
+  const hang = (l, k) => line(axis, eave && k === b - a - 2 ? 9 : HUNG[l[k]]);
+  for (const [key, l] of Object.entries(later))
+    [...l].forEach((c, k) => c !== '_' && turn(MD, key, t, ...spot(a + 1 + k), hang(l, k)));
+  [...now].forEach((_, k) => t.set(...spot(a + 1 + k), hang(now, k)));
 }
 
 export function buildYards(w, MD) {
@@ -284,6 +308,24 @@ export function buildYards(w, MD) {
   }
   // ---- 星読みの塔: 昼に眠る人の、戸口の札 ----
   S(-10, -46, 3).wallSign(1, 3, 1, 's', '働きどきは\n寝ています\n星の話なら\n休みどきに');
+  // ---- 洗濯ひも: 大通りをはさんだ向かいどうしが、窓の下から窓の下へ張る ----
+  {
+    const hang = (...a) => clothesline(t, MD, ...a);
+    // パン屋の2階から、向かいの灯守の家へ。靴下は、いつも片方しかない
+    hang('z', -24, 6, '.hn.tk.h.');
+    // ポポとリゼの家から、テオの家の屋根へ
+    hang('x', 42, 4, '.pt.p..h..');
+    hang('x', 48, 4, '.e.hn..e..');
+    // 灯火亭のシーツ。洗い場に水が戻ると、ひもいっぱいに干せるようになる
+    hang('z', 38, 4, '.s.....s.', { snow: '__ss_ss__' });
+    hang('z', 42, 4, '.t..h....', { snow: '___s__ss_' });
+    // 夜が明けると、子どもたちの縫った旗がならぶ
+    hang('x', -24, 6, '', { dawn: 'fgfgfgfgf' });
+    hang('x', -32, 6, '', { dawn: 'gfgfgfgfg' });
+    hang('z', -28, 6, '', { dawn: 'fgfgfgfgf' });
+    hang('z', 40, 4, '', { dawn: 'fgfgfgfgf' });
+    hang('x', 45, 4, '', { dawn: 'fgfgfgfgf.' });
+  }
   // ---- 灯守の家: 荒れた庭。星灯が戻るたびに、街のだれかが草をぬき、花を植えていく ----
   {
     const wild = ['short_dry_grass', 'deadbush', 'tall_dry_grass'],

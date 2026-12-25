@@ -9,7 +9,7 @@ import './art/people.mjs';
 import { NPCS as NPC_ORDER } from './art/people.mjs';
 import { HANDS, GESTURES, ANIMATE, INIT, SETUP, SCALE } from './art/gestures.mjs';
 import { M as DV, DEVICES } from './art/devices.mjs';
-import { ICONS, GLYPH, glyphSheet, PART, BLOCKS, ARMOR } from './art/icons.mjs';
+import { ICONS, GLYPH, glyphSheet, PART, BLOCKS, LINE, ARMOR } from './art/icons.mjs';
 import { ANIMATIONS, rigOf } from './art/anims.mjs';
 import { PARTICLES } from './art/particles.mjs';
 import { Canvas, encodePng, shade, blend } from './art/canvas.mjs';
@@ -79,6 +79,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     'tile.aster:seal.name': '夜の封印',
     'tile.aster:bridge.name': '光の橋',
     'tile.aster:unlit_lantern.name': '火の消えた街灯',
+    'tile.aster:line.name': '洗濯ひも',
     'tile.aster:field.name': '畑',
     'tile.aster:crop.name': '作物',
     'entity.aster:shot.name': '弾',
@@ -586,6 +587,19 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
   rp('textures/item_texture.json', { resource_pack_name: 'aster', texture_name: 'atlas.items', texture_data: tex });
   // ---- ブロック ----
   for (const k in BLOCKS) png('textures/aster/blocks/' + k, BLOCKS[k]);
+  const lines = Object.keys(BLOCKS).filter(k => k.startsWith('line_'));
+  // コマを縦に並べた絵は、ここに書いた物だけが動く
+  rp(
+    'textures/flipbook_textures.json',
+    lines
+      .filter(k => BLOCKS[k].h > 16)
+      .map(k => ({
+        flipbook_texture: 'textures/aster/blocks/' + k,
+        atlas_tile: 'aster_' + k,
+        ticks_per_frame: 5,
+        blend_frames: false,
+      })),
+  );
   rp('textures/terrain_texture.json', {
     resource_pack_name: 'aster',
     texture_name: 'atlas.terrain',
@@ -595,6 +609,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
       aster_seal: { textures: 'textures/aster/blocks/seal' },
       aster_bridge: { textures: 'textures/aster/blocks/bridge' },
       aster_lamp: { textures: 'textures/aster/blocks/lamp' },
+      ...Object.fromEntries(lines.map(k => ['aster_' + k, { textures: 'textures/aster/blocks/' + k }])),
       aster_field_top: { textures: 'textures/blocks/farmland_wet' },
       aster_field_side: { textures: 'textures/blocks/dirt' },
       ...Object.fromEntries(CROPS.map((t, i) => ['aster_crop_' + i, { textures: 'textures/blocks/' + t }])),
@@ -605,6 +620,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     'aster:seal': { sound: 'amethyst_block' },
     'aster:bridge': { sound: 'glass' },
     'aster:unlit_lantern': { sound: 'lantern' },
+    'aster:line': { sound: 'cloth' },
     'aster:field': { sound: 'gravel' },
     'aster:crop': { sound: 'grass' },
   });
@@ -734,6 +750,81 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
         light_dampening: 0,
         ...solid,
       }),
+    },
+  });
+  // 洗濯ひも: 大通りをまたいで、向かいの家どうしが張る(yards.mjs)。aster:hang は下がる物(icons.mjs の LINE)、aster:axis は向き 0=東西 1=南北
+  const strip = part(0, 0, 16, 1),
+    knot = part(0, 0, 1, 1),
+    // 形のファイルは、東西も逆に書く。xのマイナスの側が東
+    rope = east => ({
+      origin: [-8 - east, 15, -0.5],
+      size: [16 + east, 1, 1],
+      uv: { north: strip, south: strip, up: strip, down: strip, east: knot, west: knot },
+    }),
+    cloth = {
+      origin: [-8, 0, 0],
+      size: [16, 15, 0],
+      // まっすぐ下げると、横から見たときに消えて見える。風を受けたように、少しかたむける
+      pivot: [0, 15, 0],
+      rotation: [6, 0, 0],
+      // 表と裏で、布の形がずれないように、片方は絵を左右に返す
+      uv: { north: part(16, 1, -16, 15), south: part(0, 1, 16, 15) },
+    };
+  rp('models/blocks/line.geo.json', {
+    format_version: '1.12.0',
+    'minecraft:geometry': Object.entries({ rope: [rope(0)], rope_end: [rope(8)], line: [rope(0), cloth] }).map(
+      ([k, cubes]) => ({
+        description: {
+          identifier: 'geometry.aster.' + k,
+          texture_width: 16,
+          texture_height: 16,
+          visible_bounds_width: 3,
+          visible_bounds_height: 2,
+          visible_bounds_offset: [0, 0.5, 0],
+        },
+        bones: [{ name: 'line', pivot: [0, 0, 0], cubes }],
+      }),
+    ),
+  });
+  const hung = k => ({
+    '*': {
+      texture: 'aster_line_' + k,
+      render_method: 'alpha_test_single_sided_to_opaque',
+      ambient_occlusion: 0,
+      face_dimming: false,
+    },
+  });
+  bp('blocks/line.json', {
+    format_version: '1.26.70',
+    'minecraft:block': {
+      description: {
+        identifier: 'aster:line',
+        menu_category: { category: 'none' },
+        states: { 'aster:axis': [0, 1], 'aster:hang': LINE.map((_, k) => k) },
+      },
+      components: mc({
+        geometry: 'geometry.aster.rope',
+        material_instances: hung(0),
+        collision_box: false,
+        selection_box: false,
+        map_color: '#b0a080',
+        light_dampening: 0,
+        ...solid,
+      }),
+      permutations: [
+        {
+          condition: `q.block_state('aster:axis') == 1`,
+          components: mc({ transformation: { rotation: [0, 90, 0] } }),
+        },
+        ...LINE.map((item, k) => ({
+          condition: `q.block_state('aster:hang') == ${k}`,
+          components: mc(
+            item
+              ? { geometry: 'geometry.aster.line', material_instances: hung(k) }
+              : { geometry: 'geometry.aster.rope_end' },
+          ),
+        })).slice(1),
+      ],
     },
   });
   // 畑と作物: 本体の畑は、上でとびはねると踏みあらされて作物が消えるので、こわれない自前のブロックにする。aster:kind は CROPS の番号(generator/town.mjs の crop と同じ)
