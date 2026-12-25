@@ -47,7 +47,7 @@ npm run check
 
 ## 変えたいものと場所
 
-いまの内容（台詞、日課、敵の能力、宝箱の中身など）は、仕様書の `docs/spec.html` で一覧にしています。取り出したフォルダーの中のファイルを、ブラウザーで開いてください。GitHubの画面では読めないので、1つだけほしいときは、[ファイルのページ](docs/spec.html)の「Download raw file」で保存してから開きます。
+いまの内容（台詞、日課、敵の能力、宝箱の中身など）は、[仕様書](https://shunkitajima1122.github.io/asteria-of-the-star-light/)で一覧にしています。物語の結末や謎解きの答えまで書いてあるので、先に遊ぶことをおすすめします。元のファイルは `docs/spec.html` で、取り出したフォルダーの中の物をブラウザーで開いても読めます。
 
 | 変えたいもの | 場所 |
 | --- | --- |
@@ -71,7 +71,7 @@ npm run check
 | [参加の手引き](CONTRIBUTING.md) | 不具合の知らせ方と、直してから提案するまでの手順 |
 | [利用条件](LICENSE.md) | 自由にできることと、禁止されていること |
 | [AGENTS.md](AGENTS.md) | AI向けの説明書（Claude CodeやCodexなどが自動で読みます） |
-| [仕様書](docs/spec.html) | 物語・住人・台詞・敵とボス・迷宮・職業と装備の、細かい仕様（ブラウザーで開く、1つのHTMLファイル） |
+| [仕様書](https://shunkitajima1122.github.io/asteria-of-the-star-light/) | 物語・住人・台詞・敵とボス・迷宮・職業と装備の、細かい仕様（元は `docs/spec.html`） |
 | [しくみ](docs/architecture.md) | 作る流れ、スクリプトの組み立て、変えると影響が大きいもの |
 | [統合版の落とし穴](docs/bedrock-notes.md) | 実際に測って分かった、公式の説明にない挙動 |
 | [試験と確かめ方](docs/testing.md) | 点検・自動プレイ・絵での確認・実際のゲームでの確認 |
