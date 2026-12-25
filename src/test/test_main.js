@@ -15,7 +15,7 @@ import { entOf, touch, syncEntities, undefine, has } from './systems/entities.js
 import { residents, whereIs } from './core/where.js';
 import { phase, turnTo, stage } from './systems/life.js';
 import { happened, mark, choose } from './systems/town.js';
-import { LIFE, PHASES, STAGE, DAWN } from './data/life.js';
+import { LIFE, PHASES, STAGE, DAWN, lag } from './data/life.js';
 import { RETURNS, CHATS } from './data/chats.js';
 import { NPCS as PEOPLE } from './data/npcs.js';
 import { basic, cast, cleave } from './systems/skills.js';
@@ -2233,15 +2233,30 @@ const T = {
         .getBlockLocationIterator(),
     ];
     hpC(p).setCurrentValue(1);
-    pf(/^休みどきまで/);
+    pf(/^働きどきまで/);
+    const day = WD().life.n;
     // interactWithBlock では、触れたときのイベントが起きない
     p.useItemInSlotOnBlock(0, beds[0], mc.Direction.Up);
     await wait(60);
-    ok(phase() === 3 && hpR(p) > 0.99 && d.rest === 'town', '灯守の家で休むと、選んだ区切りまで時が進む', [
+    ok(phase() === 1 && hpR(p) > 0.99 && d.rest === 'town', '灯守の家で休むと、選んだ区切りまで時が進む', [
       PHASES[phase()].name,
       hpR(p),
       d.rest,
     ]);
+    {
+      // 動き出すのが遅い人は、まだ起きどきの最後の居場所にいるところ
+      const l = [...residents.values()].filter(n => lag(n.id, 1) > 60 && !n.call),
+        off = l.filter(
+          n =>
+            ![].concat(LIFE[n.id].day[0].at(-1)[0]).includes(n.spot) ||
+            (entOf(n.sid) && d3(entOf(n.sid).location, n.loc) > 0.3),
+        );
+      ok(
+        l.length > 6 && !off.length && WD().life.n === day + 1,
+        `街の人も、飯どきから翌朝までを過ごしている(${l.length}人)`,
+        off.map(n => [n.id, n.spot]),
+      );
+    }
     // 手帳
     const o = auto.log.length;
     pf(/^街の人/, /^バルト/, /^この人をさがす/);

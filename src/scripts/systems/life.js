@@ -45,12 +45,28 @@ export function turnTo(ph = (clock().ph + 1) % PHASES.length) {
   }
   if (!WD().gather) for (const f of evtPhase) safe(() => f(ph), 'phase');
 }
-/** 休んで、その区切りまで時を進める */
+/** 休んで、その区切りまで時を進める。街の人も、間の時を過ごし終えた所から、次の区切りを始める */
 export function pass(ph) {
-  if (!WD().dawn) return turnTo(ph);
-  const t = world.getTimeOfDay(),
-    at = HOURS.filter(([, k]) => k === ph).map(([h]) => h);
-  world.setTimeOfDay(at.find(h => h > t) ?? at[0]);
+  const c = clock();
+  let was = (ph + PHASES.length - 1) % PHASES.length,
+    over = ph <= c.ph; // 起きどきをまたいで、次の日になるか
+  if (WD().dawn) {
+    // 夜が明けたあとは、1日のうちに同じ区切りが2度あるので、直前の区切りも空の時刻の表から決める
+    const t = world.getTimeOfDay(),
+      l = HOURS.map(([h, k], i) => ({ h, k, was: HOURS.at(i - 1)[1] })).filter(o => o.k === ph && o.was !== ph),
+      o = l.find(o => o.h > t) ?? l[0];
+    world.setTimeOfDay(o.h);
+    was = o.was;
+    over = c.ph > 0 && o.h <= t;
+  }
+  if (ph && over) c.n++; // 起きどきそのものは、turnTo が数える
+  c.ph = was;
+  for (const n of residents.values()) {
+    if (n.call || n.stay) continue;
+    const s = stopOf(n, plan(n).length - 1);
+    appear(n, s.spot, s.o);
+  }
+  turnTo(ph);
 }
 function tickClock() {
   const c = clock(),
@@ -153,6 +169,18 @@ function settle(n, id, o = {}) {
   n.hold = o.hold ?? s.hold ?? '';
   n.fix = 3;
 }
+/** 歩かずに、居場所 id に着いていたことにする。暗転の間に呼ぶ */
+function appear(n, id, o) {
+  settle(n, id, o);
+  n.yaw = n.face;
+  n.chat = 0;
+  const e = entOf(n.sid);
+  if (!e) return;
+  // 行き先が読み込まれていなければ、いったん消す。人が近づいたときに、そこへ出し直される
+  if (!loaded(n.loc)) return e.remove();
+  e.teleport(n.loc, { rotation: { x: 0, y: n.yaw } });
+  dress(n);
+}
 /** 居場所 id へ歩き出す */
 function walk(n, id, o = {}) {
   const s = MD.spots[id];
@@ -249,10 +277,7 @@ export function gather(on) {
     n.call = DAWN[n.id];
     n.step = -1;
     n.left = Infinity;
-    settle(n, n.call);
-    n.yaw = n.face;
-    entOf(n.sid)?.teleport(n.loc, { rotation: { x: 0, y: n.yaw } });
-    dress(n);
+    appear(n, n.call);
   }
 }
 /** 1ティックに1回。歩く人を進め、着いた人の向きを直す */
