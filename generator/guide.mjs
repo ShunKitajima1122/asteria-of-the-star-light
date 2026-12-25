@@ -10,6 +10,7 @@ import { LIGHTS, DUNGEONS } from '../src/scripts/data/world.js';
 import { BOSSES } from '../src/scripts/data/enemies.js';
 import { NPCS } from '../src/scripts/data/npcs.js';
 import { PHASES } from '../src/scripts/data/life.js';
+import { MAPS } from './layout.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   MD = JSON.parse(fs.readFileSync(path.join(ROOT, 'build/mapdata.json'), 'utf8'));
 const img = (f, t) =>
@@ -17,8 +18,7 @@ const img = (f, t) =>
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // ---- 地図の印 ----
-const M = { x0: -235, w: 470, z0: -420, h: 660 },
-  T = { x0: -71.5, w: 144, z0: -71.5, h: 144 };
+const { world: M, town: T } = MAPS;
 const pos = (b, p) =>
   `left:${(((p.x - b.x0) / b.w) * 100).toFixed(2)}%;top:${(((p.z - b.z0) / b.h) * 100).toFixed(2)}%`;
 const ORDER = ['forest', 'desert', 'snow', 'volcano', 'castle'];

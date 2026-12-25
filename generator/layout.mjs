@@ -14,6 +14,11 @@ export const CAMPS = {
   snow: { x: 122, z: -94, name: '白銀の山小屋' },
   volcano: { x: 116, z: 92, name: '灰かぶり観測所' },
 };
+/** 遊び方ガイドと仕様書にのせる地図の絵(generator/data の map.webp と town.webp)が、写している範囲 */
+export const MAPS = {
+  world: { x0: -235, z0: -420, w: 470, h: 660 },
+  town: { x0: -71.5, z0: -71.5, w: 144, h: 144 },
+};
 export const GATES = {
   // 迷宮の入口(前庭の中心)
   forest: { x: -176, z: -140 },
