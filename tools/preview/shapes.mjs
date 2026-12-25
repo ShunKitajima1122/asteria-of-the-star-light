@@ -2,6 +2,7 @@
 //   本体の画像は再配布できないので、面ごとの平均の色だけを block-colors.json に控えてある
 //   書き方: "上 下 横 正面"。1つしかなければ全部の面が同じ。それぞれ「色,明るさのばらつき,絵のある割合」
 import { readJson, ROOT } from '../lib/files.mjs';
+import { BLOCKS } from '../../generator/art/icons.mjs';
 const COLORS = readJson(ROOT + '/tools/preview/block-colors.json');
 /** 自作のブロック */
 Object.assign(COLORS, {
@@ -235,7 +236,22 @@ export function shapesOf(palette) {
     }
     return index.get(key);
   };
+  /** 洗濯ひも。自分で描いた絵を、そのまま使う(ゆれる絵の、はじめのコマ) */
+  const line = s => {
+    const first = c => pictures.push(new Uint8Array(c.d.subarray(0, 1024))) - 1,
+      side = first(BLOCKS['line_' + s['aster:hang']] ?? BLOCKS.line_0),
+      rope = first(BLOCKS.line_0);
+    return {
+      kind: KIND.boxes,
+      tex: s['aster:axis'] ? [rope, rope, rope, rope, side, side] : [rope, rope, side, side, rope, rope],
+      tint: 0,
+      light: 0,
+      see: true,
+      boxes: [s['aster:axis'] ? box(7.6, 0, 0, 8.4, 16, 16) : box(0, 0, 7.6, 16, 16, 8.4)],
+    };
+  };
   const blocks = palette.map(({ name: n, states: s }) => {
+    if (n === 'aster:line') return line(s);
     const level = /^light_block_(\d+)$/.exec(n)?.[1],
       b = {
         kind: KIND.cube,
