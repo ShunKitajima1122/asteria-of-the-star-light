@@ -12,7 +12,7 @@ import { tickAI } from './systems/ai.js';
 import { onKill, evt } from './systems/quest.js';
 import { STEP } from './data/quests.js';
 import { initPlayers, tickPlayer, knockout, join } from './systems/player.js';
-import { syncWorld } from './systems/story.js';
+import { syncWorld, syncSky } from './systems/story.js';
 import { gather, tickLife, tickNear, tickResidents } from './systems/life.js';
 import { mark, syncTown } from './systems/town.js';
 import { tickChatter } from './systems/chatter.js';
@@ -64,6 +64,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   );
   tickResidents();
   every(1, () => tickLife(), 'life');
+  every(2, () => syncSky(), 'sky');
   every(5, () => tickNear(), 'near');
   every(20, () => tickResidents(), 'residents');
   every(5, () => tickChatter(), 'chatter');

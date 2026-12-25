@@ -9,7 +9,7 @@ import { P, WD, save } from './core/store.js';
 import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, yawOf } from './core/util.js';
 import { foes, alive, foeR, setFoeR, strike, probe, inside, spawnFoe, removeFoe } from './core/combat.js';
 import { STEP, MAIN, SUBS } from './data/quests.js';
-import { CHEST_LOOT, CHEST_FIXED } from './data/world.js';
+import { TIMES, NIGHT, LIGHT_IDS, CHEST_LOOT, CHEST_FIXED } from './data/world.js';
 import { S, hpR, hpC, full, refresh, give, count, gainExp, need, hp } from './core/stats.js';
 import { DG } from './systems/dungeon.js';
 import { entOf, touch, syncEntities, undefine, has } from './systems/entities.js';
@@ -954,7 +954,7 @@ const T = {
     ok(phase() === 1, '街の時は、前の続きから始まる', PHASES[phase()].name);
     ok(happened('gift_rob') && MD.turns.at.gift_rob.every(turned), '頼みごとのしるしも残っている');
     ok(br() === 'aster:bridge', '光の橋が残っている', br());
-    ok(Math.abs(w.getTimeOfDay() - 12500) < 70, '空の明るさが進行どおり', w.getTimeOfDay());
+    ok(w.getTimeOfDay() === TIMES[2], '空の明るさが進行どおり', w.getTimeOfDay());
     await tp(p, { x: 0.5, y: 70, z: -60.5 });
     await wait(60);
     let c = cnt();
@@ -3193,6 +3193,10 @@ const T = {
     setup(p, 'sword', 26, 5, 0, 5, 0);
     P(p).d.main = STEP.CAPE;
     P(p).invul = now() + 1e6;
+    const moon = w.getMoonPhase();
+    for (const k of LIGHT_IDS) WD().lights[k] = 1;
+    await wait(10);
+    ok(w.getTimeOfDay() === TIMES[4], '4つの星灯が戻ったときの空', w.getTimeOfDay());
     const cs = MD.bridge.steps.map(([z, S]) => ({ z, y: Math.ceil(S / 2) - 1 })),
       junk = ['leaf_litter', 'short_grass', 'azalea_leaves', 'snow_layer', 'red_mushroom'];
     let put = 0;
@@ -3231,6 +3235,14 @@ const T = {
       着いた所: ['x', 'y', 'z'].map(k => +p.location[k].toFixed(1)),
       いちばん低い所: +low.toFixed(1),
     });
+    ok(w.getTimeOfDay() === NIGHT && w.getMoonPhase() === moon, '城では夜が深くなり、月の形は変わらない', [
+      w.getTimeOfDay(),
+      moon,
+      w.getMoonPhase(),
+    ]);
+    await tp(p, MD.warps.town);
+    await wait(10);
+    ok(w.getTimeOfDay() === TIMES[4], '街へ帰ると、空も元の明るさに戻る', w.getTimeOfDay());
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   async solve(p, D, i) {
