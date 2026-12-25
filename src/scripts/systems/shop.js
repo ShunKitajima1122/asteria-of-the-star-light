@@ -21,12 +21,14 @@ import { LIGHTS, LIGHT_IDS } from '../data/world.js';
 import MD from '../data/mapdata.js';
 import { cleared, huntOffers, huntAccept, huntFinish, starReady } from './quest.js';
 import { setRest, fade, warpTo, register } from './warp.js';
-import { fmt, later } from '../core/util.js';
+import { fmt, later, players, hd } from '../core/util.js';
 import { banner } from '../core/screen.js';
 import { psnd, fx } from '../core/fx.js';
 import G from '../data/glyph.js';
 import { gearSync } from './gear.js';
 import { rematch } from './dungeon.js';
+import { pass, phase } from './life.js';
+import { PHASES } from '../data/life.js';
 const D = p => P(p).d,
   wallet = d => `${G.gold} 所持金 §e${fmt(d.gold)}G§r`;
 const no = p => psnd(p, 'note.bass', 0.7, 0.7);
@@ -201,7 +203,7 @@ export const MENUS = {
         !(await confirm(
           p,
           '灯火亭',
-          `${wallet(d)}\n\n一泊 ${c ? c + 'G' : '§a無料§r'}\nHPとMPが全回復します。\n旅先で倒れたときの戻り先が、街に変わります。`,
+          `${wallet(d)}\n\n一泊 ${c ? c + 'G' : '§a無料§r'}\nHPとMPが全回復し、街は起きどきになります。\n旅先で倒れたときの戻り先が、街に変わります。`,
           '泊まる',
         ))
       )
@@ -217,6 +219,7 @@ export const MENUS = {
         if (!p.isValid) return;
         full(p);
         setRest(p, 'town');
+        skip(0);
         psnd(p, 'random.levelup', 0.5, 1.8);
         p.sendMessage('§a干したてのシーツにくるまって眠った。HPとMPが全回復した!');
         save(p);
@@ -305,7 +308,7 @@ export const MENUS = {
     f: p =>
       loop(p, () => {
         const d = D(p);
-        if (d.main < STEP.LIGHTS) return void p.sendMessage('§7まずは登録をすませよう。');
+        if (d.main < STEP.TABLE) return void p.sendMessage('§7まずは登録をすませよう。');
         const n = RANKS[d.rank + 1],
           of = huntOffers(d);
         return {
@@ -378,6 +381,40 @@ export const MENUS = {
   },
   library: { t: '魔物図鑑を見る', i: 'm_book', f: p => book(p) },
 };
+/** 街の時を、その区切りまで進める。街の外にいる人がいる間は、進めない */
+const skip = ph => {
+  if (players().every(q => hd(q.location, MD.townCenter) < 64)) pass(ph);
+};
+/** 灯守の家のベッド。街の時を進めて休める */
+export const restHome = p =>
+  session(p, async () => {
+    if (!P(p).d.cls) return;
+    const ph = phase(),
+      go = to => () => {
+        fade(p, 0.5, 1.2, 0.8);
+        later(20, () => {
+          if (!p.isValid) return;
+          full(p);
+          setRest(p, 'town');
+          skip(to);
+          psnd(p, 'random.levelup', 0.4, 1.6);
+          p.sendMessage(`§a自分のベッドで、ゆっくり休んだ。HPとMPが全回復した! §7(${PHASES[phase()].name})`);
+          save(p);
+        });
+      };
+    await menu(
+      p,
+      '灯守の家',
+      `いまは §e${PHASES[ph].name}§r。\nいつまで休みますか?\n\n§7休むと、HPとMPが全回復します。\n旅先で倒れたときの戻り先が、街に変わります。§r`,
+      [
+        ...[1, 2, 3].map(k => {
+          const to = (ph + k) % PHASES.length;
+          return { t: `${PHASES[to].name}まで`, i: 'm_bed', f: go(to) };
+        }),
+        { t: 'やめる', i: 'm_exit' },
+      ],
+    );
+  });
 const nearCamp = p =>
   MD.rests
     .map(r => /** @type {[string, number]} */ ([r.id, Math.hypot(r.x - p.location.x, r.z - p.location.z)]))

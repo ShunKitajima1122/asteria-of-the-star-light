@@ -1,75 +1,192 @@
-// 住人との会話
-import { NPCS } from '../data/npcs.js';
+// 住人との会話と、留守の店の呼び鈴
+import { NPCS, PITCH } from '../data/npcs.js';
 import { MAIN, SUBS, STEP } from '../data/quests.js';
-import { P, dirty } from '../core/store.js';
+import { P, WD, dirty } from '../core/store.js';
 import { session, pages, menu, confirm } from '../core/ui.js';
-import { main, advance, subState, subHave, subAccept, subFinish } from './quest.js';
-import { MENUS, pickClass, setClass } from './shop.js';
+import { residents, asleep } from '../core/where.js';
+import { d3 } from '../core/util.js';
 import { psnd } from '../core/fx.js';
-import { safe } from '../core/util.js';
+import { main, advance, subState, subHave, subAccept, subFinish, subMeet, awaited } from './quest.js';
+import { MENUS, pickClass, setClass } from './shop.js';
+import { happened, holds, choose } from './town.js';
+import { detain, turnTo } from './life.js';
 import G from '../data/glyph.js';
-const line = (n, d) => {
-  let t = n.talk[0][1];
-  for (const [s, x] of n.talk) if (d.main >= s) t = x;
-  return t;
-};
-export const talk = (p, id, e) =>
+
+const BYE = { t: 'さようなら', i: 'm_exit' };
+/** 店のメニュー。ギルドの仕事は、登録がすむまで出さない */
+const shopOf = (n, d) => (n.menu && !(n.menu === 'guild' && d.main < STEP.TABLE) ? MENUS[n.menu] : null);
+/** 夜が明けたあとは、星灯が戻ったころの知らせはもう古い */
+const OLD = /^(lamp\d|forest|desert|snow|volcano)$/;
+
+/** 頼みごとの文。条件つきで書いた物は、いまに合う1つを選ぶ(文字だけの並びは、続けて出すページ) */
+const word = (v, d) => (Array.isArray(v[0]) ? choose(v, d) : v);
+/** いましていることの話。[どの話か, 文]。居場所の名前に、いちばん長く合う物を選ぶ */
+function doing(id, d) {
+  const n = residents.get(id),
+    now = NPCS[id].now ?? {};
+  if (!n) return [];
+  const k = n.path
+    ? 'go'
+    : Object.keys(now)
+        .filter(x => n.spot?.startsWith(x))
+        .sort((a, b) => b.length - a.length)[0];
+  return now[k] ? [k, choose(now[k], d)] : [];
+}
+/** 聞ける話を、聞かせたい順に並べる。t=文 f=聞いたあとの記録 */
+function topics(p, id, woke) {
+  const n = NPCS[id],
+    r = P(p),
+    d = r.d,
+    heard = (d.heard[id] ??= [-1]),
+    told = ((r.told ??= {})[id] ??= { now: null, chat: 0 }),
+    at = n.talk.findLastIndex(([s]) => d.main >= s),
+    stage = {
+      t: n.talk[at][1],
+      f: () => {
+        heard[0] = at;
+        dirty(p);
+      },
+    },
+    [k, t] = doing(id, d),
+    now = t && { t, f: () => (told.now = k) },
+    l = [];
+  // みんなで朝日を見ている間は、その話だけ
+  if (WD().gather && n.dawn) return [{ t: choose(n.dawn, d) }];
+  if (woke) l.push({ t: n.wake });
+  if (heard[0] !== at) l.push(stage);
+  for (const [e, x] of n.news ?? [])
+    if (!heard.includes(e) && happened(e) && !(WD().dawn && OLD.test(e)))
+      l.push({
+        t: x,
+        f: () => {
+          heard.push(e);
+          dirty(p);
+        },
+      });
+  if (now && told.now !== k) l.push(now);
+  const chat = (n.chat ?? [])
+      .map((c, i) => ({ t: typeof c === 'string' ? c : holds(c[0], d) ? c[1] : null, f: () => (told.chat = i + 1), i }))
+      .filter(c => c.t),
+    from = Math.max(
+      0,
+      chat.findIndex(c => c.i >= told.chat),
+    );
+  l.push(...chat.slice(from), ...chat.slice(0, from));
+  if (now && told.now === k) l.push(now);
+  if (heard[0] === at) l.push(stage);
+  return l;
+}
+const voice = (p, id) =>
+  NPCS[id].beast
+    ? psnd(p, 'mob.cat.meow', 0.5, 1)
+    : psnd(p, 'mob.villager.idle', 0.35, (PITCH[id] ?? 1) * (0.97 + Math.random() * 0.06));
+
+export const talk = (p, id) =>
   session(p, async () => {
     const n = NPCS[id],
       d = P(p).d,
-      m = main(d),
-      nm = `${n.name}  §8${n.title}`;
-    psnd(p, 'mob.villager.idle', 0.35, id === 'tomori' ? 1.9 : id === 'kid' ? 1.6 : 1);
-    if (e) safe(() => e.playAnimation('animation.aster.talk', { blendOutTime: 0.2 }));
-    if (m.type === 'talk' && m.npc === id) {
-      const at = d.main;
-      if (!(await pages(p, nm, m.pages, at === STEP.WAKE ? '力を選ぶ' : 'わかった'))) return;
-      if (at === STEP.WAKE) {
-        const c = await pickClass(
-          p,
-          'その灯を、どんな力に変えようか?\n\n§7職業はあとで、街の導師オルドに頼むと変えられます。',
-        );
-        if (c === 'no') return;
-        setClass(p, c);
+      free = [detain(id, p)];
+    if (P(p).find === id) P(p).find = null;
+    try {
+      let woke = false;
+      if (d.cls && asleep(id)) {
+        const v = await menu(p, `${n.name}  §8${n.title}`, `\n§7${n.zzz}§r\n\n`, [
+          { t: '起こす', i: 'm_talk', v: true },
+          { t: 'そっとしておく', i: 'm_exit', v: 'no' },
+        ]);
+        if (v !== true) return;
+        free.push(detain(id, p, true));
+        woke = true;
       }
-      advance(p, at);
-      return;
+      voice(p, id);
+      await converse(p, id, woke);
+    } finally {
+      for (const f of free) f();
     }
-    if (!d.cls) {
-      await pages(p, nm, [
-        id === 'tomori' ? line(n, d) : 'はじまりの祠で、光る精霊が誰かを待っていたよ。\n……もしかして、きみのことかな?',
-      ]);
-      return;
+  });
+async function converse(p, id, woke) {
+  const n = NPCS[id],
+    d = P(p).d,
+    m = main(d),
+    nm = `${n.name}  §8${n.title}`;
+  if (m.type === 'talk' && m.npc === id) {
+    const at = d.main;
+    if (!(await pages(p, nm, m.pages, at === STEP.WAKE ? '力を選ぶ' : 'わかった'))) return;
+    if (at === STEP.WAKE) {
+      const c = await pickClass(
+        p,
+        'その灯を、どんな力に変えようか?\n\n§7職業はあとで、街の導師オルドに頼むと変えられます。',
+      );
+      if (c === 'no') return;
+      setClass(p, c);
     }
-    const qs = Object.keys(SUBS).filter(
+    if (advance(p, at) && MAIN[at].phase !== undefined && !WD().dawn) turnTo(MAIN[at].phase);
+    return;
+  }
+  if (!d.cls) {
+    await pages(p, nm, [
+      id === 'tomori' || n.beast
+        ? n.talk[0][1]
+        : 'はじまりの祠で、光る精霊が誰かを待っていたよ。\n……もしかして、きみのことかな?',
+    ]);
+    return;
+  }
+  const quest = async k => {
+    const s = SUBS[k],
+      st = subState(d, k);
+    if (st === 'ready') {
+      if (await pages(p, nm, [].concat(word(s.done, d)), '受け取る')) subFinish(p, k);
+    } else if (st === 'active')
+      await pages(p, nm, [`${word(s.wait, d)}\n\n§7「${s.name}」 ${Math.min(subHave(d, k), s.n)} / ${s.n}`]);
+    else if (await confirm(p, nm, `\n${word(s.ask, d)}\n\n§e${G.quest} ${s.name}`, '引き受ける', 'また今度'))
+      subAccept(p, k);
+  };
+  const asks = Object.keys(SUBS).filter(
       k => SUBS[k].npc === id && ['open', 'active', 'ready'].includes(subState(d, k)),
-    );
-    const quest = async k => {
-      const s = SUBS[k],
-        st = subState(d, k);
-      if (st === 'ready') {
-        await pages(p, nm, [s.done], '受け取る');
-        subFinish(p, k);
-      } else if (st === 'active')
-        await pages(p, nm, [`${s.wait}\n\n§7「${s.name}」 ${Math.min(subHave(d, k), s.n)} / ${s.n}`]);
-      else if (await confirm(p, nm, `\n${s.ask}\n\n§e${G.quest} ${s.name}`, '引き受ける', 'また今度')) subAccept(p, k);
-    };
-    const mn = n.menu && !(n.menu === 'guild' && d.main < STEP.LIGHTS) ? MENUS[n.menu] : null;
-    if (!mn && !qs.length) {
-      await pages(p, nm, [line(n, d)]);
-      return;
-    }
-    if (!mn && qs.length === 1) {
-      await quest(qs[0]);
-      return;
-    }
-    await menu(p, nm, `\n${line(n, d)}\n\n`, [
-      ...qs.map(k => ({
+    ),
+    visits = Object.keys(SUBS).filter(k => awaited(d, k, id)),
+    shop = shopOf(n, d);
+  // 用が1つだけなら、すぐにその話から始める
+  if (!woke && !shop && !visits.length && asks.length === 1 && subState(d, asks[0]) !== 'active') return quest(asks[0]);
+  const list = topics(p, id, woke);
+  let i = 0;
+  while (p.isValid) {
+    const x = list[i];
+    x.f?.();
+    if (list.length === 1 && !shop && !asks.length && !visits.length) return void (await pages(p, nm, [x.t]));
+    const v = await menu(p, nm, `\n${x.t}\n\n`, [
+      ...asks.map(k => ({
         t: `${subState(d, k) === 'ready' ? `§2${G.ask} 報告する` : subState(d, k) === 'open' ? `§6${G.quest} 頼みごと` : '進みぐあい'}\n§8${SUBS[k].name}`,
         i: 'm_talk',
         f: () => quest(k),
       })),
-      mn && { t: mn.t, i: mn.i, f: () => mn.f(p) },
-      { t: 'さようなら', i: 'm_exit' },
+      ...visits.map(k => ({
+        t: `§2${G.ask} ${SUBS[k].hand}\n§8${SUBS[k].name}`,
+        i: 'm_talk',
+        f: async () => {
+          await pages(p, nm, [word(SUBS[k].lines[id], d)]);
+          subMeet(p, k, id);
+        },
+      })),
+      shop && { t: shop.t, i: shop.i, f: () => shop.f(p) },
+      i < list.length - 1 && { t: 'もっと話す', i: 'm_talk', v: 'more' },
+      BYE,
+    ]);
+    if (v !== 'more') return;
+    i++;
+  }
+}
+/** 店の台の呼び鈴。店の人が近くにいれば呼び、留守なら書き置きを読んで用をすませる */
+export function ring(p, id, at) {
+  psnd(p, 'note.bell', 0.8, 1.6);
+  const n = residents.get(id),
+    d = P(p).d;
+  if (n && !asleep(id) && d3(n.loc, at) < 8) return talk(p, id);
+  return session(p, async () => {
+    if (!d.cls) return void (await pages(p, '書き置き', [NPCS[id].away]));
+    await menu(p, `${NPCS[id].name}の書き置き`, `\n${NPCS[id].away}\n\n`, [
+      shopOf(NPCS[id], d) && { t: MENUS[id].t, i: MENUS[id].i, f: () => MENUS[id].f(p) },
+      { t: 'とじる', i: 'm_exit' },
     ]);
   });
+}
