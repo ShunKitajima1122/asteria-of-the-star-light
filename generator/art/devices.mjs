@@ -205,6 +205,46 @@ pair('board', (m, on) => {
     .box([-1, 14, -2.3], [4, 1, 1], 'plain', '#c8323c');
   return m;
 });
+// 店の台に置く呼び鈴
+pair('bell', m =>
+  m
+    .bone('root', [0, 0, 0])
+    .box([-3.6, 0, -3.6], [7.2, 1, 7.2], 'bark', '#5a3a22')
+    .box([-3, 1, -3], [6, 1.8, 6], 'plain', '#d8a438')
+    .box([-2.2, 2.8, -2.2], [4.4, 1.4, 4.4], 'plain', '#e8bc50')
+    .box([-0.6, 4.2, -0.6], [1.2, 1.2, 1.2], 'plain', '#dfe6ec'),
+);
+// 星台のふちに眠るゼフィルの剣。刃は、騎士が持っていた剣(bosses.mjs)と同じ意匠
+pair('sword', m => {
+  const blade = (c, o) =>
+    o.f === 'north' || o.f === 'south'
+      ? o.u === 0 || o.u === o.w - 1
+        ? glow('#8fe6ff')
+        : (o.u === 2 || o.u === 3) && o.v % 4 < 2
+          ? glow('#c98bff')
+          : MAT.metal(c, o)
+      : glow('#8fe6ff');
+  m.bone('root', [0, 0, 0])
+    .box([-5, 0, -4], [10, 2, 8], 'plain', '#8a8a94')
+    .box([-4, 2, -3], [8, 1, 6], 'plain', '#7a7a86')
+    .bone('body', [0, 3, 0], 'root', [5, 0, -7])
+    .box([-3, 1, -0.6], [6, 22, 1.2], blade, '#6a7098')
+    .box([-6, 23, -1.4], [12, 2, 2.8], 'metal', '#c8d0ec')
+    .box([-0.8, 25, -0.8], [1.6, 7, 1.6], 'bark', '#1c1a28')
+    .box([-1.4, 32, -1.4], [2.8, 2, 2.8], 'metal', '#c8d0ec')
+    // つばに結んだ、マントの切れはし
+    .box([3.4, 13, 0.8], [3, 10.4, 0.6], 'cloth', '#4a3a86')
+    .bone('mark', [0, 3, 0], 'root');
+  // 根もとの花
+  for (const [x, z, c] of [
+    [-3.4, -3, '#f0d24a'],
+    [-1, -3.8, '#f4f4f0'],
+    [2.6, -3.2, '#e8545a'],
+    [4, -1, '#f4f4f0'],
+  ])
+    m.box([x, 2.6, z], [0.6, 2, 0.6], 'leaf', '#5a9a4a').box([x - 0.7, 4.4, z - 0.7], [2, 1, 2], 'plain', c);
+  return m;
+});
 {
   const m = new Model('dark_crystal', { w: 3, h: 4, off: 1.6, tex: 64 });
   const g = (q, o) => {
@@ -243,4 +283,6 @@ export const DEVICES = [
   'lamp_snow',
   'lamp_volcano',
   'board',
+  'bell',
+  'sword',
 ];
