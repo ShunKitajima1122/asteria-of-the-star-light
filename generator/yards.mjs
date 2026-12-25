@@ -88,7 +88,7 @@ export function buildYards(w, MD) {
     s.set(0, 1, 0, AIR).set(0, 0, 0, 'grass_path');
     for (const x of [-1, 1]) s.box(x, 1, 0, x, 2, 0, 'spruce_fence');
     for (let x = -1; x <= 1; x++) s.log(x, 3, 0, 'stripped_spruce_log', 'x');
-    s.lantern(0, 2, 0, true).set(0, 2, 0, AIR).lantern(-1, 4, 0);
+    s.lantern(-1, 4, 0);
     s.sign(2, 1, 1, 's', '§l薬草園\n§r食べてよいかは\nポポに聞くこと');
     // 左は草。すじごとに、種類がちがう
     for (let z = -5; z <= -1; z++) s.set(-4, 1, z, 'allium').set(-3, 1, z, 'azure_bluet').set(-2, 1, z, 'fern');
@@ -227,11 +227,12 @@ export function buildYards(w, MD) {
   {
     const s = S(24, 27);
     firewood(s, 5, -6, 'e', [2, 2]);
-    s.set(5, 1, 0, 'oak_log').stair(-5, 1, -2, 'spruce_stairs', 'e').barrel(-5, 1, -1);
+    s.set(5, 1, 0, 'oak_log').barrel(-5, 1, -1);
+    room(s, 'ガンドの家').chair(-5, 1, -2, 'w');
   }
   // ---- ミナの家: 兄が迷わないように、家の前に灯をともしている ----
   {
-    for (const x of [27, 28]) t.stair(x, 1, -33, 'spruce_stairs', 'n');
+    for (const x of [27, 28]) room(t, 'ミナの家').chair(x, 1, -33, 's');
     t.box(29, 1, -33, 29, 2, -33, 'spruce_fence').lantern(29, 3, -33);
     t.set(26, 1, -33, 'pink_tulip').set(30, 1, -33, 'pink_tulip').set(30, 1, -32, 'azure_bluet');
     t.set(31, 0, -32, 'grass_block').sign(31, 1, -32, 's', '§l兄さんへ\n§r灯のある家が\nうちです');
@@ -243,13 +244,20 @@ export function buildYards(w, MD) {
     const s = S(37, -6);
     for (const x of [5, 8]) {
       s.barrel(x, 1, 2).set(x, 2, 2, candle(x === 5 ? 2 : 1));
-      s.stair(x - 1, 1, 2, 'spruce_stairs', 'w').stair(x + 1, 1, 2, 'spruce_stairs', 'e');
+      room(s, '灯火亭')
+        .chair(x - 1, 1, 2, 'e')
+        .chair(x + 1, 1, 2, 'w');
     }
     for (let x = 10; x <= 14; x++)
       for (let z = -9; z <= -4; z++) {
         s.clear(x, 1, z, x, 2, z);
         if (x === 10 || x === 14 || z === -9 || z === -4) s.set(x, 1, z, 'oak_fence');
-        else s.set(x, 0, z, 'aster:field').set(x, 1, z, crop(['potatoes', 'carrots', 'beetroot'][x - 11], 7));
+        else {
+          const name = ['potatoes', 'carrots', 'beetroot'][x - 11];
+          s.set(x, 0, z, 'aster:field').set(x, 1, z, crop(name, 4));
+          // ビートの絵は、育ち方が1つしかない
+          if (name !== 'beetroot') turn(MD, 'dawn', s, x, 1, z, crop(name, 7));
+        }
       }
     s.card(12, 1, -4, 'spruce_fence_gate', 's');
     s.barrel(10, 1, -3).set(11, 1, -3, P('cauldron', { fill_level: 5 }));
@@ -270,7 +278,7 @@ export function buildYards(w, MD) {
   }
   // ---- 小さな図書館: 外で読む席と、持ち帰っていい本 ----
   {
-    for (const x of [8, 9]) t.stair(x, 1, -39, 'spruce_stairs', 'n');
+    for (const x of [8, 9]) room(t, '図書館').chair(x, 1, -39, 's');
     t.barrel(11, 1, -39).card(11, 2, -39, 'spruce_shelf', 's');
     t.sign(12, 1, -39, 's', '§l持ち帰り棚\n§r返しに来ると\nノエルが喜びます');
   }
