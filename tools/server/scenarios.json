@@ -102,18 +102,21 @@
   {
     "name": "life-wake",
     "scenario": "life:0",
-    "sec": 125,
+    "sec": 215,
     "about": "街の人が、起きどきの日課どおりに歩いて動く"
   },
-  { "name": "life-work-1", "scenario": "life:1:0:120", "sec": 155, "about": "街の人の働きどき(前半)" },
+  { "name": "life-work-1", "scenario": "life:1:0:165", "sec": 200, "about": "街の人の働きどき(はじめ)" },
   {
     "name": "life-work-2",
-    "scenario": "life:1:115",
-    "sec": 155,
-    "about": "街の人の働きどき(後半)。途中から街に来たところ"
+    "scenario": "life:1:160:325",
+    "sec": 200,
+    "about": "街の人の働きどき(なかほど)。途中から街に来たところ"
   },
-  { "name": "life-meal", "scenario": "life:2", "sec": 155, "about": "街の人の飯どき" },
-  { "name": "life-rest", "scenario": "life:3", "sec": 185, "about": "街の人の休みどき" },
+  { "name": "life-work-3", "scenario": "life:1:320", "sec": 195, "about": "街の人の働きどき(おわり)" },
+  { "name": "life-meal-1", "scenario": "life:2:0:125", "sec": 160, "about": "街の人の飯どき(前半)" },
+  { "name": "life-meal-2", "scenario": "life:2:120", "sec": 155, "about": "街の人の飯どき(後半)" },
+  { "name": "life-rest-1", "scenario": "life:3:0:155", "sec": 190, "about": "街の人の休みどき(前半)" },
+  { "name": "life-rest-2", "scenario": "life:3:150", "sec": 185, "about": "街の人の休みどき(後半)" },
   { "name": "asks", "scenario": "asks", "sec": 100, "about": "街の人を訪ねる頼みごと。終えると、街のどこかが変わる" },
   { "name": "home", "scenario": "home", "sec": 150, "about": "星灯が戻るたびに街が変わり、帰ると街の人が迎える" },
   {

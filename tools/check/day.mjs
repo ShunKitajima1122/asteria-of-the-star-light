@@ -3,7 +3,7 @@
 //   1人の予定を時刻つきで見る: node tools/check/day.mjs <住人> [出来事…]
 import path from 'path';
 import { ROOT, readJson } from '../lib/files.mjs';
-import { LIFE, PHASES, HOURS, OUT, POSE, FLAME, lag, hourOf, tended } from '../../src/scripts/data/life.js';
+import { LIFE, PHASES, HOURS, OUT, POSE, FLAME, lag, spend, hourOf, tended } from '../../src/scripts/data/life.js';
 import { CHATS, EARSHOT, RETURNS, SONG, STUCK } from '../../src/scripts/data/chats.js';
 import { NPCS } from '../../src/scripts/data/npcs.js';
 import { MAIN, SUBS, STAR_REWARDS } from '../../src/scripts/data/quests.js';
@@ -102,13 +102,13 @@ export function makeDay(MD) {
         if (dawn && i < l.length - 1 && tended(go, snuffed, pm)) return;
         const walk = gone === null ? 0 : travel(gone, go, L.speed ?? 0.11);
         gone = go;
-        end += walk + (i === l.length - 1 ? 0 : sec * 20);
+        end += walk + (i === l.length - 1 ? 0 : spend(sec, dawn));
         if (t >= to) return;
         if (spot !== null) out.at(-1)[2] = t;
         arrive = t + walk;
         spot = go;
         out.push([go, arrive, Infinity, at]);
-        t = i === l.length - 1 ? Infinity : arrive + sec * 20;
+        t = i === l.length - 1 ? Infinity : arrive + spend(sec, dawn);
         if (dawn && go.startsWith('lamp_') && arrive + FLAME < to)
           if (pm) delete snuffed[go];
           else snuffed[go] = 1;
@@ -131,6 +131,9 @@ export function checkDay(MD) {
       const L = LIFE[id];
       return [...L.day, ...Object.values(L.after ?? {}).flatMap(Object.values)].flat().flatMap(s => s[0]);
     };
+  // 夜が明ける前と後で、一日の長さが変わらないか
+  const long = PHASES.reduce((a, p) => a + p.sec, 0) * 20;
+  if (long !== 24000) bad.add(`夜が明けるまでの一日が、空の一日(20分)と合わない: ${long / 1200}分`);
   // 話の鍵になっている居場所が、その人の行く所か
   for (const id of ids) {
     const l = [...spotsOf(id), LIFE[id].post],

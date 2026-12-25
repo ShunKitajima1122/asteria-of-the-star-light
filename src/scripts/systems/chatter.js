@@ -12,7 +12,8 @@ import { choose, happened, mark } from './town.js';
 
 const LINE = 66, // ふきだしを出しておく時間(ティック)
   EAR = 13, // 立ち話が始まる、人との距離
-  AGAIN = 2600; // 同じ話をくり返すまでの間
+  AGAIN = 5000, // 同じ話をくり返すまでの間。いちばん長い飯どきより長くして、1度の飯どきに2回は聞こえないようにする
+  HELLO = 3800; // 同じ区切りのうちに、同じ人がまた声をかけるまでの間
 /** 出ているふきだし。住人 → 消す時刻 */
 const shown = new Map();
 /** 続いている立ち話 */
@@ -103,9 +104,10 @@ function greet(p, T) {
   let best = null,
     far = 4.4;
   const met = (r.met ??= {}),
+    ph = phase(),
     look = (id, l) => {
       const d = d3(p.location, l);
-      if (d < far && NPCS[id].hi && !(T - (met[id] ?? -9999) < 1900)) {
+      if (d < far && NPCS[id].hi && !(T - (met[id + ph] ?? -9999) < HELLO)) {
         far = d;
         best = id;
       }
@@ -114,9 +116,9 @@ function greet(p, T) {
     if (!n.stay && n.pose !== POSE.sleep && !talking(n.id) && visible('n_' + n.id)) look(n.id, n.loc);
   look('tomori', MD.npcs.tomori);
   if (!best) return;
-  met[best] = T;
+  met[best + ph] = T;
   r.hiT = T + 90;
-  say(best, choose(NPCS[best].hi[phase()], r.d), 56);
+  say(best, choose(NPCS[best].hi[ph], r.d), 56);
 }
 /** 5ティックごと */
 let n = 0;
