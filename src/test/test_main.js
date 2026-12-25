@@ -9,6 +9,7 @@ import { P, WD, save } from './core/store.js';
 import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, yawOf } from './core/util.js';
 import { foes, alive, foeR, setFoeR, strike, probe, inside, spawnFoe, removeFoe } from './core/combat.js';
 import { STEP, MAIN, SUBS } from './data/quests.js';
+import { CHEST_LOOT, CHEST_FIXED } from './data/world.js';
 import { S, hpR, hpC, full, refresh, give, count, gainExp, need, hp } from './core/stats.js';
 import { DG } from './systems/dungeon.js';
 import { entOf, touch, syncEntities, undefine, has } from './systems/entities.js';
@@ -1193,6 +1194,27 @@ const T = {
     touch(p, entOf('c_plains_f0'));
     await wait(5);
     ok(d.gold > g0, '宝箱');
+    {
+      // 迷宮の宝箱は、置く数を減らしたぶん、中身を多くしてある
+      const { openChest } = await import('./systems/entities.js');
+      const bad = [];
+      for (const c of MD.chests.filter(c => /_d\d$/.test(c.id))) {
+        const L = CHEST_LOOT[c.tier],
+          g = d.gold,
+          m = { ...d.mats },
+          a = CHEST_FIXED[c.id];
+        openChest(p, c);
+        const got = d.gold - g;
+        if (
+          got < L.gold[0] * c.n ||
+          got > L.gold[1] * c.n ||
+          L.mats.some(([k, n]) => (d.mats[k] ?? 0) - (m[k] ?? 0) !== Number(n) * c.n) ||
+          (a && !d.accOwn.includes(a))
+        )
+          bad.push([c.id, c.n, got, d.mats, d.accOwn]);
+      }
+      ok(!bad.length, '迷宮の宝箱は、書いてある量の中身と装飾品が入っている', bad);
+    }
     await tp(p, MD.stars[0]);
     await until(() => entOf('s_0'), 200);
     touch(p, entOf('s_0'));

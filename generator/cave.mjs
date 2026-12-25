@@ -234,7 +234,20 @@ export class Cave {
     }
     return out;
   }
-  /** 部屋の縁から伸びる小部屋(宝箱用)。角度angの方向へ */
+  /** 小部屋(宝箱用)の中心。部屋の縁から、角度angの方向へ len だけ離れた所 */
+  nookAt(i, ang, len = 6) {
+    const q = this.rooms[i],
+      dx = Math.cos(ang),
+      dz = Math.sin(ang),
+      b = q.r + len;
+    return {
+      x: Math.round(q.x + dx * b),
+      y: q.f + 1,
+      z: Math.round(q.z + dz * b),
+      yaw: (Math.atan2(dx, -dz) * 180) / Math.PI,
+    };
+  }
+  /** 部屋の縁から伸びる小部屋を掘る */
   nook(i, ang, len = 6, r = 2.6) {
     const q = this.rooms[i],
       dx = Math.cos(ang),
@@ -250,8 +263,8 @@ export class Cave {
       q.f,
       { r: 1.2, h: 3 },
     );
-    const cx = Math.round(q.x + dx * b),
-      cz = Math.round(q.z + dz * b);
+    const c = this.nookAt(i, ang, len),
+      { x: cx, z: cz } = c;
     for (let u = -4; u <= 4; u++)
       for (let v = -4; v <= 4; v++) {
         const d = Math.hypot(u, v);
@@ -260,7 +273,7 @@ export class Cave {
           if (!this.w.info(cx + u, q.f, cz + v).full) this.w.set(cx + u, q.f, cz + v, P('stone'));
         }
       }
-    return { x: cx, y: q.f + 1, z: cz, yaw: (Math.atan2(dx, -dz) * 180) / Math.PI };
+    return c;
   }
 }
 /** 隣り合う部屋どうしを通路と扉でつなぐ */
