@@ -5,3 +5,5 @@
 *.jpg binary
 *.png binary
 *.bin binary
+# ほとんどがコードから書き出した台詞なので、提案の画面では、はじめは閉じておく
+docs/spec/lines.md linguist-generated

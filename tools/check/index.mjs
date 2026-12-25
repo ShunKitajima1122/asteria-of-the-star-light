@@ -1,5 +1,5 @@
 // 点検: npm run check   (先に npm run build。10秒ほどで終わる)
-//   書式・型・パックの中の参照・粒子・スクリプトの読み込み・リポジトリの中身を調べ、1つでも問題があれば失敗で終わる
+//   書式・型・パックの中の参照・粒子・スクリプトの読み込み・仕様書・リポジトリの中身を調べ、1つでも問題があれば失敗で終わる
 //   本体のファイルと照らし合わせて名前の一覧を更新する: npm run check -- --vanilla "<本体のリソースパックのフォルダー>"
 import fs from 'fs';
 import path from 'path';
@@ -83,6 +83,10 @@ await Promise.all([
   item('住人の一日(居場所の重なり・立ち話・時間割り)', () => checkDay(readJson(path.join(ROOT, 'build/mapdata.json')))),
   item('仕事の音と、手の動きの拍', () => checkBeat()),
   item('夜が明けるまでの、空の明るさ', () => checkSky()),
+  item('仕様書の表とコードの食いちがい (直すには npm run docs)', async () => {
+    const r = await node('tools/docs/index.mjs', '--check');
+    return r.code ? r.out.split('\n') : [];
+  }),
   item('リポジトリの中身', () => checkRepo()),
   item('配布ページの説明文と画像', () => page().bad),
 ]);
