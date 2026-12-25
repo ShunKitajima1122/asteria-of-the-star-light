@@ -6,16 +6,23 @@ import cfg from './test_cfg.js';
 import MD from './data/mapdata.js';
 import { auto } from './core/ui.js';
 import { P, WD, save } from './core/store.js';
-import { errors, muted, now, hd, d3, dirTo, rotY, add } from './core/util.js';
+import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, yawOf } from './core/util.js';
 import { foes, alive, foeR, setFoeR, strike, probe, inside, spawnFoe, removeFoe } from './core/combat.js';
+import { STEP, MAIN, SUBS } from './data/quests.js';
 import { S, hpR, hpC, full, refresh, give, count, gainExp, need, hp } from './core/stats.js';
 import { DG } from './systems/dungeon.js';
-import { entOf, touch, syncEntities } from './systems/entities.js';
+import { entOf, touch, syncEntities, undefine, has } from './systems/entities.js';
+import { residents, whereIs } from './core/where.js';
+import { phase, turnTo, stage } from './systems/life.js';
+import { happened, mark, choose } from './systems/town.js';
+import { LIFE, PHASES, STAGE, DAWN } from './data/life.js';
+import { RETURNS, CHATS } from './data/chats.js';
+import { NPCS as PEOPLE } from './data/npcs.js';
 import { basic, cast, cleave } from './systems/skills.js';
 import { consume } from './systems/player.js';
 import { gearSync } from './systems/gear.js';
 import { skillsOf, CLASSES, SKILLS } from './data/classes.js';
-import { objective, main, subState } from './systems/quest.js';
+import { objective, main, subState, markOf, awaited } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
 import { base, BOSSES } from './data/enemies.js';
 const w = mc.world,
@@ -36,9 +43,14 @@ const until = async (f, max = 400, n = 2) => {
   return false;
 };
 let prefs = [];
+/** 画面に出た文 */
+const read = [];
 auto.fn = (p, s) => {
+  read.push(s.body ?? '');
   if (s.kind === 'page') return { selection: 0 };
   if (s.kind === 'modal') return { formValues: s.fields.map(f => (f.k === 'slider' ? f.max : (f.v ?? 0))) };
+  // 眠っている人に用があるときは、起こす
+  if (s.buttons[0] === '起こす') return { selection: 0 };
   for (const r of prefs) {
     const i = s.buttons.findIndex(b => r.test(b));
     if (i >= 0) {
@@ -267,25 +279,67 @@ const kills = async (p, cond, max = 1200, o) => {
   }
   return cond();
 };
-const visit = p => async (id, n) => {
-  const l = MD.npcs[id];
-  await tp(p, {
-    x: l.x + Math.sin((-l.yaw * Math.PI) / 180) * 1.6,
-    y: l.y,
-    z: l.z + Math.cos((l.yaw * Math.PI) / 180) * 1.6,
-  });
-  await until(() => entOf('n_' + id), 200);
+/** そのマスの物が、体の通るじゃまになるか */
+const HOLLOW =
+  /air$|torch|carpet|flower|grass$|fern|petals|leaf_litter|bush|sapling|vine|rail|sign|button|ladder|crop|lever|pressure|banner|candle|tulip|dandelion|poppy|daisy|bluet|orchid|allium|cornflower|mushroom$|wheat|carrots|potatoes|beetroot|web|string/;
+const solid = l => {
+  const b = d0().getBlock(l);
+  return (
+    !b || !(b.isAir || HOLLOW.test(b.typeId) || (/door$|gate$/.test(b.typeId) && b.permutation.getState('open_bit')))
+  );
+};
+/** 住人 l に話しかけられる、いちばん近い足場。体が入り、相手の体が見通せる所 */
+const besides = l => {
+  const out = [];
+  for (let r = 1.2; r <= 3.2; r += 0.4)
+    for (let a = 0; a < 16; a++)
+      for (const h of [0, -0.5, -1, 0.5, 1]) {
+        const q = {
+          x: Math.floor(l.x + Math.sin((a * Math.PI) / 8) * r) + 0.5,
+          y: Math.round(l.y + h),
+          z: Math.floor(l.z + Math.cos((a * Math.PI) / 8) * r) + 0.5,
+        };
+        if (hd(q, l) < 0.8 || solid(q) || solid(up(q, 1)) || !solid(up(q, -0.5))) continue;
+        const eye = up(q, 1.62);
+        if ([0.4, 1, 1.6].some(y => clear(eye, up(l, y)))) return q;
+        out.push(q);
+      }
+  return null;
+};
+/** 街の変わる1マスが、変わったあとの姿になっているか */
+const turned = ([x, y, z, , to]) => {
+  const [id, st] = /** @type {[string, any]} */ (/** @type {unknown} */ (MD.turns.states[to])),
+    q = d0().getBlock({ x, y, z })?.permutation;
+  return q === mc.BlockPermutation.resolve(id, st) || (q?.type.id === id && !Object.keys(st).length);
+};
+/** 住人に会いに行って、話しかける。街の人は動いているので、いまいる所のとなりへ行く */
+const visit = p => async id => {
+  if (MD.npcs[id] && !residents.has(id)) await tp(p, MD.npcs[id]);
+  for (let i = 0; i < 6; i++) {
+    const l = whereIs(id);
+    if (!l) return ok(false, '住人がいない ' + id);
+    if (d3(p.location, l) > 30) await tp(p, up(l, 0.1));
+    if (!(await until(() => entOf('n_' + id), 240))) return ok(false, '配置 ' + id);
+    const n = residents.get(id),
+      at = besides(whereIs(id));
+    if (at) {
+      await tp(p, { ...at, yaw: yawOf(dirTo(at, whereIs(id))) });
+      if (!n?.path || d3(p.location, whereIs(id)) < 3) break;
+    } else if (n?.path)
+      await wait(20); // 歩いている間は、通りすぎるのを待つ
+    else return ok(false, 'そばに立てる所がない ' + id, [n?.spot, l]);
+  }
+  await until(() => !P(p).ui, 200);
+  await wait(6);
   const q = entOf('n_' + id);
   if (!q) return ok(false, '配置 ' + id);
-  await until(() => !P(p).ui, 200);
-  await wait(10);
   p.lookAtEntity(q);
   const n0 = auto.log.length,
     it = p.interactWithEntity(q);
   await wait(4);
   await until(() => !P(p).ui, 400);
   await wait(4);
-  if (auto.log.length === n0) log('  会話が開かない', id, it, p.location, q.location);
+  if (auto.log.length === n0) return ok(false, '会話が開かない ' + id, [it, p.location, q.location]);
   return true;
 };
 const T = {
@@ -334,8 +388,8 @@ const T = {
     pf(/剣士/, /この力/);
     const it = p.interactWithEntity(e);
     log('interact', it);
-    await until(() => P(p).d.main === 1, 200);
-    ok(P(p).d.cls === 'sword' && P(p).d.main === 1, '職業を選び、次の目的へ', [P(p).d.cls, P(p).d.main]);
+    await until(() => P(p).d.main === STEP.FIRST, 200);
+    ok(P(p).d.cls === 'sword' && P(p).d.main === STEP.FIRST, '職業を選び、次の目的へ', [P(p).d.cls, P(p).d.main]);
     await wait(10);
     const c = p.getComponent('minecraft:inventory').container;
     log(
@@ -353,7 +407,7 @@ const T = {
     const s = S(p);
     log('能力', s);
     const t0 = now();
-    ok(await kills(p, () => P(p).d.main >= 2, 2400), 'Lv1でスライム3体を倒せる', {
+    ok(await kills(p, () => P(p).d.main >= STEP.ELDER, 2400), 'Lv1でスライム3体を倒せる', {
       sec: (now() - t0) / 20,
       hp: hp(p),
       lv: P(p).d.lv,
@@ -363,15 +417,19 @@ const T = {
     await wait(40);
     const vis = visit(p);
     await vis('elder');
-    ok(P(p).d.main === 3, '長老');
+    ok(P(p).d.main === STEP.CLASS, '長老');
     await vis('class');
-    ok(P(p).d.main === 4, '導師', { ap: P(p).d.ap, sp: P(p).d.sp });
+    ok(P(p).d.main === STEP.GUILD, '導師', { ap: P(p).d.ap, sp: P(p).d.sp });
     await vis('guild');
-    ok(P(p).d.main === 5, 'ギルド登録', {
+    ok(P(p).d.main === STEP.TABLE, 'ギルド登録', {
       gold: P(p).d.gold,
       potion: count(p, 'potion_s'),
       feather: count(p, 'feather'),
     });
+    ok(MAIN[P(p).d.main].npc === 'inn', '次の目的は、灯火亭のハンナ');
+    await vis('inn');
+    ok(P(p).d.main === STEP.LIGHTS, '灯火亭に席をもらう');
+    ok(phase() === 2, 'ハンナの話が終わると、街は飯どきになる', PHASES[phase()].name);
   },
   async town() {
     await area('t', -70, -70, 70, 70);
@@ -381,7 +439,7 @@ const T = {
     await begin(p);
     await tp(p, MD.warps.town);
     setup(p, 'sword', 5, 1, 0, 1, 0);
-    P(p).d.main = 5;
+    P(p).d.main = STEP.LIGHTS;
     const vis = visit(p);
     const d = P(p).d;
     d.gold = 50000;
@@ -426,7 +484,7 @@ const T = {
     await begin(p);
     await tp(p, { x: 0.5, y: d0().getTopmostBlock({ x: 0, z: 120 }).y + 1, z: 120.5 });
     setup(p, 'mage', 12, 2, 0, 2, 0);
-    P(p).d.main = 5;
+    P(p).d.main = STEP.LIGHTS;
     const rec = [];
     const h = e => +e.getComponent('minecraft:health').currentValue.toFixed(3);
     w.beforeEvents.entityHurt.subscribe(ev =>
@@ -543,7 +601,7 @@ const T = {
       await begin(p);
       await tp(p, MD.warps.town);
       setup(p, cls, 7, 2, 4, 2, 2);
-      P(p).d.main = 5;
+      P(p).d.main = STEP.LIGHTS;
       give(p, 'potion_s', 14);
       P(p).d.rest = 'd_forest';
       ps.push(p);
@@ -653,7 +711,7 @@ const T = {
       await begin(p);
       await tp(p, MD.warps.town);
       setup(p, cls, 28, 5, 8, 5, 7);
-      P(p).d.main = k === 'castle' ? 8 : 5;
+      P(p).d.main = k === 'castle' ? STEP.ZEPHYR : STEP.LIGHTS;
       P(p).d.rest = 'd_' + k;
       if (k !== 'castle' && !P(p).d.warps.includes('d_' + k)) P(p).d.warps.push('d_' + k);
       ps.push(p);
@@ -824,7 +882,11 @@ const T = {
     setup(p, 'bow', 20, 4, 0, 4, 0);
     await wait(100);
     if (n === 1) {
-      P(p).d.main = 7;
+      // 街の時と、頼みごとのしるし
+      turnTo(1);
+      mark('gift_rob');
+      ok(await until(() => MD.turns.at.gift_rob.every(turned), 100), '頼みごとのしるしが、街に付く');
+      P(p).d.main = STEP.CAPE;
       const W = WD();
       for (const k of ['forest', 'desert']) {
         W.lights[k] = 1;
@@ -849,6 +911,8 @@ const T = {
       return;
     }
     ok(WD().lights.forest && WD().lights.desert && WD().bridge, 'ワールドの進行が残っている', WD());
+    ok(phase() === 1, '街の時は、前の続きから始まる', PHASES[phase()].name);
+    ok(happened('gift_rob') && MD.turns.at.gift_rob.every(turned), '頼みごとのしるしも残っている');
     ok(br() === 'aster:bridge', '光の橋が残っている', br());
     ok(Math.abs(w.getTimeOfDay() - 12500) < 70, '空の明るさが進行どおり', w.getTimeOfDay());
     await tp(p, { x: 0.5, y: 70, z: -60.5 });
@@ -870,7 +934,11 @@ const T = {
     await wait(60);
     ok(new RegExp(b.glass).test(d0().getBlock(b)?.typeId), '星台の灯が残っている', d0().getBlock(b)?.typeId);
     c = cnt();
-    ok(!c.重複.length && c.住人 >= 14, '街の住人がそろっている', c);
+    const home = [...residents.values()].filter(n => Math.abs(n.loc.x) < 64 && Math.abs(n.loc.z) < 64).map(n => n.id);
+    ok(!c.重複.length && home.length >= 20 && home.every(id => entOf('n_' + id)), '街の住人がそろっている', [
+      c,
+      home.filter(id => !entOf('n_' + id)),
+    ]);
   },
   /** 目立たない部品が実機どおり働くかを実測する */
   async check() {
@@ -886,7 +954,7 @@ const T = {
     setup(p, 'mage', 12, 2, 0, 2, 0);
     const d = P(p).d,
       r = P(p);
-    d.main = 5;
+    d.main = STEP.LIGHTS;
     const D = d0();
     const lad = () => {
       const o = [];
@@ -997,13 +1065,14 @@ const T = {
         m0 = d.main;
       await tp(p, { x: 0.5, y: D.getTopmostBlock({ x: 0, z: 120 }).y + 1, z: 120.5 });
       d.flags.end = 1;
-      d.main = 9;
+      d.main = STEP.NOX;
       rejoin(p, true);
       await until(() => hd(p.location, MD.warps.town) < 4, 200);
-      ok(d.main === 10 && hd(p.location, MD.warps.town) < 4, '結末の途中で抜けても、次に入ると街から続けられる', [
-        d.main,
-        d.rest,
-      ]);
+      ok(
+        d.main === STEP.DAWN && hd(p.location, MD.warps.town) < 4,
+        '結末の途中で抜けても、次に入ると街から続けられる',
+        [d.main, d.rest],
+      );
       d.main = m0;
       delete d.flags.end;
       await wait(60);
@@ -1055,7 +1124,7 @@ const T = {
     await begin(p);
     await tp(p, MD.warps.town);
     setup(p, 'mage', 5, 1, 0, 1, 0);
-    P(p).d.main = 5;
+    P(p).d.main = STEP.LIGHTS;
     const vis = visit(p);
     const d = P(p).d;
     await tp(p, { ...MD.warps.town });
@@ -1138,7 +1207,7 @@ const T = {
     await tp(p, MD.warps.town);
     setup(p, cls, ...L);
     const d = P(p).d;
-    d.main = k === 'castle' ? 8 : 5;
+    d.main = k === 'castle' ? STEP.ZEPHYR : STEP.LIGHTS;
     if (k === 'castle') {
       for (const q of ['forest', 'desert', 'snow', 'volcano']) {
         d.clear[q] = 1;
@@ -1176,7 +1245,7 @@ const T = {
       if (/^nox/.test(mode)) {
         D.beaten[4] = true;
         D.open.add(4);
-        d.main = 9;
+        d.main = STEP.NOX;
       }
       await tp(
         p,
@@ -1334,7 +1403,7 @@ const T = {
       if (mode === 'boss') {
         await boss(4);
         await wait(140);
-        ok(d.main === 9, 'ゼフィル撃破で物語が進む', d.main);
+        ok(d.main === STEP.NOX, 'ゼフィル撃破で物語が進む', d.main);
         return;
       }
       await boss(5);
@@ -1344,7 +1413,7 @@ const T = {
       P(p).skip = true;
       await until(() => !P(p).scene, 1200);
       await wait(20);
-      ok(d.main === 10 && hd(p.location, { x: 1.5, z: 22.5 }) < 5, '結末のあと街へ', [
+      ok(d.main === STEP.DAWN && hd(p.location, { x: 1.5, z: 22.5 }) < 5, '結末のあと街へ', [
         d.main,
         p.location,
         w.getTimeOfDay(),
@@ -1364,6 +1433,7 @@ const T = {
       touch(p, entOf('lamp_' + k));
       await wait(80);
       ok(d.clear[k] && WD().lights[k], '星灯の復活', w.getTimeOfDay());
+      ok(WD().stage?.k === k, '街の人が、帰りを迎えに出る', WD().stage);
       ok(entOf('exit_' + k), '帰りの光');
       if (entOf('exit_' + k)) touch(p, entOf('exit_' + k));
       await wait(50);
@@ -1398,7 +1468,7 @@ const T = {
         y = d0().getTopmostBlock({ x, z }).y + 1;
       await tp(p, { x: x + 0.5, y, z: z + 0.5 });
       setup(p, 'sword', ENEMIES[t].lv, 2, 0, 2, 0);
-      P(p).d.main = 5;
+      P(p).d.main = STEP.LIGHTS;
       P(p).d.rest = 'town';
       P(p).invul = now() + 1e6;
       L.push({ t, p, x, y, z, shots: 0, melee: 0, skill: 0, cause: {}, first: null });
@@ -1518,7 +1588,7 @@ const T = {
     setup(p, 'sword', 30, 5, 5, 5, 5);
     await tp(p, k === 'castle' ? M.exit : MD.warps.town);
     const r = P(p);
-    r.d.main = 9;
+    r.d.main = STEP.NOX;
     const hold = () => {
       r.invul = now() + 200;
       D.dirty = true;
@@ -1614,7 +1684,7 @@ const T = {
     setup(p, 'sword', 28, 5, 5, 5, 5);
     const r = P(p),
       d = r.d;
-    d.main = 5;
+    d.main = STEP.LIGHTS;
     await tp(p, MD.warps.town);
     await wait(20);
     await tp(p, R.arrive);
@@ -1671,7 +1741,6 @@ const T = {
     await wait(20);
     const { setRest } = await import('./systems/warp.js'),
       { hurtPlayer } = await import('./core/combat.js'),
-      { undefine, has } = await import('./systems/entities.js'),
       { openMenu } = await import('./systems/menu.js'),
       { reset, rematch } = await import('./systems/dungeon.js');
     const p = await join('Ato', MD.warps.town);
@@ -1680,7 +1749,7 @@ const T = {
     setup(p, 'bow', 40, 6, 10, 6, 10);
     const r = P(p),
       d = r.d;
-    d.main = k === 'castle' ? 8 : 5;
+    d.main = k === 'castle' ? STEP.ZEPHYR : STEP.LIGHTS;
     if (k !== 'castle') d.clear[k] = 1;
     d.warps.push('town', 'd_' + k);
     const die = async () => {
@@ -1845,7 +1914,7 @@ const T = {
     await begin(p);
     await tp(p, MD.warps.town);
     setup(p, 'sword', 5, 1, 0, 1, 0);
-    P(p).d.main = 5;
+    P(p).d.main = STEP.LIGHTS;
     const all = t => {
       const o = [];
       for (let x = -72; x < 72; x += 16)
@@ -1909,7 +1978,7 @@ const T = {
     );
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
-  /** 住人が、水の中や宙に立っていないか */
+  /** 住人が、水の中や宙にいないか。祠と宿営地の人は、4つの区切りの居場所をすべて見る */
   async npcs() {
     await area('t', -72, -72, 72, 72);
     await area('s', -24, 184, 40, 248);
@@ -1917,33 +1986,480 @@ const T = {
     const p = await join('Mina', MD.warps.town);
     await begin(p);
     setup(p, 'sword', 5, 1, 0, 1, 0);
-    P(p).d.main = 5;
-    let n = 0;
-    for (const [i, id] of Object.keys(MD.npcs).entries()) {
-      const l = MD.npcs[id],
-        near = (Math.abs(l.x) < 68 && Math.abs(l.z) < 68) || (l.x > -20 && l.x < 36 && l.z > 188 && l.z < 244);
-      if (!near) await area('n' + i, l.x - 18, l.z - 18, l.x + 18, l.z + 18);
-      P(p).invul = now() + 1e4;
-      await tp(p, { x: l.x, y: l.y + 0.2, z: l.z + 0.9 });
-      if (!(await until(() => entOf('n_' + id), 260))) {
-        ok(false, '住人がいない ' + id);
-        continue;
+    P(p).d.main = STEP.LIGHTS;
+    P(p).invul = now() + 1e6;
+    // 街へあとから来る人も呼ぶ
+    WD().lights.desert = 1;
+    mark('gift_yuki');
+    const inTown = l => Math.abs(l.x) < 68 && Math.abs(l.z) < 68,
+      inShrine = l => l.x > -20 && l.x < 36 && l.z > 188 && l.z < 244;
+    let n = 0,
+      all = 0;
+    for (const ph of [2, 3, 0, 1]) {
+      // 区切りの終わりから始めると、みんな最後の居場所にいる。見て回る間は、時を止める
+      turnTo(ph);
+      WD().life.left = 5;
+      for (const id of [...residents.keys()]) {
+        residents.delete(id);
+        undefine('n_' + id);
       }
-      await wait(24);
-      const e = entOf('n_' + id),
-        q = e.location,
-        b = y => d0().getBlock({ x: q.x, y: q.y + y, z: q.z }),
-        wet = e.isInWater || [0.1, 1.2, 1.7].some(y => b(y)?.isLiquid),
-        f = b(-0.3),
-        solid = f && !f.isAir && !f.isLiquid,
-        h = [0.6, 1.6].map(y => b(y)?.typeId.slice(10));
-      if (!wet && solid && d3(q, l) < 0.4) n++;
-      else ok(false, '立ち位置 ' + id, { 水: wet, 足もと: f?.typeId, 体のマス: h, ずれ: +d3(q, l).toFixed(2) });
-      if (!near) await w.tickingAreaManager.removeTickingArea?.('n' + i);
+      ok(
+        await until(() => residents.size === Object.keys(LIFE).length, 80),
+        PHASES[ph].name + 'の住人',
+        residents.size,
+      );
+      WD().life.left = 1e6;
+      for (const id of ph === 2 ? [...Object.keys(LIFE), 'tomori'] : Object.keys(LIFE)) {
+        const l = whereIs(id),
+          near = inTown(l) || inShrine(l),
+          who = `${id} ${PHASES[ph].name} ${residents.get(id)?.spot ?? ''}`;
+        if (ph !== 2 && inTown(l)) continue;
+        all++;
+        if (!near) {
+          if (w.tickingAreaManager.hasTickingArea('far')) w.tickingAreaManager.removeTickingArea('far');
+          await area('far', l.x - 18, l.z - 18, l.x + 18, l.z + 18);
+        }
+        await tp(p, besides(l) ?? up(l, 0.2));
+        if (!(await until(() => entOf('n_' + id), 260))) {
+          ok(false, '住人がいない ' + who);
+          continue;
+        }
+        await wait(24);
+        const e = entOf('n_' + id),
+          q = e.location,
+          b = y => d0().getBlock({ x: q.x, y: q.y + y, z: q.z }),
+          wet = e.isInWater || [0.1, 1.2, 1.7].some(y => b(y)?.isLiquid),
+          f = b(-0.3),
+          firm = f && !f.isAir && !f.isLiquid;
+        if (!wet && firm && d3(q, whereIs(id)) < 0.4) n++;
+        else
+          ok(false, '立ち位置 ' + who, {
+            水: wet,
+            足もと: f?.typeId,
+            体のマス: [0.6, 1.6].map(y => b(y)?.typeId.slice(10)),
+            ずれ: +d3(q, whereIs(id)).toFixed(2),
+          });
+      }
     }
-    ok(n === Object.keys(MD.npcs).length, '住人全員が、かわいた床の上に立っている', n);
-    const e = entOf('n_fisher') ?? null;
-    log('釣り人', MD.npcs.fisher, e?.isValid);
+    ok(n === all && all > 40, '住人全員が、かわいた床の上にいる', [n, all]);
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** 頼みごとのうち、街の人を訪ねる物と、街の人から引き受ける物。引き受けて、会いに行き、報告すると、街が変わる */
+  async asks() {
+    await area('t', -72, -72, 72, 72);
+    await area('s', -24, 184, 40, 248);
+    await wait(20);
+    const p = await join('Tsukai', MD.warps.town);
+    await begin(p);
+    await tp(p, MD.warps.town);
+    setup(p, 'sword', 12, 2, 1, 2, 0);
+    const d = P(p).d,
+      vis = visit(p);
+    d.main = STEP.LIGHTS;
+    P(p).invul = now() + 1e6;
+    ok(
+      subState(d, 'mei') === 'hidden' && subState(d, 'johan') === 'hidden',
+      '星灯が戻るまで出ない頼みごとは、まだない',
+    );
+    d.clear = { forest: 1, desert: 1, snow: 1 };
+    Object.assign(WD().lights, d.clear);
+    for (const k of ['marta', 'lunch', 'mei', 'johan', 'toto', 'gand']) {
+      const s = SUBS[k];
+      ok(subState(d, k) === 'open' && markOf(d, s.npc) === 1, `「${s.name}」: 頼む人に、しるしが付く`);
+      pf(new RegExp(s.name), /引き受ける/);
+      await vis(s.npc);
+      if (!ok(subState(d, k) === 'active', '  引き受ける', d.sub[k])) continue;
+      if (s.type === 'visit')
+        for (const id of s.who) {
+          ok(markOf(d, id) === 2, `  訪ねる相手 ${id} に、しるしが付く`);
+          pf(new RegExp(s.hand));
+          await vis(id);
+          ok(!awaited(d, k, id), '  渡した', [id, residents.get(id)?.spot, d.sub[k]]);
+        }
+      else d.mats[s.mat] = s.n;
+      ok(subState(d, k) === 'ready', '  あとは報告だけ', d.sub[k]);
+      pf(new RegExp(s.name));
+      await vis(s.npc);
+      ok(d.sub[k] === 'done' && happened('gift_' + k), '  報告して終わる', d.sub[k]);
+      const l = MD.turns.at['gift_' + k] ?? [];
+      await wait(4);
+      ok(l.every(turned), '  街に、そのしるしが残る', l.length);
+    }
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** 星灯が戻るたびに、街が変わり、帰ってきた灯守を街の人が迎える */
+  async home() {
+    await area('t', -72, -72, 72, 72);
+    await wait(20);
+    const p = await join('Kaeri', MD.warps.town);
+    await begin(p);
+    await tp(p, MD.warps.town);
+    setup(p, 'sword', 12, 2, 1, 2, 0);
+    const d = P(p).d,
+      W = WD(),
+      tags = id => entOf('n_' + id)?.nameTag ?? '';
+    d.main = STEP.LIGHTS;
+    P(p).invul = now() + 1e6;
+    await until(() => residents.size > 20, 200);
+    for (const k of ['forest', 'desert', 'snow', 'volcano']) {
+      const l = MD.turns.at[k] ?? [],
+        r = RETURNS.find(r => r.on === k);
+      ok(!l.some(turned), `${k}: 灯が戻る前は、まだ変わっていない`, l.length);
+      await tp(p, { x: 0.5, y: 120, z: 66.5 });
+      W.lights[k] = 1;
+      stage(k);
+      ok(
+        await until(() => r.who.every((id, i) => residents.get(id)?.spot === STAGE[i]), 1500),
+        '  迎える人が、星門の前に集まる',
+        r.who.map(id => [id, residents.get(id)?.spot]),
+      );
+      ok(l.every(turned), '  街のようすが変わる', l.length);
+      await tp(p, MD.warps.town);
+      const said = [];
+      await until(() => {
+        const [i, t] = r.t[said.length] ?? [];
+        if (t && tags(r.who[i]).includes(t)) said.push(t);
+        return said.length === r.t.length;
+      }, 700);
+      ok(said.length === r.t.length, '  帰ると、街の人が話しかけてくる', [said.length, r.t.length]);
+      ok(await until(() => !W.stage, 100), '  場面は1度だけ');
+      ok(await until(() => r.who.every(id => !residents.get(id).call), 100), '  終わると、ふだんの暮らしに戻る');
+    }
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** 留守の店の呼び鈴、灯守の家のベッド、手帳の「街の人」 */
+  async manners() {
+    await area('t', -72, -72, 72, 72);
+    await wait(20);
+    const { openMenu } = await import('./systems/menu.js');
+    const p = await join('Reigi', MD.warps.town);
+    await begin(p);
+    await tp(p, MD.warps.town);
+    setup(p, 'sword', 12, 2, 1, 2, 0);
+    const r = P(p),
+      d = r.d;
+    d.main = STEP.LIGHTS;
+    d.gold = 9000;
+    r.invul = now() + 1e6;
+    turnTo(2);
+    await until(
+      () => ['smith', 'armorer', 'item', 'guild'].every(k => residents.get(k)?.spot?.startsWith('inn')),
+      1600,
+    );
+    for (const [k, l] of Object.entries(MD.bells)) {
+      const at = besides(up(l, -1));
+      ok(at, `呼び鈴 ${k} のそばに立てる`);
+      if (at) await tp(p, at);
+      ok(await until(() => entOf('b_' + k), 100), '  呼び鈴がある');
+      const n0 = auto.log.length;
+      pf();
+      r.tT = -99;
+      touch(p, entOf('b_' + k));
+      await wait(6);
+      await until(() => !r.ui, 200);
+      const t = auto.log.slice(n0);
+      ok(
+        k === 'inn' ? t[0]?.startsWith('ハンナ') : t[0]?.endsWith('の書き置き'),
+        k === 'inn' ? '  近くにいれば、本人が答える' : '  留守なら、書き置きと店の用が出る',
+        t,
+      );
+    }
+    // 灯守の家
+    const B = MD.home.bed,
+      at = besides(up(B, 0.2));
+    ok(at, '灯守の家のベッドのそばに立てる');
+    await tp(p, at);
+    const beds = [
+      ...d0()
+        .getBlocks(
+          new mc.BlockVolume({ x: B.x - 3, y: B.y - 1, z: B.z - 3 }, { x: B.x + 3, y: B.y + 1, z: B.z + 3 }),
+          { includeTypes: ['minecraft:bed'] },
+          true,
+        )
+        .getBlockLocationIterator(),
+    ];
+    hpC(p).setCurrentValue(1);
+    pf(/^休みどきまで/);
+    // interactWithBlock では、触れたときのイベントが起きない
+    p.useItemInSlotOnBlock(0, beds[0], mc.Direction.Up);
+    await wait(60);
+    ok(phase() === 3 && hpR(p) > 0.99 && d.rest === 'town', '灯守の家で休むと、選んだ区切りまで時が進む', [
+      PHASES[phase()].name,
+      hpR(p),
+      d.rest,
+    ]);
+    // 手帳
+    const o = auto.log.length;
+    pf(/^街の人/, /^バルト/, /^この人をさがす/);
+    openMenu(p);
+    await wait(10);
+    await until(() => !r.ui, 200);
+    ok(r.find === 'guard_s' && /バルトをさがす/.test(objective(p).t), '手帳の「街の人」で、さがす人を決める', [
+      auto.log.slice(o),
+      objective(p).t,
+    ]);
+    await tp(p, up(whereIs('guard_s'), 0.1));
+    ok(await until(() => !r.find, 100), '会うと、矢印は元の目的に戻る', objective(p).t);
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** 街の話し声: 近づくと声をかけられ、飯どきの灯火亭では立ち話が聞こえる */
+  async voices() {
+    await area('t', -72, -72, 72, 72);
+    await wait(20);
+    const p = await join('Mimi', MD.warps.town);
+    await begin(p);
+    await tp(p, MD.warps.town);
+    setup(p, 'sword', 5, 1, 0, 1, 0);
+    P(p).d.main = STEP.LIGHTS;
+    P(p).invul = now() + 1e6;
+    const tag = id => entOf('n_' + id)?.nameTag ?? '';
+    turnTo(1);
+    // 声をかけられる
+    ok(await until(() => residents.get('marta')?.spot?.startsWith('bakery'), 900), 'マルタがパン屋にいる');
+    await tp(p, besides(whereIs('marta')));
+    const hi = choose(PEOPLE.marta.hi[1], P(p).d);
+    ok(await until(() => tag('marta').includes(hi), 100), '近づくと、声をかけられる', [hi, tag('marta')]);
+    ok(await until(() => !tag('marta').includes(hi), 120), '少しすると、ふきだしは消える', tag('marta'));
+    // 立ち話。同じ人の番には、その人の頭の上にだけ出る
+    turnTo(2);
+    await until(() => residents.get('inn')?.spot?.startsWith('inn') && phase() === 2, 600);
+    await tp(p, besides(whereIs('inn')));
+    const done = [],
+      mixed = [],
+      run = new Map();
+    const T0 = now();
+    while (now() - T0 < 1700 && done.length < 2) {
+      await wait(4);
+      for (const c of CHATS.filter(c => c.who.length > 1)) {
+        const i = c.t.findIndex(
+          ([k, t]) => tag(c.who[k]).includes(String(t)) && !tag(c.who[1 - +k]).includes(String(t)),
+        );
+        if (i < 0) continue;
+        const was = run.get(c) ?? -1;
+        if (i !== was && i !== was + 1 && !(i === 0 && was < 0)) mixed.push([c.t[0][1], was, i]);
+        run.set(c, i);
+        if (i === c.t.length - 1 && !done.includes(c)) done.push(c);
+      }
+    }
+    ok(
+      done.length >= 2,
+      '飯どきの灯火亭で、立ち話が最後まで聞こえる',
+      done.map(c => c.who.join('と')),
+    );
+    ok(!mixed.length, '話は、順番どおりに進む', mixed);
+    log(
+      '聞こえた話',
+      [...run].map(([c, i]) => `${c.who.join('と')} ${i + 1}/${c.t.length}`),
+    );
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** 夜明けの朝: みんなで朝日を見て、長老と話すと、ふだんの暮らしに戻る */
+  async morning() {
+    await area('t', -72, -72, 72, 72);
+    await area('c', -24, -230, 24, -190);
+    await wait(20);
+    const { ending } = await import('./systems/story.js');
+    const p = await join('Asa', MD.warps.town);
+    await begin(p);
+    await tp(p, MD.warps.town);
+    setup(p, 'sword', 30, 5, 8, 5, 8);
+    const r = P(p),
+      d = r.d,
+      W = WD(),
+      vis = visit(p);
+    d.main = STEP.NOX;
+    d.clear = { forest: 1, desert: 1, snow: 1, volcano: 1 };
+    Object.assign(W.lights, d.clear);
+    r.invul = now() + 1e6;
+    ending([p]);
+    await wait(30);
+    r.skip = true;
+    ok(await until(() => d.main === STEP.DAWN && !r.scene, 900), '結末のあと、街へ戻る');
+    r.skip = false;
+    await wait(40);
+    const all = Object.entries(DAWN).filter(([id]) => residents.has(id));
+    ok(
+      all.every(([id, s]) => residents.get(id).spot === s && entOf('n_' + id)),
+      '街のみんなが、朝日の見える所に並んでいる',
+      all.filter(([id, s]) => residents.get(id).spot !== s).map(([id]) => id),
+    );
+    ok(!residents.has('leo') && residents.has('nadi'), '街に来ていない人は、いない');
+    for (const id of ['mei', 'guild', 'fisher']) {
+      const n0 = auto.log.length;
+      pf();
+      await vis(id);
+      ok(auto.log.length === n0 + 1, `${id} が、朝の話をする`);
+    }
+    ok(MD.turns.at.dawn.every(turned), '街が、朝のようすに変わる', MD.turns.at.dawn.length);
+    ok(!has('sword'), '剣は、まだない');
+    await vis('elder');
+    ok(d.main === STEP.FREE, '長老と話し終える', d.main);
+    ok(await until(() => entOf('sword'), 200), '星台のふちに、剣が現れる');
+    ok(
+      (await until(() => all.every(([id]) => !residents.get(id).call), 100)) && !W.gather,
+      'みんな、ふだんの暮らしに戻る',
+    );
+    // 夜が明けてから受けた頼みごとは、朝に合う文になる
+    for (const [k, what] of [
+      ['lunch', 'ask'],
+      ['mei', 'ask'],
+      ['johan', 'done'],
+    ]) {
+      const s = SUBS[k],
+        t = /** @type {string[][]} */ (s[what])[1][1].split('\n').at(-1);
+      if (what === 'done') Object.assign(d, { sub: { ...d.sub, [k]: 0 }, mats: { ...d.mats, [s.mat]: s.n } });
+      read.length = 0;
+      pf(new RegExp(s.name));
+      await vis(s.npc);
+      ok(
+        read.some(x => x.includes(t)),
+        `夜明けのあとの「${s.name}」は、朝に合う文`,
+        read.map(x => x.slice(0, 40)),
+      );
+    }
+    const go = [...residents.values()].filter(n => n.path).length;
+    await wait(200);
+    log('歩き出した人', go, [...residents.values()].filter(n => n.path).length);
+    // 空の時刻で、区切りが変わる
+    for (const [t, ph] of [
+      [1500, 1],
+      [6100, 2],
+      [14300, 3],
+      [22900, 0],
+    ]) {
+      w.setTimeOfDay(t);
+      ok(await until(() => phase() === ph, 60), `空の時刻 ${t} は、${PHASES[ph].name}`, PHASES[phase()].name);
+    }
+    r.tT = -99;
+    await tp(p, besides(MD.sword) ?? MD.sword);
+    pf();
+    const n0 = auto.log.length;
+    touch(p, entOf('sword'));
+    await wait(20);
+    ok(auto.log.length > n0, '剣に触れると、文が出る', auto.log.slice(n0));
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** 区切り ph の from 秒めから to 秒めまで、街じゅうの住人を見張る。
+   *  壁にめりこまず、道をたどって、決まった居場所に着くか */
+  async life(ph, from = 0, to = 999) {
+    ph = +ph;
+    from = +from;
+    to = Math.min(+to, PHASES[ph].sec);
+    await area('t', -72, -72, 72, 72);
+    await wait(30);
+    const p = await join('Mihari', MD.warps.town);
+    await begin(p);
+    setup(p, 'sword', 5, 1, 0, 1, 0);
+    P(p).d.main = STEP.LIGHTS;
+    P(p).invul = now() + 1e6;
+    const c = { x: 0.5, y: 82, z: 6.5 };
+    p.setGameMode(mc.GameMode.Spectator);
+    await tp(p, c);
+    // 1つ前の区切りの終わりか、見たい時刻に街へ着いたところから始める
+    const at = from ? ph : (ph + 3) % 4;
+    turnTo(at);
+    WD().life.left = from ? PHASES[ph].sec - from : 4;
+    for (const id of [...residents.keys()]) {
+      residents.delete(id);
+      undefine('n_' + id);
+    }
+    await until(() => residents.size > 20, 200);
+    const town = () => [...residents.values()].filter(n => d3(n.loc, MD.townCenter) < 75);
+    await until(() => town().every(n => entOf(n.sid)), 80);
+    ok(
+      town().every(n => entOf(n.sid)),
+      '街の住人が、みんな姿を見せる',
+      town()
+        .filter(n => !entOf(n.sid))
+        .map(n => n.id),
+    );
+    await until(() => phase() === ph, 200);
+    const seen = new Map(town().map(n => [n.id, []])),
+      bad = [],
+      T0 = now() - (from ? (PHASES[ph].sec - WD().life.left) * 20 : 0),
+      far = { n: 0, max: 0, sum: 0 },
+      jump = { max: 0, who: '' };
+    const was = new Map();
+    while (now() - T0 < to * 20 - 30) {
+      await wait(2);
+      p.teleport(c);
+      for (const n of town()) {
+        const e = entOf(n.sid);
+        if (!e) {
+          bad.push([n.id, 'いない']);
+          continue;
+        }
+        const l = e.location,
+          o = d3(l, n.loc);
+        if (n.path) {
+          far.n++;
+          far.sum += o;
+          far.max = Math.max(far.max, o);
+        }
+        const q = was.get(n.id);
+        if (q) {
+          const m = d3(q, l);
+          if (m > jump.max) Object.assign(jump, { max: m, who: n.id });
+        }
+        was.set(n.id, l);
+        const s = seen.get(n.id);
+        if (n.spot && s && s.at(-1)?.[0] !== n.spot) s.push([n.spot, Math.round((now() - T0) / 20)]);
+        // 体のまん中と頭が、ふさがったマスに入っていないか
+        if (n.path && (now() - T0) % 6 < 2)
+          for (const h of [0.9, 1.6]) {
+            const b = d0().getBlock(up(l, h));
+            if (b && !b.isAir && !HOLLOW.test(b.typeId) && !/door|gate|stairs|slab|lantern|chain|bed$/.test(b.typeId))
+              bad.push([n.id, n.to, b.typeId.slice(10), ...['x', 'y', 'z'].map(k => +l[k].toFixed(1))]);
+          }
+      }
+    }
+    const want = n => {
+      let l = LIFE[n.id].day[ph];
+      return l.map(([s]) => s).at(-1);
+    };
+    ok(!bad.length, '歩いている間、壁や物にめりこまない', bad.slice(0, 12));
+    ok(far.max < 0.8 && far.sum / far.n < 0.15, '個体の位置が、日課の計算と合っている', {
+      平均: +(far.sum / far.n).toFixed(3),
+      最大: +far.max.toFixed(2),
+    });
+    log('いちばん大きく動いた一歩', jump);
+    const late = town().filter(n => ![].concat(want(n)).includes(n.spot));
+    if (to === PHASES[ph].sec)
+      ok(
+        !late.length,
+        '区切りの終わりには、みんな決まった居場所に着いている',
+        late.map(n => [n.id, n.spot, n.to, want(n)]),
+      );
+    const off = town().filter(n => {
+      const e = entOf(n.sid),
+        s = MD.spots[n.spot];
+      return n.spot && (!e || d3(e.location, s) > 0.3 || (e.getProperty('aster:pose') ?? 0) !== (s.pose ?? 0));
+    });
+    ok(
+      !off.length,
+      '着いた人は、その居場所の位置と姿勢になっている',
+      off.map(n => [n.id, n.spot, entOf(n.sid)?.location, entOf(n.sid)?.getProperty('aster:pose')]),
+    );
+    const twice = {};
+    for (const e of d0().getEntities({ type: 'aster:npc' })) {
+      const k = /** @type {string} */ (e.getDynamicProperty('sid'));
+      twice[k] = (twice[k] ?? 0) + 1;
+    }
+    ok(
+      Object.values(twice).every(n => n === 1),
+      '同じ人が2人いない',
+      Object.entries(twice).filter(([, n]) => n > 1),
+    );
+    const ajar = MD.paths.doors.filter(([x, y, z]) => {
+      const b = d0().getBlock({ x, y, z });
+      return (
+        b?.permutation.getState('open_bit') &&
+        !town().some(n => hd(n.loc, { x: x + 0.5, z: z + 0.5 }) < 2.4 && Math.abs(n.loc.y - y) < 2)
+      );
+    });
+    ok(!ajar.length, '通ったあとの扉は、閉まっている', ajar);
+    log('回った所', Object.fromEntries([...seen].map(([k, v]) => [k, v.map(q => q.join(' ')).join(', ')])));
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** 名札は近くの敵だけに出るか。目盛りの幅がいつも同じか */
   async tags() {
@@ -1983,7 +2499,7 @@ const T = {
     const c = { x: 0.5, y: d0().getTopmostBlock({ x: 0, z: 118 }).y + 1, z: 118.5 };
     await tp(p, c);
     setup(p, 'bow', 5, 1, 0, 1, 0);
-    P(p).d.main = 5;
+    P(p).d.main = STEP.LIGHTS;
     P(p).invul = now() + 1e6;
     const only = () => {
       for (const g of [...foes.values()]) if (g !== f) removeFoe(g);
@@ -2069,7 +2585,7 @@ const T = {
       d = r.d;
     r.invul = now() + 1e6;
     Object.assign(d, {
-      main: 5,
+      main: STEP.LIGHTS,
       gold: 1350,
       cnt: 0,
       stars: [0, 1, 2],
@@ -2144,7 +2660,7 @@ const T = {
     await begin(p);
     await tp(p, MD.warps.town);
     setup(p, 'sword', 26, 5, 0, 5, 0);
-    P(p).d.main = 7;
+    P(p).d.main = STEP.CAPE;
     P(p).invul = now() + 1e6;
     const cs = MD.bridge.steps.map(([z, S]) => ({ z, y: Math.ceil(S / 2) - 1 })),
       junk = ['leaf_litter', 'short_grass', 'azalea_leaves', 'snow_layer', 'red_mushroom'];
