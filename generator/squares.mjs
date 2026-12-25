@@ -372,6 +372,8 @@ export function buildSquares(w, MD, r) {
       const [a, c, d] =
         Math.abs(x) > Math.abs(z) ? [0, z > 0 ? -1 : 1, z > 0 ? 's' : 'n'] : [x > 0 ? -1 : 1, 0, x > 0 ? 'e' : 'w'];
       room(t, '街灯の下').spot(`lamp_${n}${i}`, x + a, 1, z + c, d, 'reach', 'oilcan');
+      // 夜が明けたあとは、テオが火を点け消しする(systems/town.js)。4つの灯は、柱の四方に下がっている
+      (MD.lamps ??= {})[`lamp_${n}${i}`] = t.at(x, 4, z);
     });
   });
   // ---- 門。4人の番兵が、それぞれの門を受け持つ ----

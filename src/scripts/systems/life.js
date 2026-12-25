@@ -2,7 +2,7 @@
 //   住人の位置は、個体がいなくても計算だけで進む。遊ぶ人が近づくと、その時刻にいるはずの場所に現れる
 import { system, world } from '@minecraft/server';
 import MD from '../data/mapdata.js';
-import { LIFE, PHASES, HOURS, POSE, ACT, HOLD, BOTH, DAWN, STAGE, lag } from '../data/life.js';
+import { LIFE, PHASES, HOURS, OUT, POSE, ACT, HOLD, BOTH, DAWN, STAGE, lag, hourOf, tended } from '../data/life.js';
 import { MAIN } from '../data/quests.js';
 import { RETURNS } from '../data/chats.js';
 import { P, WD, wdirty } from '../core/store.js';
@@ -14,7 +14,7 @@ import { NPCS } from '../data/npcs.js';
 import { define, undefine, entOf } from './entities.js';
 import { markOf } from './quest.js';
 import { talk } from './dialogue.js';
-import { happened } from './town.js';
+import { happened, syncTown } from './town.js';
 
 const map = roads(MD.paths),
   TURN = 18, // 1ティックに向きを変えられる角度
@@ -26,17 +26,12 @@ export const evtPhase = []; // 区切りが変わったときに呼ぶ関数の�
 const clock = () => (WD().life ??= { ph: 0, left: PHASES[0].sec, n: 0 });
 export const phase = () => clock().ph;
 export const phaseName = () => PHASES[clock().ph].name;
-/** 夜が明けたあとの、空の時刻に当たる区切り */
-const byHour = t => {
-  let ph = 0;
-  for (const [from, k] of HOURS) if (t >= from) ph = k;
-  return ph;
-};
-/** 次の区切りへ進める。ph を渡すと、その区切りにする */
-export function turnTo(ph = (clock().ph + 1) % PHASES.length) {
+/** 次の区切りへ進める。ph を渡すと、その区切りにする。pm は、夜が明けたあとの午後と夜 */
+export function turnTo(ph = (clock().ph + 1) % PHASES.length, pm = false) {
   const c = clock();
   if (ph === 0 && c.ph !== 0) c.n++;
   c.ph = ph;
+  c.pm = pm;
   c.left = PHASES[ph].sec;
   wdirty();
   for (const n of residents.values()) {
@@ -47,17 +42,24 @@ export function turnTo(ph = (clock().ph + 1) % PHASES.length) {
 }
 /** 休んで、その区切りまで時を進める。街の人も、間の時を過ごし終えた所から、次の区切りを始める */
 export function pass(ph) {
-  const c = clock();
+  const c = clock(),
+    w = WD();
   let was = (ph + PHASES.length - 1) % PHASES.length,
-    over = ph <= c.ph; // 起きどきをまたいで、次の日になるか
-  if (WD().dawn) {
+    over = ph <= c.ph, // 起きどきをまたいで、次の日になるか
+    pm = false;
+  if (w.dawn) {
     // 夜が明けたあとは、1日のうちに同じ区切りが2度あるので、直前の区切りも空の時刻の表から決める
     const t = world.getTimeOfDay(),
-      l = HOURS.map(([h, k], i) => ({ h, k, was: HOURS.at(i - 1)[1] })).filter(o => o.k === ph && o.was !== ph),
+      l = HOURS.map(([h, k], i) => ({ h, k, was: HOURS.at(i - 1) })).filter(o => o.k === ph && o.was[1] !== ph),
       o = l.find(o => o.h > t) ?? l[0];
     world.setTimeOfDay(o.h);
-    was = o.was;
+    was = o.was[1];
     over = c.ph > 0 && o.h <= t;
+    c.pm = hourOf(o.was[0]).pm;
+    pm = hourOf(o.h).pm;
+    // 街灯も、テオが間の時に回り終えた様子にする
+    w.out = Object.fromEntries((OUT[o.h] ?? []).map(k => [k, 1]));
+    syncTown();
   }
   if (ph && over) c.n++; // 起きどきそのものは、turnTo が数える
   c.ph = was;
@@ -66,16 +68,16 @@ export function pass(ph) {
     const s = stopOf(n, plan(n).length - 1);
     appear(n, s.spot, s.o);
   }
-  turnTo(ph);
+  turnTo(ph, pm);
 }
 function tickClock() {
   const c = clock(),
     w = WD();
   if (w.gather && --w.gather <= 0) gather(false);
   if (w.stage?.left > 0) w.stage.left--;
-  if (WD().dawn) {
-    const ph = byHour(world.getTimeOfDay());
-    if (ph !== c.ph) turnTo(ph);
+  if (w.dawn) {
+    const { ph, pm } = hourOf(world.getTimeOfDay());
+    if (ph !== c.ph || pm !== !!c.pm) turnTo(ph, pm);
   } else if (--c.left <= 0) turnTo();
   if (c.left % 15 === 0) wdirty();
 }
@@ -235,8 +237,11 @@ function proceed(n) {
     return;
   }
   const l = plan(n);
-  n.step = Math.min((n.step < 0 ? -1 : n.step) + 1, l.length - 1);
-  const s = stopOf(n, n.step);
+  let s;
+  do {
+    n.step = Math.min((n.step < 0 ? -1 : n.step) + 1, l.length - 1);
+    s = stopOf(n, n.step);
+  } while (n.step < l.length - 1 && WD().dawn && tended(s.spot, WD().out, clock().pm));
   n.left = n.step === l.length - 1 ? Infinity : s.sec * 20;
   walk(n, s.spot, s.o);
 }
@@ -526,7 +531,7 @@ function enter(id) {
     view: p => ({ mark: markOf(P(p).d, id) }),
     born: () => redress(id),
   });
-  let t = (PHASES[c.ph].sec - c.left) * 20 - lag(id, c.ph);
+  let t = (WD().dawn ? hourOf(world.getTimeOfDay()).ago : (PHASES[c.ph].sec - c.left) * 20) - lag(id, c.ph);
   const l = plan(n);
   while (n.step < l.length - 1 && t > l[n.step][1] * 20 + 200) t -= l[n.step++][1] * 20 + 200;
   n.call = called(n);
@@ -555,6 +560,7 @@ export function resetLife() {
   delete w.life;
   delete w.gather;
   delete w.stage;
+  delete w.out;
   for (const n of residents.values()) {
     n.step = -1;
     n.left = 1;

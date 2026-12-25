@@ -1,7 +1,7 @@
-// 街のにぎわい: 時の知らせ、仕事の音、楽士の歌、鶏、店の呼び鈴、約束の剣
+// 街のにぎわい: 時の知らせ、仕事の音、街灯の点け消し、楽士の歌、鶏、店の呼び鈴、約束の剣
 import MD from '../data/mapdata.js';
 import { NPCS } from '../data/npcs.js';
-import { PHASES, POSE, BEAT, SNAP } from '../data/life.js';
+import { PHASES, POSE, BEAT, SNAP, TEND, FLAME } from '../data/life.js';
 import { SONG, STUCK } from '../data/chats.js';
 import { P, WD } from '../core/store.js';
 import { players, d3, hd, now, later, rnd, irnd, yawOf, clamp, loaded, up } from '../core/util.js';
@@ -13,7 +13,7 @@ import { define, undefine, has, entOf, DV } from './entities.js';
 import { evtPhase, shutAll, KEEP } from './life.js';
 import { ring } from './dialogue.js';
 import { say } from './chatter.js';
-import { happened } from './town.js';
+import { happened, flame, flames } from './town.js';
 
 // ---- 時の知らせ ----
 /** 拍子木の打ち方。区切りごとの [間(ティック)…] */
@@ -128,6 +128,18 @@ function works(T) {
       );
     }
   }
+}
+
+// ---- 街灯 ----
+/** 夜が明けたあと、テオが手をのばした街灯の火は、朝なら消え、午後なら灯る。遠くで回っている間も、火の様子は変わっていく */
+function lamps() {
+  const n = doing('teo', 'reach');
+  if (!n || !WD().dawn || n.left > TEND * 20 - FLAME) return;
+  const lit = happened('pm');
+  if (!flame(n.spot, lit) || n.far > 48) return;
+  snd(lit ? 'fire.ignite' : 'extinguish.candle', up(n.loc, 3), 0.6, lit ? 1.3 : 0.9);
+  for (const l of flames(n.spot))
+    fx.burst(lit ? 'sparks' : 'smoke', { x: l.x + 0.5, y: l.y + 0.4, z: l.z + 0.5 }, lit ? 'orange' : 'white', 3, 0.12);
 }
 
 // ---- 楽士リュカの歌 ----
@@ -288,5 +300,6 @@ export function tickBustle() {
   peck(T);
   if (T % 5 === 0) tomori();
   if (T % 2 === 0) works(T);
+  if (T % 2 === 0) lamps();
   if (T % 40 === 0) keepSword();
 }
