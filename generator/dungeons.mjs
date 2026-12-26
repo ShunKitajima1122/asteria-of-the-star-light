@@ -3,7 +3,7 @@ import { P, AIR } from './lib/world.mjs';
 import { Site, M, MIX, OPP, RIGHT, LEFT, VEC } from './kit.mjs';
 import { Cave, link } from './cave.mjs';
 import { hash3, rng, makeNoise, smooth, mix } from './lib/noise.mjs';
-import { DUNGEON, GATES, PYRAMID, VOLCANO } from './layout.mjs';
+import { DUNGEON, GATES, PYRAMID, SEA, VOLCANO } from './layout.mjs';
 import { bigMushroom, put } from './flora.mjs';
 const leaf = n => P(n, { persistent_bit: true });
 const C = p => ({ x: p[0] + 0.5, y: p[1], z: p[2] + 0.5 });
@@ -278,6 +278,23 @@ export function buildForest(w, T, MD) {
   const entry = { x: G.x + 0.5, y: G.y + 1, z: G.z + 0.5, yaw: 135 };
   const nk = [cave.nook(1, -1.9, 6), cave.nook(3, 0.5, 7)];
   cave.paint(e);
+  // 幹のうすい所では、縦穴の壁の石と土が、外から見える。樹皮で包みなおす
+  for (let a = -9; a <= 9; a++)
+    for (let b = -9; b <= 9; b++) {
+      const d = Math.hypot(a, b);
+      if (d <= 5.7 || d > 9) continue;
+      for (let y = SEA + 1; y <= ty + 16; y++) {
+        const [X, Z] = [tx + a, tz + b];
+        if (!/^(stone|mossy_cobblestone|dirt_with_roots)$/.test(w.name(X, y, Z))) continue;
+        const bare = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].some(([p, q]) => Math.hypot(a + p, b + q) > d && !w.info(X + p, y, Z + q).solid);
+        if (bare) w.set(X, y, Z, M(bark, X, y, Z));
+      }
+    }
   const H0 = ty + 1,
     top = 45;
   for (let a = -6; a <= 6; a++)
