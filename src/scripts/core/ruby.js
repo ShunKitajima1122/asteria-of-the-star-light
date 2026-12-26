@@ -105,31 +105,45 @@ const fold = line => {
   }
   return out;
 };
-/** 行を分けられる所: 句読点と空白のあと、助詞などのかなと、漢字・カタカナ・数字の間。印の中では分けない */
+/** 行を分けられる所: 句読点・中黒・空白のあと、かっこの前、助詞などのかなと、漢字・カタカナ・数字の間。
+ *  行の頭の中黒と空白、かっこの中の中黒(「能力・スキル」など)、読みの印の中では分けない */
 const GAP =
-  /(?<=[、。])(?![、。」)])| +|(?<=[はがをにでともへのてばらただいなくかつ])(?=[0-9一-鿿ァ-ヶ「{])(?![^{}]*\})/g;
+  /(?<=[、。])(?![、。」)])|(?<=.・)(?![^「」]*」)|(?<!^ *) +|(?<=[^ ])(?=\()|(?<=[はがをにでともへのてばらただいなくかつ])(?=[0-9一-鿿ァ-ヶ「{])(?![^{}]*\})/g;
+/** 分ける所の減点。文の切れ目、読点と空白、中黒、助詞の順に選ぶ */
+const cost = c => (/[。!?]/.test(c) ? 0 : /[、 ]/.test(c) ? 10 : c === '・' ? 20 : 30);
+/** そのまま渡すと、ゲームが折った行の頭に「、」や「。」が来るか */
+export const stray = line => {
+  let n = 0;
+  for (const [c, w] of parts(line)) {
+    const k = size(c, w);
+    if (n + k > LINE && '、。」)'.includes(c)) return true;
+    n = n + k > LINE ? k : n + k;
+  }
+  return false;
+};
 /** 会話と手帳の文の、LINE 字に入らない行を分ける。ゲームにまかせると、言葉の途中で折られ、「。」だけが次の行に残ることもある。
- *  行の数は増やさず、文の切れ目、読点、助詞の順に選び、長さをそろえる */
+ *  行の数は増やさず(行の頭に「、」が来るときだけ、1行増やす)、長さをそろえる。字下げは、入るかぎり次の行にも引きつぐ */
 export const wrap = t =>
   t
     .split('\n')
     .map(line => {
       if (width(line) <= LINE) return line;
-      /** [前の行の終わり, 次の行の始まり, 減点] */
-      const at = [[0, 0, 0]];
-      for (const { 0: s, index: i } of line.matchAll(GAP))
-        at.push([i, i + s.length, /[。!?]/.test(line[i - 1]) ? 0 : s || line[i - 1] === '、' ? 10 : 30]);
+      const pad = /^ */.exec(line)[0],
+        /** [前の行の終わり, 次の行の始まり, 減点] */
+        at = [[0, pad.length, 0]];
+      for (const { 0: s, index: i } of line.matchAll(GAP)) at.push([i, i + s.length, cost(line[i - 1] + s)]);
       at.push([line.length, line.length, 0]);
       /** その所から先の、いちばんよい分け方 [点数(小さいほどよい), 行] */
       const best = /** @type {[number, string[]][]} */ ([]);
       best[at.length - 1] = [0, []];
       for (let i = at.length - 2; i >= 0; i--)
         for (let j = i + 1; j < at.length; j++) {
-          const l = line.slice(at[i][1], at[j][0]),
+          const s = line.slice(at[i][1], at[j][0]),
+            l = i && width(pad + s) > LINE ? s : pad + s,
             n = width(l) / LINE,
             rows = Math.max(1, Math.ceil(n)),
-            cost = rows * 1000 + (rows - 1) * 100 + at[j][2] + (rows - n) ** 2 + best[j][0];
-          if (!best[i] || cost < best[i][0]) best[i] = [cost, [l, ...best[j][1]]];
+            sum = rows * 1000 + (rows - 1) * 100 + (stray(l) ? 1000 : 0) + at[j][2] + (rows - n) ** 2 + best[j][0];
+          if (!best[i] || sum < best[i][0]) best[i] = [sum, [l, ...best[j][1]]];
         }
       return best[0][1].join('\n');
     })
