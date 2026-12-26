@@ -160,12 +160,13 @@ export const DUNGEONS = {
     ],
   },
 };
-/** 宝箱の中身: 段階ごと。固定の装飾品は CHEST_FIXED */
+/** 宝箱の中身: 段階ごと。道具は、items=野外の宝箱 deep=迷宮の宝箱。お金と素材は、宝箱の n(何個分か)だけ掛けて渡す。固定の装飾品は CHEST_FIXED
+ *   回復薬とエーテルは、物語を進めるだけで余らない数にする。もらえる数の合計は tools/check/gifts.mjs が調べる */
 export const CHEST_LOOT = [
   {
     gold: [30, 60],
     items: [
-      ['potion_s', 2],
+      ['potion_s', 1],
       ['feather', 1],
     ],
     mats: [['gel', 3]],
@@ -173,9 +174,13 @@ export const CHEST_LOOT = [
   {
     gold: [80, 140],
     items: [
-      ['potion_s', 3],
-      ['ether_s', 1],
+      ['potion_s', 1],
       ['bento', 1],
+    ],
+    deep: [
+      ['potion_s', 2],
+      ['ether_s', 1],
+      ['bento', 2],
     ],
     mats: [
       ['fang', 2],
@@ -186,9 +191,14 @@ export const CHEST_LOOT = [
   {
     gold: [200, 320],
     items: [
-      ['potion_m', 2],
-      ['ether_s', 2],
+      ['potion_m', 1],
+      ['ether_s', 1],
       ['feather', 1],
+    ],
+    deep: [
+      ['potion_m', 1],
+      ['ether_s', 1],
+      ['feather', 2],
     ],
     mats: [
       ['shell', 2],
@@ -198,9 +208,13 @@ export const CHEST_LOOT = [
   {
     gold: [420, 600],
     items: [
-      ['potion_m', 3],
-      ['ether_m', 1],
+      ['potion_m', 1],
       ['bento', 1],
+    ],
+    deep: [
+      ['potion_m', 2],
+      ['ether_m', 1],
+      ['bento', 2],
     ],
     mats: [
       ['fur', 3],
@@ -209,9 +223,10 @@ export const CHEST_LOOT = [
   },
   {
     gold: [700, 1000],
-    items: [
-      ['potion_l', 2],
-      ['ether_m', 2],
+    items: [['ether_m', 1]],
+    deep: [
+      ['potion_l', 1],
+      ['ether_m', 1],
     ],
     mats: [
       ['scale', 3],
@@ -220,9 +235,9 @@ export const CHEST_LOOT = [
   },
   {
     gold: [1100, 1600],
-    items: [
-      ['potion_l', 3],
-      ['elixir', 1],
+    deep: [
+      ['potion_l', 2],
+      ['elixir', 2],
     ],
     mats: [['night', 3]],
   },

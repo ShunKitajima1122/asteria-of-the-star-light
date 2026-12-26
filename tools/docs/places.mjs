@@ -89,12 +89,12 @@ const chestTable = (l, list) =>
   );
 const loot = () =>
   table(
-    ['段階', 'お金', '道具', '素材', '入っている所'],
+    ['段階', 'お金', '素材', '野外の宝箱の道具', '迷宮の宝箱の道具', '入っている所'],
     CHEST_LOOT.map((l, i) => [
       i,
       `${l.gold.map(num).join('〜')}G`,
-      join(l.items.map(x => item(...x))),
       join(l.mats.map(x => mat(...x))),
+      ...[l.items, l.deep].map(t => t && join(t.map(x => item(...x)))),
       join(
         uniq(
           MD.chests.filter(c => c.tier === i),

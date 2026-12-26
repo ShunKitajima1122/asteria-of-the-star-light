@@ -30,7 +30,7 @@ export const MAIN = [
       '夜喰いノクスが四つの星灯を奪ってから、\nここアステリアは、ずっと夕暮れのままなんだ。',
       '星灯をともせるのは、灯守の血を引くキミだけ。\nねえ。わたしと一緒に、朝を取り戻してくれる?',
     ],
-    reward: { items: [['potion_s', 3]] },
+    reward: { items: [['potion_s', 1]] },
   },
   {
     title: 'さいしょの一歩',
@@ -66,7 +66,7 @@ export const MAIN = [
       '能力点の使い道に迷うたら「おまかせ」を選ぶとよい。\nふり直しも転職も、ここでわしが引き受けよう。',
       'ほれ、試しに使ってみなされ。旅立ちの祝いじゃ。\n支度ができたら冒険者ギルドへ。受付のミナを訪ねるのじゃぞ。',
     ],
-    reward: { sp: 1, ap: 3, items: [['ether_s', 2]] },
+    reward: { sp: 1, ap: 3, items: [['ether_s', 1]] },
   },
   {
     title: '冒険者ギルド',
@@ -83,7 +83,7 @@ export const MAIN = [
     reward: {
       gold: 120,
       items: [
-        ['potion_s', 5],
+        ['potion_s', 2],
         ['feather', 3],
         ['bento', 1],
       ],
@@ -119,8 +119,8 @@ export const MAIN = [
       gold: 1500,
       exp: 1500,
       items: [
-        ['potion_l', 3],
-        ['ether_m', 3],
+        ['potion_l', 1],
+        ['ether_m', 1],
         ['elixir', 1],
       ],
     },
@@ -143,6 +143,14 @@ export const MAIN = [
   },
   { title: '灯のつづき', goal: '自由に冒険する。ギルドでは「追憶の戦い」に挑める', type: 'free' },
 ];
+/** ゼフィルを倒した人に渡る「ゼフィルの遺品」 */
+export const RELIC = {
+  items: [
+    ['potion_l', 1],
+    ['ether_m', 1],
+  ],
+  mats: [['night', 4]],
+};
 /** 頼みごと。type: mat(納品) / kill(kinds,n) / elite(n) / book(n) / visit(who の人をたずねる。lines=たずねた人の言葉 hand=そのときのボタン)
  *   ask・wait・lines・done は、data/npcs.js と同じ [[条件, 文]…] の形でも書ける(夜明けのあとに受けたときなど)
  *   need=この本編の段階から light=星灯がこの数だけ戻ってから。終えると、街の出来事 gift_鍵 になる(systems/town.js) */
@@ -157,7 +165,7 @@ export const SUBS = {
     ask: 'しーっ。ひみつ基地のかべ、ぷるぷるにしたいんだ。\nスライムゼリーを5つ、持ってきてくれない?',
     wait: '草原のスライムがゼリーを落とすんだよ。\nぶつかっても痛くないかべ、いいと思わない?',
     done: 'わあっ、ぷるっぷる! これなら転んでも平気だ!\nお礼にぼくの宝物、あげる。……基地のことは、ないしょね。',
-    reward: { gold: 80, exp: 60, items: [['potion_s', 3]] },
+    reward: { gold: 80, exp: 60, items: [['potion_s', 1]] },
   },
   marta: {
     npc: 'marta',
@@ -230,7 +238,7 @@ export const SUBS = {
       ],
       ['dawn', 'そうかい、そう言ってたかい。……ふふ。\n帰ってくる時分が分かるってのは、いいもんだねえ。ありがとう。'],
     ],
-    reward: { gold: 120, exp: 160, items: [['potion_m', 2]] },
+    reward: { gold: 120, exp: 160, items: [['potion_m', 1]] },
   },
   balt: {
     npc: 'guard_s',
@@ -346,8 +354,8 @@ export const SUBS = {
       gold: 1200,
       exp: 800,
       items: [
-        ['potion_m', 5],
-        ['ether_s', 5],
+        ['potion_m', 2],
+        ['ether_s', 1],
       ],
     },
   },
@@ -380,7 +388,7 @@ export const SUBS = {
       exp: 2000,
       items: [
         ['elixir', 3],
-        ['potion_l', 3],
+        ['potion_l', 1],
       ],
     },
   },
@@ -398,7 +406,7 @@ export const SUBS = {
       [null, 'うむ、これなら何十年でも持つわい。\nいつ朝が来ても、すぐ鳴らせるぞい。……来るとも。かならずな。'],
       ['dawn', 'うむ、これなら何十年でも持つわい。\n毎朝、思いきり引けるぞい。……トトの代になっても、な。'],
     ],
-    reward: { gold: 900, exp: 1200, items: [['potion_l', 2]] },
+    reward: { gold: 900, exp: 1200, items: [['potion_l', 1]] },
   },
   igna: {
     npc: 'igna',
@@ -416,7 +424,7 @@ export const SUBS = {
 export const STAR_REWARDS = [
   {
     n: 5,
-    reward: { exp: 300, sp: 1, items: [['ether_s', 5]] },
+    reward: { exp: 300, sp: 1, items: [['ether_s', 2]] },
     text: 'ひとつ、ふたつ……ほら、五つ。空に帰っていくわ。\nあなたにも、星の力を少し分けてあげる。',
   },
   {
@@ -433,7 +441,7 @@ export const STAR_REWARDS = [
 // ギルドランク: 点数が貯まると上がる
 export const RANKS = [
   { n: 'F', p: 0 },
-  { n: 'E', p: 3, reward: { gold: 150, items: [['potion_s', 5]] } },
+  { n: 'E', p: 3, reward: { gold: 150, items: [['potion_s', 2]] } },
   { n: 'D', p: 8, reward: { gold: 400, sp: 1 } },
   {
     n: 'C',
@@ -441,8 +449,8 @@ export const RANKS = [
     reward: {
       gold: 900,
       items: [
-        ['potion_m', 5],
-        ['ether_s', 5],
+        ['potion_m', 1],
+        ['ether_s', 2],
       ],
     },
   },

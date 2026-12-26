@@ -2,7 +2,7 @@
 import { world, system, BlockPermutation, InputPermissionCategory, HudVisibility, HudElement } from '@minecraft/server';
 import MD from '../data/mapdata.js';
 import { LIGHTS, LIGHT_IDS, TIMES, NIGHT, SUNRISE, DUNGEONS } from '../data/world.js';
-import { STEP } from '../data/quests.js';
+import { STEP, RELIC } from '../data/quests.js';
 import { P, WD, wdirty, dirty, save, saveAll } from '../core/store.js';
 import { reward, full } from '../core/stats.js';
 import { dim, now, players, d3, hd, up, later, safe, script, loaded, rnd } from '../core/util.js';
@@ -268,17 +268,7 @@ export function onBossDown(D, i, f, l, ps) {
       later(110, () => {
         if (!p.isValid) return;
         p.sendMessage('§5ゼフィル§f「……セイランに、伝えてくれ。\n私も、覚えていた。約束を守れず、すまなかったと。」');
-        reward(
-          p,
-          {
-            items: [
-              ['potion_l', 2],
-              ['ether_m', 2],
-            ],
-            mats: [['night', 4]],
-          },
-          'ゼフィルの遺品',
-        );
+        reward(p, RELIC, 'ゼフィルの遺品');
         advance(p, STEP.ZEPHYR);
         mark('zephyr');
       });
