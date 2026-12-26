@@ -202,7 +202,7 @@ export function initEntities() {
       v: DV.warp,
       loc: w.crystal,
       lit: 0,
-      name: `§b星門\n§7${w.name}`,
+      name: `§b${id === 'shrine' ? '星門(せいもん)' : '星門'}\n§7${w.name}`, // 祠の星門は、だれもが初めに見る
       view: p => ({ lit: P(p).d.warps.includes(id) ? 1 : 0 }),
       use: p => {
         if (!P(p).d.cls) return void p.sendMessage('§7水晶の奥で、かすかに光が揺れている。');
