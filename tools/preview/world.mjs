@@ -11,6 +11,7 @@ import { Worker, isMainThread, workerData, parentPort } from 'worker_threads';
 import { fileURLToPath } from 'url';
 import { ROOT, readJson } from '../lib/files.mjs';
 import { encodePng } from '../../generator/art/canvas.mjs';
+import { spreadLight } from '../../generator/lib/light.mjs';
 import { KIND, shapesOf } from './shapes.mjs';
 
 /** 草と葉の色は、土地(バイオーム)で変わる */
@@ -53,31 +54,12 @@ export function loadWorld(prefix = path.join(ROOT, 'build/snapshot')) {
   return { meta, shared, cells: new Uint16Array(shared), biome: fs.readFileSync(prefix + '.biome') };
 }
 
-/** 灯りを、1マスごとに1ずつ弱めながら広げる */
-function spreadLight(cells, blocks, { sy, sz }) {
+/** 灯りの強さを、手分けして描く全員が読める所に作る */
+function lightOf(cells, blocks, meta) {
   const shared = new SharedArrayBuffer(cells.length),
-    L = new Uint8Array(shared),
     lamp = blocks.map(b => b.light),
     clear = blocks.map(b => b.kind !== KIND.cube || b.light > 0);
-  let q = [];
-  for (let i = 0; i < cells.length; i++)
-    if (lamp[cells[i]]) {
-      L[i] = lamp[cells[i]];
-      q.push(i);
-    }
-  const steps = [1, -1, sy, -sy, sy * sz, -sy * sz];
-  while (q.length) {
-    const next = [];
-    for (const i of q)
-      for (const d of steps) {
-        const j = i + d,
-          l = L[i] - 1;
-        if (l <= 0 || j < 0 || j >= cells.length || L[j] >= l || !clear[cells[j]]) continue;
-        L[j] = l;
-        next.push(j);
-      }
-    q = next;
-  }
+  spreadLight(cells, lamp, clear, meta, new Uint8Array(shared));
   return shared;
 }
 
@@ -85,7 +67,7 @@ export async function render(views, world = loadWorld()) {
   const { meta, shared, cells, biome } = world,
     { blocks, pictures, unknown } = shapesOf(meta.pal),
     tex = new Uint8Array(pictures.length * 1024),
-    light = views.some(v => v.night) ? spreadLight(cells, blocks, meta) : new SharedArrayBuffer(0),
+    light = views.some(v => v.night) ? lightOf(cells, blocks, meta) : new SharedArrayBuffer(0),
     n = Math.max(1, Math.min(16, os.cpus().length - 2)),
     bufs = views.map(v => new SharedArrayBuffer(v.w * v.h * 4));
   pictures.forEach((p, i) => tex.set(p, i * 1024));

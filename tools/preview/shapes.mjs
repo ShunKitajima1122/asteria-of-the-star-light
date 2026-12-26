@@ -3,6 +3,7 @@
 //   書き方: "上 下 横 正面"。1つしかなければ全部の面が同じ。それぞれ「色,明るさのばらつき,絵のある割合」
 import { readJson, ROOT } from '../lib/files.mjs';
 import { BLOCKS } from '../../generator/art/icons.mjs';
+import { glow } from '../../generator/lib/light.mjs';
 const COLORS = readJson(ROOT + '/tools/preview/block-colors.json');
 /** 自作のブロック */
 Object.assign(COLORS, {
@@ -47,40 +48,6 @@ const TINT = n =>
     : /^(oak|jungle|acacia|dark_oak|mangrove)_leaves|^vine$/.test(n)
       ? 2
       : ({ spruce_leaves: 3, birch_leaves: 4, waterlily: 5 }[n] ?? 0);
-const LIGHT = {
-  sea_lantern: 15,
-  glowstone: 15,
-  lantern: 15,
-  torch: 14,
-  campfire: 15,
-  shroomlight: 15,
-  lava: 15,
-  flowing_lava: 15,
-  end_rod: 14,
-  soul_lantern: 10,
-  soul_torch: 10,
-  soul_campfire: 10,
-  lit_pumpkin: 15,
-  crying_obsidian: 10,
-  magma: 3,
-  glow_lichen: 7,
-  ochre_froglight: 15,
-  verdant_froglight: 15,
-  pearlescent_froglight: 15,
-  beacon: 15,
-  fire: 15,
-  soul_fire: 10,
-  copper_lantern: 15,
-  copper_torch: 14,
-  amethyst_cluster: 5,
-  firefly_bush: 2,
-  redstone_torch: 7,
-  enchanting_table: 7,
-  conduit: 15,
-  lit_furnace: 13,
-  lit_blast_furnace: 13,
-  lit_smoker: 13,
-};
 const PLANTS =
   /short_grass|tall_grass|fern|dandelion|poppy|orchid|allium|bluet|tulip|daisy|cornflower|lily_of|wither_rose|sunflower|lilac|rose_bush|peony|deadbush|dry_grass|bush$|wildflowers|torchflower|pitcher|eyeblossom|cactus_flower|wheat|carrots|potatoes|beetroot|^brown_mushroom$|^red_mushroom$|roots$|sprouts|fungus$|sapling|reeds|fire$|seagrass|kelp|vines|moss_hang|hanging_moss|spore_blossom|coral|propagule|resin_clump|sculk_vein|pointed_dripstone|amethyst_(cluster|bud)|^bamboo$|^aster:crop$/;
 /** 16分の1ブロック単位の箱 */
@@ -252,15 +219,14 @@ export function shapesOf(palette) {
   };
   const blocks = palette.map(({ name: n, states: s }) => {
     if (n === 'aster:line') return line(s);
-    const level = /^light_block_(\d+)$/.exec(n)?.[1],
-      b = {
-        kind: KIND.cube,
-        tex: [0, 0, 0, 0, 0, 0],
-        tint: TINT(n),
-        light: n === 'candle' && s.lit ? 3 * (s.candles + 1) : +(level ?? LIGHT[n] ?? 0),
-        boxes: null,
-      };
-    if (n === 'air' || level || /structure_void|barrier/.test(n)) return { ...b, kind: KIND.air };
+    const b = {
+      kind: KIND.cube,
+      tex: [0, 0, 0, 0, 0, 0],
+      tint: TINT(n),
+      light: glow({ name: n, states: s }),
+      boxes: null,
+    };
+    if (/^air$|^light_block|structure_void|barrier/.test(n)) return { ...b, kind: KIND.air };
     if (!COLORS[n]) unknown.add(n);
     const [top, bottom = top, side = top, front = side] = (COLORS[n] ?? 'c040c0,30,1')
       .split(' ')
