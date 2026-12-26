@@ -217,6 +217,12 @@ const left = (d, k) => {
   const l = (SUBS[k].who ?? []).filter(id => awaited(d, k, id));
   return l.length ? `\n   §8あと ${l.map(id => NPCS[id].name).join('、')}§r` : '';
 };
+/** 四つの星灯の一覧。読みのない名前の上は1行あけて、読みの行がある名前と間をそろえる */
+const lanterns = d =>
+  LIGHT_IDS.map(k => {
+    const name = named(LIGHTS[k].name, d.clear[k]);
+    return `${name.includes('{') ? '' : '\n'} ${G[d.clear[k] ? 'l_' + k : 'l_off']} ${name} ${d.clear[k] ? '§a取り戻した§r' : `§7推奨Lv${LIGHTS[k].lv}\n   ${LIGHTS[k].way}§r`}`;
+  }).join('\n');
 const quests = p =>
   loop(p, () => {
     const d = P(p).d,
@@ -225,7 +231,7 @@ const quests = p =>
       op = Object.keys(SUBS).filter(k => subState(d, k) === 'open');
     return {
       title: 'クエスト',
-      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${m.type === 'lights' ? LIGHT_IDS.map(k => ` ${G[d.clear[k] ? 'l_' + k : 'l_off']} ${named(LIGHTS[k].name, d.clear[k])} ${d.clear[k] ? '§a取り戻した§r' : `§7推奨Lv${LIGHTS[k].lv}\n   ${LIGHTS[k].way}§r`}`).join('\n') + '\n' : ''}\n§e${G.mark} 頼みごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r${left(d, k)}`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${named(ENEMIES[h.k].name, d.book[h.k])}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがある人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
+      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${m.type === 'lights' ? lanterns(d) + '\n' : ''}\n§e${G.mark} 頼みごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r${left(d, k)}`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${named(ENEMIES[h.k].name, d.book[h.k])}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがある人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
       buttons: [
         ...(m.type === 'lights'
           ? LIGHT_IDS.filter(k => !d.clear[k]).map(k => ({
