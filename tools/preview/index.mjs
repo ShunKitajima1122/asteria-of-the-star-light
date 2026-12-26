@@ -5,6 +5,7 @@ import { M as ENEMIES } from '../../generator/art/enemies.mjs';
 import '../../generator/art/bosses.mjs';
 import { M as DEVICES } from '../../generator/art/devices.mjs';
 import '../../generator/art/people.mjs';
+import { MAPS } from '../../generator/layout.mjs';
 import { ACT, LIFE } from '../../src/scripts/data/life.js';
 import { drawModels } from './models.mjs';
 import { person } from './people.mjs';
@@ -81,6 +82,11 @@ const see = async (view, f) => {
   await render([{ ...common, ...view, out: out(f) }]);
   done(f);
 };
+/** 地図の範囲を、ちょうど真上から写す。px=絵の横幅 */
+const above = ({ x0, z0, w, h }, px) => {
+  const [x, z] = [x0 + w / 2, z0 + h / 2];
+  return { w: px, h: Math.round((px * h) / w), eye: [x, 420, z], at: [x, 0, z], ortho: h / 2 };
+};
 const sheet = (all, test, f, o) => {
   const some = Object.fromEntries(Object.entries(all).filter(([k]) => test(k)));
   if (Object.keys(some).length) save(drawModels(some, o), f);
@@ -122,9 +128,9 @@ if (what === 'models' && rest[0]) {
     for (const t of [2.2, 2.7, 3.1]) all[`${a} ${t}`] = person('guild', { act: a, hold: PROPS[a] ?? '' }, t);
   save(drawModels(all, { cols: 12, size: 150 }), 'acts');
 } else if (what === 'icons') save(drawIcons(), 'icons');
-// 次の2つは、遊び方ガイド(generator/guide.mjs)の地図と同じ範囲
-else if (what === 'map') await see({ w: 1400, h: 1966, eye: [0, 420, -90], at: [0, 0, -90], ortho: 330 }, 'map');
-else if (what === 'town') await see({ w: 1200, h: 1200, eye: [0.5, 300, 0.5], at: [0.5, 0, 0.5], ortho: 72 }, 'town');
+// 次の2つは、遊び方ガイドと仕様書の地図のもと
+else if (what === 'map') await see(above(MAPS.world, 1400), 'map');
+else if (what === 'town') await see(above(MAPS.town, 1200), 'town');
 else if (what === 'room') {
   const D = readJson(path.join(ROOT, 'build/mapdata.json')).dungeons[rest[0]],
     r = D?.rooms[+rest[1]];

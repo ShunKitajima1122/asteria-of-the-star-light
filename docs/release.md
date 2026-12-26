@@ -93,9 +93,11 @@ npm test
 
 ## 遊び方ガイドの地図を新しくする
 
-地形を大きく変えたときは、ガイドの地図（`generator/data/map.webp` と `town.webp`）も新しくします。`npm run preview -- map` と `npm run preview -- town` で、同じ範囲の絵ができます。WebP形式に変えて、置きかえてください。
-同じ絵を仕様書にも使っているので、`npm run docs` もやり直します。
-色はブロックの平均なので、今の地図とは少し違って見えます。
+地形を大きく変えたときは、ガイドの地図（`generator/data/map.webp` と `town.webp`）も新しくします。同じ絵を仕様書にも使っています。
+
+1. `npm run preview -- map` と `npm run preview -- town` で、`build/preview/` に絵を作る。写す範囲は `generator/layout.mjs` の `MAPS` で決まる
+2. ImageMagickの `magick build/preview/map.png -quality 84 generator/data/map.webp` で、WebP形式に変えて置きかえる（`town` も同じ）
+3. `npm run build` と `npm run docs` をやり直す
 
 ## 仕様書のページ
 
