@@ -3,11 +3,13 @@ import { system } from '@minecraft/server';
 import { ActionFormData, ModalFormData } from '@minecraft/server-ui';
 import { P } from './store.js';
 import { report } from './util.js';
-import { percent, plain, ruby } from './ruby.js';
+import { percent, plain, ruby, wrap } from './ruby.js';
 export const auto = { fn: null, log: [] };
 const T = 'textures/aster/items/';
 /** ボタンの字は2行まで。1行のボタンにだけ、フリガナを付ける */
 const label = t => (t.includes('\n') ? plain(t) : ruby(t, true));
+/** 本文。ゲームに渡すときにだけ、長い行を分ける */
+const text = t => percent(ruby(wrap(t)));
 async function show(p, form, spec) {
   if (auto.fn) {
     await system.waitTicks(1);
@@ -48,7 +50,7 @@ export async function session(p, f) {
 export async function menu(p, title, body, buttons) {
   const b = buttons.filter(Boolean),
     s = { kind: 'menu', title: plain(title), body: ruby(body ?? ''), buttons: b.map(x => label(x.t)) },
-    f = new ActionFormData().title(percent(s.title)).body(percent(s.body));
+    f = new ActionFormData().title(percent(s.title)).body(text(body ?? ''));
   b.forEach((x, i) => (x.i ? f.button(percent(s.buttons[i]), T + x.i) : f.button(percent(s.buttons[i]))));
   const a = await show(p, f, s);
   if (a.canceled) return null;
@@ -76,7 +78,7 @@ export async function pages(p, name, list, end = 'とじる') {
       p,
       new ActionFormData()
         .title(percent(s.title))
-        .body(`\n${percent(s.body)}\n\n`)
+        .body(`\n${text(list[i])}\n\n`)
         .button(percent(i < list.length - 1 ? 'つぎへ ＞' : end)),
       s,
     );

@@ -95,7 +95,7 @@ await Promise.all([
     const r = await node('tools/check/buttons.mjs');
     return r.code ? r.out.split('\n') : [];
   }),
-  item('画面に渡す文の「%」', async () => {
+  item('画面に渡す文の、「%」と長い行', async () => {
     const r = await node('tools/check/forms.mjs');
     return r.code ? r.out.split('\n') : [];
   }),

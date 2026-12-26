@@ -45,7 +45,9 @@ export const plain = t => t.replace(/\{(.+?)\}/g, '$1');
 const parts = t => t.matchAll(/§.|\{(.+?)\}|[^]/g);
 const size = (c, w = undefined) =>
   w ? w.length : c[0] === '§' ? 0 : c < '\x7f' ? 0.5 : c > '\ue000' && c < '\uf900' ? 1.5 : 1;
-/** ゲームが行を折る字数(半角は半分)。1.26.71の画面で、会話は20字、チャットは25字だった */
+/** 文の長さ(半角は半分) */
+export const width = t => [...parts(t)].reduce((n, [c, w]) => n + size(c, w), 0);
+/** ゲームが行を折る字数。1.26.71の画面で、会話は20字、チャットは25字だった */
 export const LINE = 20;
 /** いちばん後ろの印までの字数。印がなければ0 */
 export const reach = line => {
@@ -103,6 +105,40 @@ const fold = line => {
   }
   return out;
 };
+/** 行を分けられる所: 句読点と空白のあと、助詞などのかなと、漢字・カタカナ・数字の間。印の中では分けない */
+const GAP =
+  /(?<=[、。])(?![、。」)])| +|(?<=[はがをにでともへのてばらただいなくかつ])(?=[0-9一-鿿ァ-ヶ「{])(?![^{}]*\})/g;
+/** 会話と手帳の文の、LINE 字に入らない行を分ける。ゲームにまかせると、言葉の途中で折られ、「。」だけが次の行に残ることもある。
+ *  行の数は増やさず、文の切れ目、読点、助詞の順に選び、長さをそろえる */
+export const wrap = t =>
+  t
+    .split('\n')
+    .map(line => {
+      if (width(line) <= LINE) return line;
+      /** [前の行の終わり, 次の行の始まり, 減点] */
+      const at = [[0, 0, 0]];
+      for (const { 0: s, index: i } of line.matchAll(GAP))
+        at.push([i, i + s.length, /[。!?]/.test(line[i - 1]) ? 0 : s || line[i - 1] === '、' ? 10 : 30]);
+      at.push([line.length, line.length, 0]);
+      /** その所から先の、いちばんよい分け方 [点数(小さいほどよい), 行] */
+      const best = /** @type {[number, string[]][]} */ ([]);
+      best[at.length - 1] = [0, []];
+      for (let i = at.length - 2; i >= 0; i--)
+        for (let j = i + 1; j < at.length; j++) {
+          const l = line.slice(at[i][1], at[j][0]),
+            n = width(l) / LINE,
+            rows = Math.max(1, Math.ceil(n)),
+            cost = rows * 1000 + (rows - 1) * 100 + at[j][2] + (rows - n) ** 2 + best[j][0];
+          if (!best[i] || cost < best[i][0]) best[i] = [cost, [l, ...best[j][1]]];
+        }
+      return best[0][1].join('\n');
+    })
+    .join('\n');
+/** 持ち物の説明の行。ゲームは折り返さず、長い行は画面の右にはみ出す */
+export const lore = t =>
+  wrap(plain(t))
+    .split('\n')
+    .map(l => '§r§7' + l);
 /** チャットと、手帳や会話の画面は、「%」を訳語の名前の印と見なして消す。2つ続けると、1つ出る。
  *  見出し・画面の下・品物の説明では、書いたとおりに出るので、通さない */
 export const percent = t => t.replaceAll('%', '%%');
