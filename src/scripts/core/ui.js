@@ -3,8 +3,11 @@ import { system } from '@minecraft/server';
 import { ActionFormData, ModalFormData } from '@minecraft/server-ui';
 import { P } from './store.js';
 import { report } from './util.js';
+import { plain, ruby } from './ruby.js';
 export const auto = { fn: null, log: [] };
 const T = 'textures/aster/items/';
+/** ボタンの字は2行まで。1行のボタンにだけ、フリガナを付ける */
+const label = t => (t.includes('\n') ? plain(t) : ruby(t, true));
 async function show(p, form, spec) {
   if (auto.fn) {
     await system.waitTicks(1);
@@ -44,9 +47,10 @@ export async function session(p, f) {
 /** ボタンの一覧。b = {t:文字, i:画像, f:押したとき}。とじると null */
 export async function menu(p, title, body, buttons) {
   const b = buttons.filter(Boolean),
-    f = new ActionFormData().title(title).body(body ?? '');
-  for (const x of b) x.i ? f.button(x.t, T + x.i) : f.button(x.t);
-  const a = await show(p, f, { kind: 'menu', title, body, buttons: b.map(x => x.t) });
+    s = { kind: 'menu', title: plain(title), body: ruby(body ?? ''), buttons: b.map(x => label(x.t)) },
+    f = new ActionFormData().title(s.title).body(s.body);
+  b.forEach((x, i) => (x.i ? f.button(s.buttons[i], T + x.i) : f.button(s.buttons[i])));
+  const a = await show(p, f, s);
   if (a.canceled) return null;
   const x = b[a.selection];
   if (!x) return null;
@@ -67,13 +71,14 @@ export async function loop(p, make) {
 }
 export async function pages(p, name, list, end = 'とじる') {
   for (let i = 0; i < list.length; i++) {
+    const s = { kind: 'page', title: plain(name), body: ruby(list[i]), buttons: ['next'] };
     const a = await show(
       p,
       new ActionFormData()
-        .title(name)
-        .body(`\n${list[i]}\n\n`)
+        .title(s.title)
+        .body(`\n${s.body}\n\n`)
         .button(i < list.length - 1 ? 'つぎへ ＞' : end),
-      { kind: 'page', title: name, body: list[i], buttons: ['next'] },
+      s,
     );
     if (a.gone) return false;
     if (a.canceled) break;

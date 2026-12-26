@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { ROOT, args } from '../lib/files.mjs';
 import { VERSION } from '../../generator/packs.mjs';
+import { inked } from '../../generator/yomi.mjs';
 import { reseed } from './game.mjs';
 import { h, pic, raw } from './html.mjs';
 import { mapStyle } from './maps.mjs';
@@ -129,9 +130,12 @@ function wrong(html) {
   // 中身のない値や、2重に置きかえた記号
   const odd = /undefined|NaN|\[object |&lt;(code|a|b|i|br)\b/.exec(seen.replace(/<code>[^<]*<\/code>/g, ''));
   if (odd) bad.push(`文にならない所があります: ${odd.input.slice(Math.max(0, odd.index - 60), odd.index + 60)}`);
+  // ルビにならなかった印と、記号の中に入ったルビ
+  const mark = /\{[^\x00-\x7f]+\}|="[^"]*<ruby>/.exec(seen.replace(/<code>[^<]*<\/code>/g, ''));
+  if (mark) bad.push(`読みの印が残っています: ${mark[0]}`);
   return bad;
 }
-const html = String(body),
+const html = inked(String(body)),
   bad = wrong(html);
 
 // ---- 絵 ----

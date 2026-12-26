@@ -4,6 +4,7 @@ import { DUNGEONS } from '../data/world.js';
 import { P, dirty, save } from '../core/store.js';
 import { menu, session } from '../core/ui.js';
 import { now, later, safe, up } from '../core/util.js';
+import { footer, tell } from '../core/screen.js';
 import { fx, psnd, snd } from '../core/fx.js';
 import { full } from '../core/stats.js';
 import { regionAt } from './spawner.js';
@@ -83,7 +84,7 @@ export function register(p, id) {
   if (d.warps.includes(id)) return false;
   d.warps.push(id);
   dirty(p);
-  p.sendMessage(`§b${G.star} 星門に「${placeOf(id).name}」を記録した。ほかの星門からここへ飛べる。`);
+  tell(p, `§b${G.star} 星門に「${placeOf(id).name}」を記録した。ほかの星門からここへ飛べる。`);
   psnd(p, 'beacon.activate', 0.8, 1.5);
   return true;
 }
@@ -98,7 +99,8 @@ export const setRest = (p, id, quiet) => {
     d.rest = id;
     dirty(p);
     if (!quiet)
-      p.sendMessage(
+      tell(
+        p,
         `§a${G.star} 倒れたときの戻り先が「${placeOf(id).name}」になった。${dg ? `§7(この${id === 'd_castle' ? '城' : '迷宮'}で倒れると、ここへ戻ります)` : ''}`,
       );
   }
@@ -110,7 +112,7 @@ export function spring(p, id) {
   fx.wave(p.location, 3, 'gold', 0.6);
   fx.burst('rise', up(p.location, 0.2), 'gold', 26, 1);
   psnd(p, 'beacon.power', 0.8, 1.6);
-  p.onScreenDisplay.setActionBar('§aあたたかな灯に包まれ、HPとMPが全回復した');
+  footer(p, '§aあたたかな灯に包まれ、HPとMPが全回復した');
   P(p).silent = now() + 40;
   register(p, id);
   save(p);

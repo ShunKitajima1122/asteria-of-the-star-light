@@ -19,6 +19,7 @@ import {
   yawOf,
   dim,
 } from '../core/util.js';
+import { tell } from '../core/screen.js';
 import { hazard, shock, shoot, alive, foeR, spawnFoe, foes, inside, hurtPlayer } from '../core/combat.js';
 import { P } from '../core/store.js';
 import { fx, snd, VOICE } from '../core/fx.js';
@@ -183,7 +184,7 @@ export function summon(B, type, n, o = {}) {
   }
 }
 export const say = (B, t) => {
-  for (const p of inA(B)) p.sendMessage(`§5${B.f.def.name.replace('・真体', '')}§f「${t}」`);
+  for (const p of inA(B)) tell(p, `§5${B.f.def.name.replace('・真体', '')}§f「${t}」`);
 };
 export {
   shake,

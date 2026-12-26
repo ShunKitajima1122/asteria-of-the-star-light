@@ -203,7 +203,7 @@ export function checkDay(MD) {
       if (!v || (Array.isArray(v[0]) && v[0][0] !== null))
         bad.add(`頼みごと ${k} の ${what} に、いつでも出せる文がない`);
   // 1行の長さ。半角は半分に数える
-  const wide = s => [...s.replace(/§./g, '')].reduce((a, c) => a + (c < '\x7f' ? 0.5 : 1), 0),
+  const wide = s => [...s.replace(/§.|[{}]/g, '')].reduce((a, c) => a + (c < '\x7f' ? 0.5 : 1), 0),
     fit = (v, max, whose) => {
       if (typeof v === 'string') {
         for (const l of v.split('\n'))

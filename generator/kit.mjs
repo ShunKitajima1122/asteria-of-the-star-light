@@ -4,6 +4,7 @@ import { P, AIR, PAL } from './lib/world.mjs';
 import { hash3 } from './lib/noise.mjs';
 import { B, I, Str, C, F, List, T, Tag } from './lib/nbt.mjs';
 import { hidden } from './textcheck.mjs';
+import { plain, ruby } from '../src/scripts/core/ruby.js';
 
 const DIRS = ['n', 'e', 's', 'w'];
 const VEC = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
@@ -19,8 +20,9 @@ const BEDD = { s: 0, w: 1, n: 2, e: 3 },
 export const OPP = { n: 's', s: 'n', e: 'w', w: 'e' },
   RIGHT = { n: 'e', e: 's', s: 'w', w: 'n' },
   LEFT = { n: 'w', w: 's', s: 'e', e: 'n' };
+/** 看板の文。{ } で囲んだ言葉には、フリガナが付く */
 const signText = t => {
-  const x = hidden(t);
+  const x = hidden(plain(t));
   if (x.length) throw new Error(`看板「${t}」の ${x.join(' ')} は、画面のフォントにありません`);
   return C({
     FilteredText: Str(''),
@@ -28,7 +30,7 @@ const signText = t => {
     IgnoreLighting: B(1),
     PersistFormatting: B(1),
     SignTextColor: I(-16777216),
-    Text: Str(t),
+    Text: Str(ruby(t, true)),
     TextOwner: Str(''),
   });
 };

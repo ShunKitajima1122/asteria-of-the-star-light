@@ -9,7 +9,7 @@ import { P, WD, wdirty, dirty, save, saveAll, drop, fresh } from '../core/store.
 import { S, hpC, hpR, heal, full, mp, refresh, syncXp, take, count, gold, inv, hooks } from '../core/stats.js';
 import { hurtPlayer } from '../core/combat.js';
 import { now, players, hd, d3, up, later, safe, fmt, loaded, dim } from '../core/util.js';
-import { banner } from '../core/screen.js';
+import { banner, footer, tell } from '../core/screen.js';
 import { fx, snd, psnd } from '../core/fx.js';
 import { gearSync } from './gear.js';
 import { cast, basic, guard, cleave } from './skills.js';
@@ -26,7 +26,7 @@ import { resetLife } from './life.js';
 import { resetChatter } from './chatter.js';
 import { syncEntities } from './entities.js';
 const say = (p, t, n = 30) => {
-  p.onScreenDisplay.setActionBar(t);
+  footer(p, t);
   P(p).silent = now() + n;
 };
 export function join(p, first) {
@@ -66,7 +66,8 @@ export function join(p, first) {
       later(20, () => p.isValid && warpTo(p, placeOf('town')));
     }
     if (first)
-      p.sendMessage(
+      tell(
+        p,
         '§6『星灯のアステリア』§f おかえりなさい、灯守さん。\n§7「灯守の手帳」を手に持ち、「使う」で旅の続きを確認できます。',
       );
   }
@@ -156,7 +157,7 @@ export function consume(p, id) {
   if (I.buff) {
     r.bento = t + I.buff * 20;
     heal(p, s.maxHp * 0.2);
-    p.sendMessage('§eおなかが満ちて、力がわいてきた! §73分間、攻撃力+10%・HPの自然回復量アップ');
+    tell(p, '§eおなかが満ちて、力がわいてきた! §73分間、攻撃力+10%・HPの自然回復量アップ');
   }
   r.poison = null;
   psnd(p, I.buff ? 'random.eat' : 'random.drink', 0.8, 1.1);
@@ -195,7 +196,8 @@ export function knockout(p, f) {
       r.ko = false;
       r.dg = null;
       safe(() => p.extinguishFire());
-      p.sendMessage(
+      tell(
+        p,
         `§e「${l.name}」で目を覚ました。${lost ? `§7 (${fmt(lost)}Gを落とした)` : ''}${f?.boss ? '\n§7街で装備を強化するか、レベルを上げてからもう一度挑もう。' : ''}`,
       );
       save(p);
@@ -255,12 +257,7 @@ export function tickPlayer(p) {
     const first = r.region === null;
     r.region = g.id;
     if (g.id === 'town' && !d.warps.includes('town') && d.main >= STEP.ELDER)
-      later(
-        60,
-        () =>
-          p.isValid &&
-          p.sendMessage('§7広場の青い水晶は「星門(せいもん)」。触れておくと、旅先の星門から街に帰れます。'),
-      );
+      later(60, () => p.isValid && tell(p, '§7広場の青い水晶は「{星門}」。触れておくと、旅先の星門から街に帰れます。'));
     if (g.id !== 'sea' && !first) {
       const name = named(g.name, d.main > STEP.REPORT);
       banner(p, g.color + name, `§7${g.sub}${g.lv ? `  Lv${g.lv}` : ''}`, 36, 8, 14);
@@ -320,7 +317,7 @@ function bounds(p, r, l, g) {
       p,
       r.d.warps.includes('castle') && l.z < -285 ? placeOf('castle') : l.z < -200 ? placeOf('cape') : MD.warps.town,
     );
-    p.sendMessage('§7落ちていく体を、やわらかな光がすくい上げた。');
+    tell(p, '§7落ちていく体を、やわらかな光がすくい上げた。');
   } else r.fall = 0;
 }
 export function initPlayers() {

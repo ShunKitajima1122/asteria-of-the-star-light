@@ -10,6 +10,7 @@ import { NPCS as NPC_ORDER } from './art/people.mjs';
 import { HANDS, GESTURES, ANIMATE, INIT, SETUP, SCALE } from './art/gestures.mjs';
 import { M as DV, DEVICES } from './art/devices.mjs';
 import { ICONS, GLYPH, glyphSheet, PART, BLOCKS, LINE, ARMOR } from './art/icons.mjs';
+import { smoothPage, dotPage } from './art/furigana.mjs';
 import { ANIMATIONS, rigOf } from './art/anims.mjs';
 import { PARTICLES } from './art/particles.mjs';
 import { Canvas, encodePng, shade, blend } from './art/canvas.mjs';
@@ -53,7 +54,7 @@ const CROPS = [
   'beetroots_stage_3',
 ];
 const NAME = '星灯のアステリア',
-  DESC = '四つの星灯(ほしび)を取り戻す、日本語オリジナルRPG';
+  DESC = '四つの星灯を取り戻す、日本語オリジナルRPG';
 export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}) {
   const BP = path.join(out, 'BP'),
     RP = path.join(out, 'RP');
@@ -142,6 +143,12 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
   );
   bp('scripts/data/glyph.js', 'export default ' + JSON.stringify(GLYPH) + ';\n');
   rp('font/glyph_E1.png', encodePng(256, 256, glyphSheet.d));
+  // フリガナ: 画面の文字の頁(D4)と、名札と看板の頁(A1)
+  const smooth = smoothPage(),
+    dot = dotPage();
+  rp('font/smooth/smooth_D4.png', encodePng(smooth.size, smooth.size, smooth.d));
+  rp('font/smooth/smooth_D4.fontdata', smooth.table);
+  rp('font/glyph_A1.png', encodePng(dot.size, dot.size, dot.d));
   // ---- モデル ----
   const model = (id, m, dir) => {
     rp(`models/entity/${id}.geo.json`, m.geometry());

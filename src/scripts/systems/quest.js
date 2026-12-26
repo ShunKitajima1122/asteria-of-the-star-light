@@ -6,7 +6,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { NPCS } from '../data/npcs.js';
 import { P, dirty, save } from '../core/store.js';
 import { reward } from '../core/stats.js';
-import { banner, pop2 } from '../core/screen.js';
+import { banner, pop2, tell } from '../core/screen.js';
 import { whereIs } from '../core/where.js';
 import { hd, d3, later } from '../core/util.js';
 import { psnd, fx } from '../core/fx.js';
@@ -19,7 +19,7 @@ const next = p => {
   const d = P(p).d,
     m = main(d);
   if (!m) return;
-  p.sendMessage(`§6${G.quest} 次の目的 §e${m.title}\n§7   ${m.goal}`);
+  tell(p, `§6${G.quest} 次の目的 §e${m.title}\n§7   ${m.goal}`);
 };
 /** 本編を1つ進める */
 export function advance(p, from) {
@@ -32,7 +32,7 @@ export function advance(p, from) {
   dirty(p);
   banner(p, '§6クエスト達成', `§e${m.title}`, 40, 5, 10);
   psnd(p, 'random.levelup', 0.7, 1.3);
-  if (m.after) p.sendMessage(`§f${m.after}`);
+  if (m.after) tell(p, `§f${m.after}`);
   reward(p, m.reward, 'クエスト報酬');
   save(p);
   for (const f of evt.step) f(p, d.main);
@@ -57,7 +57,7 @@ export const subHave = (d, k) => {
 export function subAccept(p, k) {
   P(p).d.sub[k] = 0;
   dirty(p);
-  p.sendMessage(`§e${G.quest} 「${SUBS[k].name}」を引き受けた。`);
+  tell(p, `§e${G.quest} 「${SUBS[k].name}」を引き受けた。`);
   psnd(p, 'random.orb', 0.7, 1.4);
 }
 /** 訪ねる頼みごとで、まだ会っていない人か */
@@ -73,7 +73,7 @@ export function subMeet(p, k, id) {
   dirty(p);
   pop2(p, `§e${s.name} ${d.sub[k]}/${s.n}`);
   psnd(p, 'random.orb', 0.7, 1.4);
-  if (d.sub[k] === s.n) p.sendMessage(`§a${G.check} 「${s.name}」の目標を達成! 依頼主に報告しよう。`);
+  if (d.sub[k] === s.n) tell(p, `§a${G.check} 「${s.name}」の目標を達成! 依頼主に報告しよう。`);
   return true;
 }
 export function subFinish(p, k) {
@@ -85,7 +85,7 @@ export function subFinish(p, k) {
   delete d.vis[k];
   d.gp += 2;
   psnd(p, 'random.levelup', 0.7, 1.5);
-  p.sendMessage(`§6${G.check} 「${s.name}」を終えた!`);
+  tell(p, `§6${G.check} 「${s.name}」を終えた!`);
   reward(p, s.reward);
   for (const f of evt.gift) f(p, k);
   return true;
@@ -158,7 +158,7 @@ export function onKill(p, f) {
         ch = true;
         pop2(p, `§e${s.name} ${d.sub[q]}/${s.n}`);
         if (d.sub[q] === s.n) {
-          p.sendMessage(`§a${G.check} 「${s.name}」の目標を達成! 依頼主に報告しよう。`);
+          tell(p, `§a${G.check} 「${s.name}」の目標を達成! 依頼主に報告しよう。`);
           psnd(p, 'random.orb', 0.8, 0.9);
         }
       }
@@ -170,7 +170,7 @@ export function onKill(p, f) {
       ch = true;
       pop2(p, `§e討伐 ${h.c}/${h.n}`);
       if (h.c === h.n) {
-        p.sendMessage(`§a${G.check} ${ENEMIES[k].name}の討伐完了! ギルドのミナに報告しよう。`);
+        tell(p, `§a${G.check} ${ENEMIES[k].name}の討伐完了! ギルドのミナに報告しよう。`);
         psnd(p, 'random.orb', 0.8, 0.9);
       }
     }
