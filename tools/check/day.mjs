@@ -26,7 +26,7 @@ import { roads, track } from '../../src/scripts/core/route.js';
 const CYCLES = 9, // 日替わりの居場所が、ひとまわりするまで
   SPARE = 6, // 最後の居場所で、少なくともこの秒数は過ごす
   LINE = 66, // ふきだし1つの時間(systems/chatter.js の LINE)
-  TALK = 30, // 会話の1行に入る字数。はみ出すと、数文字だけが次の行に落ちる
+  TALK = 30, // 会話の1行の長さ。画面には20字ずつ出るので、これより長いと3行に分かれる
   BALLOON = 20, // ふきだしの1行に入る字数
   STATES = [
     [],
