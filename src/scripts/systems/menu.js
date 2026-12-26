@@ -15,6 +15,7 @@ import { book, statLine } from './shop.js';
 import { gearSync } from './gear.js';
 import { arrow } from '../core/hud.js';
 import { fmt, hd, now } from '../core/util.js';
+import { BUTTON, width } from '../core/ruby.js';
 import { tell } from '../core/screen.js';
 import { psnd } from '../core/fx.js';
 import { warpTo, placeOf } from './warp.js';
@@ -243,12 +244,17 @@ const quests = p =>
   });
 const objTrack = d => (d.track && !d.clear[d.track] ? d.track : LIGHT_IDS.find(k => !d.clear[k]));
 /** その人が、いまどこで何をしているか */
-const doing = id => {
+/** 住人のいまいる所と、していること。short は、ボタンの1行に入る長さ:
+ *  入らなければ「掃きそうじ」のように言い切り、それでも長ければ、いる所だけにする */
+const doing = (id, short = false) => {
   const n = residents.get(id),
-    at = MD.spots[n.to].place;
+    at = MD.spots[n.to].place,
+    act = ACTS[n.act];
   if (n.path) return `${at}へ向かっている`;
   if (n.pose === POSE.sleep) return `${at}で眠っている`;
-  return ACTS[n.act] ? `${at}で${ACTS[n.act]}` : `${at}にいる`;
+  if (!act) return `${at}にいる`;
+  const l = [act, act.replace(/(?<=...)(をし|つい)ている$/, '')].map(a => `${at}で${a}`);
+  return short ? (l.find(t => width(t) <= BUTTON) ?? `${at}にいる`) : l[0];
 };
 const folk = p =>
   loop(p, () => {
@@ -271,7 +277,7 @@ const folk = p =>
             id => residents.has(id) && (!LIFE[id].out || d.heard[id] || Object.keys(SUBS).some(k => awaited(d, k, id))),
           )
           .map(id => ({
-            t: `${NPCS[id].name}  §8${NPCS[id].title}\n§8${doing(id)}`,
+            t: `${NPCS[id].name}  §8${NPCS[id].title}\n§8${doing(id, true)}`,
             i: 'm_talk',
             f: () => person(p, id),
           })),
