@@ -6,6 +6,7 @@ import { named } from '../data/yomi.js';
 import { P, dirty, save } from './store.js';
 import { clamp, fmt, rnd } from './util.js';
 import { banner, tell } from './screen.js';
+import { lore } from './ruby.js';
 import { fx, psnd, floatText } from './fx.js';
 import G from '../data/glyph.js';
 import { ItemStack } from '@minecraft/server';
@@ -142,8 +143,7 @@ export function give(p, id, n) {
   const mx = ITEMS[id].stack;
   while (left > 0) {
     const s = new ItemStack('aster:' + id, Math.min(mx, left));
-    const lore = [`§r§7${ITEMS[id].desc}`];
-    s.setLore(lore);
+    s.setLore(lore(ITEMS[id].desc));
     s.keepOnDeath = true;
     const rest = c.addItem(s);
     if (rest) {

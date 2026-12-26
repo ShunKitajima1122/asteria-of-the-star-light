@@ -6,11 +6,11 @@ import { P } from '../core/store.js';
 import { S, inv, skillPow, stow } from '../core/stats.js';
 import { safe, now, dim } from '../core/util.js';
 import { tell } from '../core/screen.js';
-import { plain } from '../core/ruby.js';
+import { lore, plain } from '../core/ruby.js';
 /** 持ち物の名前は、手に持ったとき、HUDのすぐ下に出る。上に行を足すとHUDに重なるので、フリガナは付けない */
-const lock = (s, name, lore) => {
+const lock = (s, name, lines) => {
   s.nameTag = '§r§f' + name;
-  s.setLore(lore);
+  s.setLore(lines);
   s.lockMode = 'slot';
   s.keepOnDeath = true;
   return s;
@@ -46,7 +46,7 @@ export function gearSync(p, force) {
               lock(new ItemStack('aster:skill_' + k), `${SKILLS[k].name} Lv${d.sk[k] ?? 1}`, [
                 `§r§bMP ${SKILLS[k].mp}  §7待ち時間 ${SKILLS[k].cd}秒`,
                 ...(SKILLS[k].pow ? [`§r§c威力 ${Math.round(s.atk * skillPow(p, k))}`] : []),
-                `§r§7${SKILLS[k].desc}`,
+                ...lore(SKILLS[k].desc),
               ]),
           ]
         : null,
