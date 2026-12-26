@@ -165,7 +165,8 @@ export const DUNGEONS = {
   },
 };
 /** 宝箱の中身: 段階ごと。道具は、items=野外の宝箱 deep=迷宮の宝箱。お金と素材は、宝箱の n(何個分か)だけ掛けて渡す。固定の装飾品は CHEST_FIXED
- *   回復薬とエーテルは、物語を進めるだけで余らない数にする。もらえる数の合計は tools/check/gifts.mjs が調べる */
+ *   回復薬とエーテルは、物語を進めるだけで余らない数にする。もらえる数の合計は tools/check/gifts.mjs が調べる
+ *   灯守べんとうは入れない。人の手で作られ、人から人へ渡る物なので、店・頼みごと・本編のお礼でだけ手に入る */
 export const CHEST_LOOT = [
   {
     gold: [30, 60],
@@ -177,14 +178,10 @@ export const CHEST_LOOT = [
   },
   {
     gold: [80, 140],
-    items: [
-      ['potion_s', 1],
-      ['bento', 1],
-    ],
+    items: [['potion_s', 1]],
     deep: [
       ['potion_s', 2],
       ['ether_s', 1],
-      ['bento', 2],
     ],
     mats: [
       ['fang', 2],
@@ -211,14 +208,10 @@ export const CHEST_LOOT = [
   },
   {
     gold: [420, 600],
-    items: [
-      ['potion_m', 1],
-      ['bento', 1],
-    ],
+    items: [['potion_m', 1]],
     deep: [
       ['potion_m', 2],
       ['ether_m', 1],
-      ['bento', 2],
     ],
     mats: [
       ['fur', 3],
