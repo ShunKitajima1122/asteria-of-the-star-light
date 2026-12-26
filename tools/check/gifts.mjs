@@ -1,4 +1,4 @@
-// もらえる回復薬とエーテルの数。npm run check から使う
+// もらえる回復薬とエーテルの数と、灯守べんとうの出どころ。npm run check から使う
 //   物語を進めるだけで余ると、店で買う理由も、使いどころを考える楽しみもなくなる。足りない分を店で買うくらいの数にとどめる
 //   入手元ごとの数を見る: node tools/check/gifts.mjs
 import path from 'path';
@@ -37,6 +37,9 @@ export function checkGifts(MD) {
       if (g.n > ONCE) bad.push(`${g.from}で、${ITEMS[g.id].name}が1度に${g.n}個もらえる(${ONCE}個までにする)`);
     if (sum > most) bad.push(`${name}が、合わせて${sum}個もらえる(${most}個までにする)`);
   }
+  for (const [i, t] of CHEST_LOOT.entries())
+    if ([...(t.items ?? []), ...(t.deep ?? [])].some(([id]) => id === 'bento'))
+      bad.push(`宝箱の段階${i}に、${ITEMS.bento.name}が入っている(人からだけもらえる物にする)`);
   return bad;
 }
 

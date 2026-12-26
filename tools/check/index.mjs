@@ -84,7 +84,7 @@ await Promise.all([
   item('住人の一日(居場所の重なり・立ち話・時間割り)', () => checkDay(readJson(path.join(ROOT, 'build/mapdata.json')))),
   item('仕事の音と、手の動きの拍', () => checkBeat()),
   item('夜が明けるまでの、空の明るさ', () => checkSky()),
-  item('もらえる回復薬とエーテルの数', () => checkGifts(readJson(path.join(ROOT, 'build/mapdata.json')))),
+  item('もらえる薬の数と、べんとうの出どころ', () => checkGifts(readJson(path.join(ROOT, 'build/mapdata.json')))),
   item('言葉の読み', async () => {
     const r = await node('tools/check/yomi.mjs');
     return r.code ? r.out.split('\n') : [];
