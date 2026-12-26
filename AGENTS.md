@@ -53,7 +53,7 @@
 | `generator/stars.mjs` | 星のかけらの置き場所と、その目印や足場。名前と手がかりは `src/scripts/data/stars.js` |
 | `generator/flow.mjs` | 水と溶岩の流れの計算。火山の溶岩の筋を通す |
 | `generator/life.mjs` | 住人が歩く道の図 |
-| `generator/audit.mjs` `walk.mjs` | できた世界の検査（浮いた物、水没、流れ出す水と溶岩、行けない所、戻れない所、扉の抜け道） |
+| `generator/audit.mjs` `walk.mjs` | できた世界の検査（浮いた物、水没、流れ出す水と溶岩、暗い床、行けない所、戻れない所、扉の抜け道） |
 | `generator/packs.mjs` `textcheck.mjs` | パックの作成と、画面に出す文字の検査 |
 | `generator/art/` | モデル・アイコン・動き・粒子の絵 |
 | `generator/lib/` | ワールドの保存形式（LevelDB・NBT）、乱数、ブロックの検証、明かりの計算 |

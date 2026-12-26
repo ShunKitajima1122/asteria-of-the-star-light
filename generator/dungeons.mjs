@@ -569,7 +569,6 @@ export function buildSnow(w, T, MD) {
           ),
         );
     }
-  cave.ambient(9, 6);
   // 入口の氷門
   plaza(w, G);
   const X = G.x,
@@ -626,6 +625,9 @@ export function buildSnow(w, T, MD) {
     for (let j = 1; j <= 4; j++) w.set(X + a, y + j, G.z + b, P(j === 4 ? 'sea_lantern' : 'packed_ice'));
     w.set(X + a, y + 5, G.z + b, P('blue_ice'));
   }
+  // 雪は、明かりが弱いと茶色く見える。床の近くは、どこも白く見える強さにし、天井へ向かって少し暗くする。氷門が光源を消すので、そのあとに置く
+  cave.ambient(14, 4, [15, 3]);
+  w.bright.push(...cave.ground());
   const dev = [];
   for (let k = 0; k < 5; k++) {
     const an = (k / 5) * 6.283 - 1.2;
