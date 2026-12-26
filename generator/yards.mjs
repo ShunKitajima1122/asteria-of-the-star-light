@@ -184,7 +184,7 @@ export function buildYards(w, MD) {
     const s = S(-27, -6),
       o = s.sub(-6, 0, -2);
     o.box(-1, 1, -1, 1, 1, 1, 'brick_block').set(0, 1, 1, AIR);
-    o.set(0, 0, 0, 'brick_block').set(0, 1, 0, P('campfire', { extinguished: false }));
+    o.box(0, 0, 0, 0, 0, 1, 'brick_block').set(0, 1, 0, P('campfire', { extinguished: false }));
     for (const [x, z, d] of [
       [-1, 0, 'e'],
       [1, 0, 'w'],

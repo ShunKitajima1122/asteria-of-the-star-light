@@ -359,6 +359,23 @@ export function audit(w, MD) {
   });
   for (const l of w.lost ?? []) hit('街に置いた物が、支えがなくて消えた', ...l);
   for (const g of lumpsOf(w)) hit('宙に浮いた固まり', ...g.at, `${g.cells.length}個 ${g.names.slice(0, 5).join('/')}`);
+  // ---- 家の中の火: 上と左右と奥がふさがり、手前は、鉄の柵か、奥まった窯の口であること(外のたき火と、天井の高い広間の火は別) ----
+  const shut = (x, y, z) => w.info(x, y, z).solid,
+    ROOM = 6; // 家の天井の高さ
+  each(
+    w,
+    PAL.map(p => (p.name === 'campfire' ? 1 : 0)),
+    (x, y, z) => {
+      let up = 1;
+      while (up <= ROOM && !shut(x, y + up, z)) up++;
+      if (up > ROOM) return;
+      const gaps = [2, 3, 4, 5].map(k => FACE[k]).filter(([a, , c]) => !shut(x + a, y, z + c)),
+        mouth = ([a, , c]) =>
+          shut(x + a, y + 1, z + c) && shut(x + a + c, y, z + c + a) && shut(x + a - c, y, z + c - a);
+      if (up > 1 || gaps.length > 1 || !gaps.every(mouth))
+        hit('家の中の火がむき出し', x, y, z, `上まで${up}マス、空いた側${gaps.length}`);
+    },
+  );
   // ---- 人が立つ位置: 足もとの高さが合い、体(幅0.6・高さ1.8)がふさがれず、水や火の中でもないこと ----
   const stand = (k, o, { h = 1.8, r = 0.3 } = {}) => {
     const X = Math.floor(o.x),

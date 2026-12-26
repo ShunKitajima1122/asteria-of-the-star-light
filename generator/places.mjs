@@ -78,7 +78,7 @@ export function buildPlaces(w, T, MD) {
         seed: 41,
       });
     furnish(h, o);
-    h.set(3, 1, -5, 'brewing_stand');
+    h.set(3, 2, -5, 'brewing_stand'); // 暖炉の肩の上
     h.set(-3, 1, -4, 'bookshelf');
     for (let k = 0; k < 6; k++) h.set(-4 + k, 1, 2 + (k & 1), k % 2 ? 'red_mushroom' : 'fern');
     fire(s, 5, 2);
@@ -147,7 +147,7 @@ export function buildPlaces(w, T, MD) {
         seed: 43,
       });
     furnish(h, o);
-    h.box(-2, 1, -5, 2, 1, -5, P('spruce_slab', { half: 'top' }));
+    h.box(-2, 1, -5, 1, 1, -5, P('spruce_slab', { half: 'top' }));
     h.set(0, 2, -5, 'candle');
     for (let a = -7; a <= 7; a++)
       for (let b = -10; b <= 2; b++)

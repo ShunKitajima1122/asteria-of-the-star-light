@@ -20,6 +20,16 @@ export const ROOF = {
   },
   sand: { stairs: 'smooth_sandstone_stairs', slab: 'smooth_sandstone_slab', block: 'smooth_sandstone' },
 };
+/** 暖炉。煙突の根元をくりぬいて火を入れ、左右をれんがで囲い、手前に鉄の柵を立てる。
+ *  幅3・奥行き2マス(cx-1〜cx+1, cz〜cz+1)を使うので、ここに家具を置かない(audit.mjs が、火の四方と上がふさがっているかを調べる) */
+function hearth(s, cx, cz) {
+  s.box(cx - 1, 0, cz, cx + 1, 0, cz + 1, 'brick_block');
+  s.box(cx - 1, 1, cz, cx + 1, 1, cz + 1, 'brick_block');
+  s.set(cx, 1, cz, P('campfire', { extinguished: false }));
+  s.set(cx, 1, cz + 1, 'iron_bars');
+  // 煙突へ向かってすぼまる肩
+  s.stair(cx - 1, 2, cz, 'brick_stairs', 'e').stair(cx + 1, 2, cz, 'brick_stairs', 'w');
+}
 /** 木組みの家。正面=+z。x:-hw..hw, z:0..-(d-1)。戻り値に室内情報 */
 export function timber(
   s,
@@ -114,9 +124,7 @@ export function timber(
       [0, -1, 's'],
     ])
       s.trap(cx + a, top + 1, cz + c, shutter, sd);
-    s.set(cx, 1, cz, 'brick_block');
-    s.set(cx, 1, cz + 1, P('campfire', { extinguished: false }));
-    s.set(cx, 2, cz + 1, AIR);
+    hearth(s, cx, cz);
   }
   return { hw, b, h, fz, r, roofY: ry };
 }

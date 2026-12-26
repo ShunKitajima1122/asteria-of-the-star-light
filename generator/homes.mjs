@@ -38,7 +38,6 @@ export function buildHomes(w, MD) {
     R.seat('hall_fire', 5, 1, -8, 'n', 'warm');
     R.spot('cat_hall', 4, 1, -8, 's', '', '', { pose: 3, on: 'floor' });
     s.box(4, 1, -9, 5, 1, -9, 'red_carpet');
-    s.barrel(4, 1, -11);
     R.up(6, 1, -2, 'n', 6, { wood: 'dark_oak', open: 'w', rail: 'dark_oak_fence' });
     // 2階: 本棚で仕切った2人の寝室
     R.bed('hall_bed_e', -5, 7, -10, 'n', 11).bed('hall_bed_o', 2, 7, -10, 'n', 4);
@@ -85,7 +84,7 @@ export function buildHomes(w, MD) {
     R.seat('guild_c', 3, 1, -5, 's', 'read', 'book').seat('guild_d', 3, 1, -3, 'n', 'drink', 'mug');
     R.chair(-6, 1, -5, 's').chair(-6, 1, -3, 'n');
     for (let x = -7; x <= 7; x++) {
-      if (x === -6) continue; // えんとつ
+      if (x <= -5) continue; // 暖炉
       s.barrel(x, 1, -13, 's');
       if (Math.abs(x) > 1) s.box(x, 2, -13, x, 4, -13, 'bookshelf');
     }
@@ -162,7 +161,7 @@ export function buildHomes(w, MD) {
     MD.bells.inn = { ...s.pt(-1, 2, -7), yaw: s.yaw('s') };
     // 台所のすみの、小さな席。夜が明けたあと、帰ってきたゲンが食べる
     R.table(6, 1, -8).seat('inn_gen', 5, 1, -8, 'e', 'eat', 'spoon');
-    R.spot('cat_inn', 5, 1, -10, 'w', '', '', { pose: 2, on: 'floor' });
+    R.spot('cat_inn', 6, 1, -9, 'w', '', '', { pose: 2, on: 'floor' });
     s.barrel(7, 1, -8, 'w').barrel(7, 2, -8, 'w').barrel(7, 1, -9, 'w');
     s.barrel(-3, 1, -11, 's').barrel(-2, 1, -11, 's').barrel(-3, 2, -11, 's');
     R.up(-7, 1, -6, 'n', 5, { open: 'e' });
@@ -281,7 +280,7 @@ export function buildHomes(w, MD) {
       });
     shop(s, o, 'green_wool', ['lit_pumpkin', 'lantern']);
     R.spot('item_desk', 0, 1, -2, 's');
-    for (let x = -2; x <= 4; x++) s.barrel(x, 1, -7, 's').barrel(x, 2, -7, 's');
+    for (let x = -1; x <= 4; x++) s.barrel(x, 1, -7, 's').barrel(x, 2, -7, 's');
     s.set(2, 1, -4, 'brewing_stand');
     R.spot('item_brew', 2, 1, -5, 's', 'stir', 'ladle').spot('item_shelf', 0, 1, -6, 'n', 'carry', 'sack');
     s.barrel(-4, 1, -2).barrel(-4, 1, -3).set(-4, 2, -3, 'decorated_pot');
@@ -416,7 +415,7 @@ export function buildHomes(w, MD) {
     const s = S(-27, -6, 0),
       R = room(s, 'パン屋');
     timber(s, { w: 9, d: 9, floors: 2, jetty: 1, infill: 'white_terracotta', roof: ROOF.brick, chimney: 1, seed: 21 });
-    s.card(0, 1, -7, 'lit_smoker', 's').card(1, 1, -7, 'lit_smoker', 's').card(0, 2, -7, 'smoker', 's');
+    s.card(-1, 1, -7, 'lit_smoker', 's').card(0, 1, -7, 'lit_smoker', 's').card(-1, 2, -7, 'smoker', 's');
     R.table(0, 1, -4).table(1, 1, -4);
     s.set(1, 2, -4, 'cake');
     R.spot('bakery_knead', 0, 1, -5, 's', 'knead');
