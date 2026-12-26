@@ -8,7 +8,8 @@ import { P, dirty, save } from '../core/store.js';
 import { foes } from '../core/combat.js';
 import { reward } from '../core/stats.js';
 import { dim, now, players, d3, safe, loaded, irnd, later, up, clear } from '../core/util.js';
-import { note } from '../core/screen.js';
+import { note, footer, tell } from '../core/screen.js';
+import { plain, ruby } from '../core/ruby.js';
 import { fx, snd, psnd } from '../core/fx.js';
 import { talk } from './dialogue.js';
 import { markOf } from './quest.js';
@@ -79,7 +80,7 @@ function dress(e, d) {
   d.born?.(e);
 }
 /** 名札の文。住人がしゃべっている間は、その言葉を上にのせる */
-const nameOf = d => (d.say ? `§f「${d.say}」\n` : '') + (d.name ?? '');
+const nameOf = d => (d.say ? `§f「${plain(d.say)}」\n` : '') + ruby(d.name ?? '', true);
 /** 名札が見えているか */
 export const visible = sid => !!defs.get(sid)?.vis;
 /** 住人の頭の上に、言葉を出す。空にすると消える */
@@ -202,10 +203,10 @@ export function initEntities() {
       v: DV.warp,
       loc: w.crystal,
       lit: 0,
-      name: `§b${id === 'shrine' ? '星門(せいもん)' : '星門'}\n§7${w.name}`, // 祠の星門は、だれもが初めに見る
+      name: `§b${id === 'shrine' ? '{星門}' : '星門'}\n§7${w.name}`, // 祠の星門は、だれもが初めに見る
       view: p => ({ lit: P(p).d.warps.includes(id) ? 1 : 0 }),
       use: p => {
-        if (!P(p).d.cls) return void p.sendMessage('§7水晶の奥で、かすかに光が揺れている。');
+        if (!P(p).d.cls) return void tell(p, '§7水晶の奥で、かすかに光が揺れている。');
         if (register(p, id)) {
           fx.beam(w.crystal, 'cyan', 5, 1, 1.2);
           syncEntities();
@@ -265,7 +266,7 @@ export function openChest(p, c) {
   const d = P(p).d;
   if (!d.cls) return;
   if (d.chests.includes(c.id)) {
-    p.onScreenDisplay.setActionBar('§7からっぽだ。');
+    footer(p, '§7からっぽだ。');
     P(p).silent = now() + 20;
     return;
   }
@@ -299,7 +300,7 @@ export function takeStar(p, i) {
   fx.burst('rise', up(l, 0.5), 'gold', 24, 0.8);
   psnd(p, 'random.levelup', 0.5, 1.9);
   note(p, `§e${G.star} 星のかけら ${d.stars.length} / ${MD.stars.length}`);
-  if (d.stars.length === 1) p.sendMessage('§7指先で、星のかけらがまたたいた。街の星読みルナに見せてみよう。');
+  if (d.stars.length === 1) tell(p, '§7指先で、星のかけらがまたたいた。街の星読みルナに見せてみよう。');
   save(p);
   syncEntities();
 }

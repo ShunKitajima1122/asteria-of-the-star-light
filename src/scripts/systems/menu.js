@@ -15,6 +15,7 @@ import { book, statLine } from './shop.js';
 import { gearSync } from './gear.js';
 import { arrow } from '../core/hud.js';
 import { fmt, hd, now } from '../core/util.js';
+import { tell } from '../core/screen.js';
 import { psnd } from '../core/fx.js';
 import { warpTo, placeOf } from './warp.js';
 import { hudSet } from './story.js';
@@ -72,7 +73,7 @@ const growth = p =>
           t: 'おまかせで割りふる\n§8職業に合わせて能力点を使う',
           i: 'm_star',
           f: () => {
-            if (!d.ap) return void p.sendMessage('§7能力点は残っていません。レベルを上げると3点もらえます。');
+            if (!d.ap) return void tell(p, '§7能力点は残っていません。レベルを上げると3点もらえます。');
             const a = CLASSES[d.cls].auto;
             let i = Object.values(d.st).reduce((x, y) => x + y, 0);
             while (d.ap > 0) {
@@ -86,7 +87,7 @@ const growth = p =>
           t: `${v.name} ${d.st[k]}  §2+\n§8${v.desc}`,
           i: 'st_' + k,
           f: async () => {
-            if (!d.ap) return void p.sendMessage('§7能力点は残っていません。レベルを上げると3点もらえます。');
+            if (!d.ap) return void tell(p, '§7能力点は残っていません。レベルを上げると3点もらえます。');
             const n =
               d.ap === 1
                 ? [1]
@@ -103,10 +104,11 @@ const growth = p =>
           const K = SKILLS[k],
             l = d.sk[k] ?? 1,
             ok = d.lv >= K.lv,
-            c = upCost(l);
+            c = upCost(l),
+            read = named(K.name, d.sk[k]);
           return {
             t: ok
-              ? `${named(K.name, d.sk[k])} Lv${l}${l < SKILL_MAX ? `  §2${G.to} ${l + 1} (${c}点)` : ' §6最大'}\n§8MP${K.mp} ${K.desc.slice(0, 22)}${K.desc.length > 22 ? '…' : ''}`
+              ? `${K.name} Lv${l}${l < SKILL_MAX ? `  §2${G.to} ${l + 1} (${c}点)` : ' §6最大'}\n§8MP${K.mp} ${K.desc.slice(0, 22)}${K.desc.length > 22 ? '…' : ''}`
               : `§8${named(K.name)}  (Lv${K.lv}で習得)`,
             i: 'sk_' + k,
             f: async () => {
@@ -116,12 +118,13 @@ const growth = p =>
                 !(await confirm(
                   p,
                   `${K.name}  Lv${l} ${G.to} ${l + 1}`,
-                  `\n${K.desc}\n\nMP ${K.mp}  待ち時間 ${K.cd}秒${K.pow ? `\n威力 §c${Math.round(s.atk * skillPow(p, k))}§r ${G.to} 約 §a${Math.round((s.atk * skillPow(p, k) * (1 + 0.12 * l)) / (1 + 0.12 * (l - 1)))}§r` : ''}\n\nスキル点を ${c} 使います (所持 ${d.sp})`,
+                  // 題と一覧には、フリガナを出せない。転職した人は、覚えた知らせも見ないので、ここで読みを見せる
+                  `${read === K.name ? '' : `§b${read}§r`}\n${K.desc}\n\nMP ${K.mp}  待ち時間 ${K.cd}秒${K.pow ? `\n威力 §c${Math.round(s.atk * skillPow(p, k))}§r ${G.to} 約 §a${Math.round((s.atk * skillPow(p, k) * (1 + 0.12 * l)) / (1 + 0.12 * (l - 1)))}§r` : ''}\n\nスキル点を ${c} 使います (所持 ${d.sp})`,
                   '強くする',
                 ))
               )
                 return;
-              if (d.sp < c) return void p.sendMessage('§cスキル点が足りません。');
+              if (d.sp < c) return void tell(p, '§cスキル点が足りません。');
               d.sp -= c;
               d.sk[k] = l + 1;
               applied(p, `${K.name}が Lv${l + 1} になった!`);
@@ -137,7 +140,7 @@ const applied = (p, t) => {
   gearSync(p, true);
   save(p);
   psnd(p, 'random.levelup', 0.6, 1.7);
-  p.sendMessage('§a' + t);
+  tell(p, '§a' + t);
 };
 const bag = p =>
   loop(p, () => {
@@ -212,7 +215,7 @@ const quests = p =>
       op = Object.keys(SUBS).filter(k => subState(d, k) === 'open');
     return {
       title: 'クエスト',
-      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${m.type === 'lights' ? LIGHT_IDS.map(k => ` ${G[d.clear[k] ? 'l_' + k : 'l_off']} ${named(LIGHTS[k].name, d.clear[k])} ${d.clear[k] ? '§a取り戻した§r' : `§7推奨Lv${LIGHTS[k].lv}§r`}`).join('\n') + '\n' : ''}\n§e${G.mark} 頼みごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r${left(d, k)}`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${ENEMIES[h.k].name}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがある人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
+      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${m.type === 'lights' ? LIGHT_IDS.map(k => ` ${G[d.clear[k] ? 'l_' + k : 'l_off']} ${named(LIGHTS[k].name, d.clear[k])} ${d.clear[k] ? '§a取り戻した§r' : `§7推奨Lv${LIGHTS[k].lv}§r`}`).join('\n') + '\n' : ''}\n§e${G.mark} 頼みごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r${left(d, k)}`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${named(ENEMIES[h.k].name, d.book[h.k])}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがある人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
       buttons: [
         ...(m.type === 'lights'
           ? LIGHT_IDS.filter(k => !d.clear[k]).map(k => ({
@@ -221,7 +224,7 @@ const quests = p =>
               f: () => {
                 d.track = k;
                 dirty(p);
-                p.sendMessage(`§e「${LIGHTS[k].place}」を目的地にした。`);
+                tell(p, `§e「${LIGHTS[k].place}」を目的地にした。`);
               },
             }))
           : []),
@@ -259,7 +262,7 @@ const folk = p =>
             id => residents.has(id) && (!LIFE[id].out || d.heard[id] || Object.keys(SUBS).some(k => awaited(d, k, id))),
           )
           .map(id => ({
-            t: named(`${NPCS[id].name}  §8${NPCS[id].title}\n§8${doing(id)}`, d.main > STEP.GUILD),
+            t: `${NPCS[id].name}  §8${NPCS[id].title}\n§8${doing(id)}`,
             i: 'm_talk',
             f: () => person(p, id),
           })),
@@ -309,10 +312,10 @@ const map = p => {
   ]);
 };
 export const HELP = [
-  '§e【たたかい】§r\n・剣士は「攻撃」で斬り、「使う」で受け流します。\n・弓使いと魔導士は「攻撃」か「使う」で矢や星弾(せいだん)を放ちます。\n・ホットバーの2〜5番からスキルを選び、「使う」で発動します。MPが必要です。\n・通常攻撃を当てるとMPが回復します。',
+  '§e【たたかい】§r\n・剣士は「攻撃」で斬り、「使う」で受け流します。\n・弓使いと魔導士は、「攻撃」か「使う」で矢や{星弾}を放ちます。\n・ホットバーの2〜5番からスキルを選び、「使う」で発動します。MPが必要です。\n・通常攻撃を当てるとMPが回復します。',
   '§e【よけ方】§r\n・足もとの赤い円は大技の合図。すぐに外へ出ましょう。\n・地面を広がる波は、ジャンプで跳び越えます。\n・敵が光を集め始めたら、横に動くか、物陰へ。矢や魔法が飛んできます。\n・しばらく戦わずにいると、HPが自然に回復します。',
   '§e【強くなるには】§r\n・レベルが上がると、能力点が3点、スキル点が1点もらえます。\n・魔物の素材は、街の鍛冶屋や防具工房で装備の強化に使えます。\n・討伐依頼はギルドで何度でも受けられます。\n・旅の途中では、宝箱や装飾品、星のかけらを探してみましょう。',
-  '§e【旅のしかた】§r\n・青い水晶「星門(せいもん)」に触れて場所を記録し、もう一度触れて行き先を選びます。\n・「帰還の羽」で街へ戻れます。ボス戦中は使えません。\n・「灯の泉」に触れると全回復し、その迷宮で倒れたときに泉へ戻れます。\n・四つの迷宮は、泉のそばの「外への光」から出られます。\n・倒れると所持金の5%を失います(最大2000G)。迷宮の外では、最後に休んだ宿や宿営地などで目を覚まします。',
+  '§e【旅のしかた】§r\n・青い水晶「{星門}」に触れて場所を記録し、もう一度触れて行き先を選びます。\n・「帰還の羽」で街へ戻れます。ボス戦中は使えません。\n・「灯の泉」に触れると全回復し、その迷宮で倒れたときに泉へ戻れます。\n・四つの迷宮は、泉のそばの「外への光」から出られます。\n・倒れると所持金の5%を失います(最大2000G)。迷宮の外では、最後に休んだ宿や宿営地などで目を覚まします。',
   '§e【街の一日】§r\n・街の人は、起きどき、働きどき、飯どき、休みどきに合わせて動いています。\n・手帳の「街の人」で、いまいる所と、知ったことを見られます。\n・店の人が留守のときは、台の上の呼び鈴を鳴らしましょう。\n・眠っている人も、起こせば話せます。\n・街の西の「灯守の家」のベッドで休むと、街の時が進みます。',
   '§e【いっしょに遊ぶ】§r\n・ひとりでも、仲間と一緒でも遊べます。敵を倒すと、近くの仲間も経験値とお金をもらえます。\n・大勢で挑むと、敵の体力も増えます。\n・冒険の記録は一人ずつ残ります。空の明るさや光の橋は、みんなに共通です。',
 ];
@@ -329,7 +332,7 @@ const options = p =>
         f: () => {
           hudSet(p, false);
           gearSync(p, true);
-          p.sendMessage('§a画面の表示と持ち物を整えました。');
+          tell(p, '§a画面の表示と持ち物を整えました。');
         },
       },
       {
@@ -337,9 +340,8 @@ const options = p =>
         i: 'm_warp',
         f: () => {
           if (P(p).ko || P(p).scene) return;
-          if (now() - (P(p).stuck ?? -9999) < 600)
-            return void p.sendMessage('§7少し待ってから、もう一度えらんでください。');
-          if (now() - P(p).combat < 100) return void p.sendMessage('§c戦っているあいだは使えません。');
+          if (now() - (P(p).stuck ?? -9999) < 600) return void tell(p, '§7少し待ってから、もう一度えらんでください。');
+          if (now() - P(p).combat < 100) return void tell(p, '§c戦っているあいだは使えません。');
           P(p).stuck = now();
           warpTo(p, P(p).dg ? MD.dungeons[P(p).dg].exit : placeOf(P(p).d.base));
           return 'end';

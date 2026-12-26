@@ -4,7 +4,7 @@ import { BOSSES, base } from '../data/enemies.js';
 import { spawnFoe, removeFoe, slain, foes, clearShots, alive, foeR } from '../core/combat.js';
 import { P } from '../core/store.js';
 import { players, now, safe, script, wpick, hd, up, rnd, later, dirTo, yawOf } from '../core/util.js';
-import { banner, note } from '../core/screen.js';
+import { banner, note, tell } from '../core/screen.js';
 import { fx, snd, VOICE } from '../core/fx.js';
 import { setLit } from '../systems/entities.js';
 import { BOSS } from './moves.js';
@@ -90,7 +90,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
       for (const p of ps) banner(p, `§c${def.name}`, `§7― ${def.title} ―`, 44);
       fx.wave(c, 8, 'purple', 0.8);
       for (const t of K.intro) {
-        for (const p of inA(B)) p.sendMessage(`§5${def.name.replace('・真体', '')}§f「${t}」`);
+        for (const p of inA(B)) tell(p, `§5${def.name.replace('・真体', '')}§f「${t}」`);
         yield opt.rematch ? 6 : 34;
       }
       f.invul = false;

@@ -145,7 +145,7 @@ function words() {
     has = (n, w) => [...n.matchAll(new RegExp(WORDS, 'g'))].some(m => m[0] === w);
   return table(
     ['言葉', '読み', 'この言葉の付く名前'],
-    Object.entries(YOMI).map(([w, y]) => [h`<b>${w}</b>`, y, join(names.filter(n => has(n, w)))]),
+    Object.entries(YOMI).map(([w, y]) => [h`<b>${w}</b>`, y.replaceAll(' ', ''), join(names.filter(n => has(n, w)))]),
   );
 }
 const lights = () =>

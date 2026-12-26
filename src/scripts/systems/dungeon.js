@@ -7,7 +7,7 @@ import { named } from '../data/yomi.js';
 import { P } from '../core/store.js';
 import { foes, spawnFoe, removeFoe, alive, hurtPlayer, setFoeR, setParty } from '../core/combat.js';
 import { dim, now, players, d3, hd, up, later, safe, rnd, irnd, loaded, script } from '../core/util.js';
-import { banner, note } from '../core/screen.js';
+import { banner, note, footer, tell } from '../core/screen.js';
 import { fx, snd, psnd } from '../core/fx.js';
 import { define as put, undefine, setLit, entOf, DV, syncEntities, has } from './entities.js';
 import { spring, warpTo, placeOf } from './warp.js';
@@ -18,7 +18,7 @@ const SEAL = 'aster:seal';
 export const DG = {};
 const define = o => put({ see: 48, ...o });
 /* 迷宮の仕掛けの名札は、見通せるときだけ */ const say = (ps, t) => {
-  for (const p of ps) p.sendMessage(t);
+  for (const p of ps) tell(p, t);
 };
 const title = (ps, t, sub) => {
   for (const p of ps) banner(p, t, sub, 34, 5, 10);
@@ -242,7 +242,7 @@ function solved(D, i) {
 function hint(D, i, p) {
   const R = D.R[i],
     s = D.rs[i] ?? (resetPuzzle(D, i), D.rs[i]);
-  p.sendMessage('§b' + PZ[R.puzzle].hint);
+  tell(p, '§b' + PZ[R.puzzle].hint);
   psnd(p, 'item.book.page_turn', 1, 1);
   if (s.done || D.open.has(i)) return;
   if (R.puzzle === 'lights') {
@@ -276,7 +276,7 @@ function press(D, i, j, p) {
   if (s.done || D.open.has(i)) return;
   const bad = t => {
     snd('note.bass', l, 1, 0.6);
-    p.onScreenDisplay.setActionBar(`§c${t}`);
+    footer(p, `§c${t}`);
     P(p).silent = now() + 40;
   };
   if (R.puzzle === 'simon') {
@@ -292,7 +292,7 @@ function press(D, i, j, p) {
       if (++s.round >= 3) later(14, () => solved(D, i));
       else {
         s.play = true;
-        for (const q of inD(D.k)) q.sendMessage(`§a森が歌を返した。§7(${s.round}/3) 次の光をよく見よう。`);
+        for (const q of inD(D.k)) tell(q, `§a森が歌を返した。§7(${s.round}/3) 次の光をよく見よう。`);
         later(24, () => {
           s.play = false;
           if (!s.done && D.rs[i] === s && p.isValid) hint(D, i, p);
@@ -338,7 +338,7 @@ function press(D, i, j, p) {
         f.ri = i;
         f.expMul = 0.4;
       }
-      for (const q of inD(D.k)) q.sendMessage('§6熱がこもり始めた! 急いで残りの弁を回そう!');
+      for (const q of inD(D.k)) tell(q, '§6熱がこもり始めた! 急いで残りの弁を回そう!');
     }
     if (s.on.every(v => v)) solved(D, i);
   }
@@ -358,7 +358,7 @@ function puzzle(D, i, ps) {
     if (t <= 0) {
       resetPuzzle(D, i);
       for (const p of ps) {
-        p.sendMessage('§c時間切れ! 弁がすべて閉じた。もう一度挑もう。');
+        tell(p, '§c時間切れ! 弁がすべて閉じた。もう一度挑もう。');
         psnd(p, 'random.fizz', 0.8, 0.7);
       }
     }
@@ -394,7 +394,7 @@ function rescue(D, R) {
     r.invul = now() + 30;
     fx.burst('rise', up(v, 0.4), 'gold', 20, 1);
     psnd(p, 'mob.endermen.portal', 0.7, 1.4);
-    p.onScreenDisplay.setActionBar('§e灯の力で戦いの場に戻った!');
+    footer(p, '§e灯の力で戦いの場に戻った!');
     r.silent = now() + 40;
   }
 }
@@ -419,7 +419,7 @@ function invite(D, i) {
     r.invul = Math.max(r.invul ?? 0, now() + 30);
     fx.burst('burst', up(g.in, 1), 'purple', 14, 0.6);
     psnd(p, 'mob.endermen.portal', 0.6, 1.3);
-    p.onScreenDisplay.setActionBar('§d封印を抜け、仲間のもとへ!');
+    footer(p, '§d封印を抜け、仲間のもとへ!');
     r.silent = now() + 40;
   }
 }
@@ -454,7 +454,7 @@ function boss(D, i, ps) {
   if (D.k === 'volcano' && !D.rematch && !q.some(p => canPass(D, 3, p))) {
     D.cool = t + 200;
     for (const p of q) {
-      p.sendMessage('§7火口の主は、まだ眠っている。\n§eふもとの灼熱洞に入り、奥の「灯の泉」に触れよう。');
+      tell(p, '§7火口の主は、まだ眠っている。\n§eふもとの灼熱洞に入り、奥の「灯の泉」に触れよう。');
       psnd(p, 'random.fizz', 0.6, 0.6);
       later(60, () => {
         if (p.isValid && !D.boss && !P(p).ko && inRoom(R, p.location, 2)) warpTo(p, D.m.exit);
@@ -511,7 +511,7 @@ export function placeExit(D, l, to) {
 export function rematch(p, k) {
   const D = DG[k];
   if (D.boss) {
-    p.sendMessage('§cほかの冒険者が戦っている。決着がつくまで待とう。');
+    tell(p, '§cほかの冒険者が戦っている。決着がつくまで待とう。');
     return;
   }
   reset(D);
@@ -526,7 +526,7 @@ export function rematch(p, k) {
   }
   syncGates(D, true);
   warpTo(p, k === 'castle' ? D.R[5].arrive : placeOf('d_' + k));
-  p.sendMessage('§5あの日の戦いが、よみがえる……。');
+  tell(p, '§5あの日の戦いが、よみがえる……。');
 }
 export function initDungeons() {
   for (const k of DK) {
@@ -593,9 +593,7 @@ export function initDungeons() {
           view: p => ({ lit: canPass(D, i, p) ? 1 : 0 }),
           use: p => {
             if (!canPass(D, i, p)) {
-              p.onScreenDisplay.setActionBar(
-                k === 'castle' ? '§7…門は闇に閉ざされている' : '§7灯の泉に触れると、火口への道が開く',
-              );
+              footer(p, k === 'castle' ? '§7…門は闇に閉ざされている' : '§7灯の泉に触れると、火口への道が開く');
               P(p).silent = now() + 40;
               return;
             }

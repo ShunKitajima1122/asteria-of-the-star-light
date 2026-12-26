@@ -18,6 +18,7 @@ import { phase, turnTo, pass, stage, detain } from './systems/life.js';
 import { happened, mark, choose, flames } from './systems/town.js';
 import { LIFE, PHASES, STAGE, DAWN, BEAT, SNAP, HOLD, POSE, RELIEF, lag } from './data/life.js';
 import { ears } from './core/fx.js';
+import { OVER } from './core/ruby.js';
 import { RETURNS, CHATS } from './data/chats.js';
 import { NPCS as PEOPLE } from './data/npcs.js';
 import { basic, cast, cleave } from './systems/skills.js';
@@ -423,7 +424,7 @@ const T = {
     const e = entOf('n_tomori');
     ok(e, 'トモリが配置される', e?.nameTag);
     const gate = entOf('w_shrine')?.nameTag;
-    ok(gate?.includes('星門(せいもん)'), '祠の星門の名札に、読みがある', gate);
+    ok(gate?.includes(OVER.星門), '祠の星門の名札に、フリガナがある', gate);
     log('目的', objective(p));
     await tp(p, { x: 0.5, y: 67, z: 212.5, yaw: 180 });
     p.lookAtEntity(e);
@@ -505,7 +506,7 @@ const T = {
     pf(/泊まる/, /泊まる/);
     await vis('inn');
     const inn = entOf('n_inn')?.nameTag;
-    ok(inn?.includes('灯火亭(ともしびてい)の女将'), 'ハンナの名札に、宿の名前の読みがある', inn);
+    ok(inn?.includes(OVER.灯火亭) && inn.endsWith('灯火亭の女将'), 'ハンナの名札に、宿の名前のフリガナがある', inn);
     await wait(40);
     ok(d.rest === 'town', '宿屋で復帰地点');
     pf(/頼みごと/, /引き受ける/);
@@ -2989,8 +2990,8 @@ const T = {
       d.sk[ids[3]] = 2;
       gearSync(p, true);
       ok(
-        a?.endsWith('星墜斬(せいついざん) Lv1') && name()?.endsWith('星墜斬 Lv2'),
-        'スキルの名前の読みは、強くするまで出る',
+        a === '§r§f星墜斬 Lv1' && name() === '§r§f星墜斬 Lv2',
+        '持ち物の名前には、フリガナを付けない(上の行が、HUDに重なる)',
         [a, name()],
       );
     }
@@ -3067,7 +3068,7 @@ const T = {
         }
         await wait(1);
       }
-      return f.e.nameTag.split('\n')[0];
+      return f.e.nameTag;
     };
     let t = await hold(40, 8);
     ok(/ゴブリン/.test(t), '8マス: 名札が出る', t);
@@ -3098,15 +3099,16 @@ const T = {
     t = await hold(130, 22);
     ok(t === '', '当ててからしばらくすると消える', t);
     f = spawnFoe('sand_shaman', { x: 0.5, y: y(c.z - 8), z: c.z - 8 }, { lv: 5 });
+    const kana = t => t.includes(OVER.呪い師);
     t = await hold(20, 8);
-    ok(/砂の呪い師\(まじないし\)$/.test(t), '倒したことのない敵の名前には、読みがある', t);
+    ok(/砂の呪い師\n/.test(t) && kana(t), '倒したことのない敵の名前には、フリガナがある', t);
     await hold(50, 22);
     P(p).d.book.sand_shaman = 1; // 近くで見るより先に、遠くから当てる
     strike(p, f, 0.05);
-    t = f.e.nameTag.split('\n')[0];
-    ok(/砂の呪い師$/.test(t), '倒したことのある敵なら、遠くから当てた時も、読みがない', t);
+    t = f.e.nameTag;
+    ok(/砂の呪い師\n/.test(t) && !kana(t), '倒したことのある敵なら、遠くから当てた時も、フリガナがない', t);
     t = await hold(20, 8);
-    ok(/砂の呪い師$/.test(t), '倒したことのある敵の名前には、読みがない', t);
+    ok(/砂の呪い師\n/.test(t) && !kana(t), '倒したことのある敵の名前には、フリガナがない', t);
     {
       const R = MD.dungeons.forest.rooms[3],
         l = R.rest;

@@ -2,10 +2,12 @@
 import { ItemStack, EquipmentSlot } from '@minecraft/server';
 import { CLASSES, SKILLS, skillsOf } from '../data/classes.js';
 import { ARMOR_PARTS, ITEMS, weaponName, armorName, TIERS } from '../data/items.js';
-import { named } from '../data/yomi.js';
 import { P } from '../core/store.js';
 import { S, inv, skillPow, stow } from '../core/stats.js';
 import { safe, now, dim } from '../core/util.js';
+import { tell } from '../core/screen.js';
+import { plain } from '../core/ruby.js';
+/** 持ち物の名前は、手に持ったとき、HUDのすぐ下に出る。上に行を足すとHUDに重なるので、フリガナは付けない */
 const lock = (s, name, lore) => {
   s.nameTag = '§r§f' + name;
   s.setLore(lore);
@@ -28,7 +30,9 @@ export function gearSync(p, force) {
       () =>
         lock(new ItemStack('aster:' + K.weapon + '_' + d.wT), weaponName(K.weapon, d.wT, d.wP), [
           `§r§c攻撃力 ${Math.round(s.atk)}`,
-          ...K.how.split('\n').map(t => '§r§7' + t),
+          ...plain(K.how)
+            .split('\n')
+            .map(t => '§r§7' + t),
         ]),
     ],
   ];
@@ -39,7 +43,7 @@ export function gearSync(p, force) {
         ? [
             'aster:skill_' + k,
             () =>
-              lock(new ItemStack('aster:skill_' + k), `${named(SKILLS[k].name, d.sk[k])} Lv${d.sk[k] ?? 1}`, [
+              lock(new ItemStack('aster:skill_' + k), `${SKILLS[k].name} Lv${d.sk[k] ?? 1}`, [
                 `§r§bMP ${SKILLS[k].mp}  §7待ち時間 ${SKILLS[k].cd}秒`,
                 ...(SKILLS[k].pow ? [`§r§c威力 ${Math.round(s.atk * skillPow(p, k))}`] : []),
                 `§r§7${SKILLS[k].desc}`,
@@ -87,12 +91,12 @@ const put = (p, c, i, s) => {
   const to = c.firstEmptySlot(),
     rest = c.addItem(was);
   if (!rest) {
-    if (to > 8) p.sendMessage('§7ホットバーに空きがないので、前にあった物は持ち物の中へ移した。');
+    if (to > 8) tell(p, '§7ホットバーに空きがないので、前にあった物は持ち物の中へ移した。');
     return;
   }
   // 入りきらない分。あずかり箱は名前と数だけを覚えるので、本体の物は足もとに置く
   const k = rest.typeId.replace('aster:', '');
   if (ITEMS[k]) return stow(p, k, rest.amount);
   dim().spawnItem(rest, p.location);
-  p.sendMessage('§7持ち物がいっぱいなので、ホットバーにあった物を足もとに置いた。');
+  tell(p, '§7持ち物がいっぱいなので、ホットバーにあった物を足もとに置いた。');
 };
