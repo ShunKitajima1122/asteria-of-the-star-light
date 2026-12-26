@@ -4,6 +4,7 @@ import { MAIN, STEP, SUBS, RANKS, STAR_REWARDS, huntReward } from '../data/quest
 import { LIGHTS, LIGHT_IDS, REGIONS } from '../data/world.js';
 import { ENEMIES } from '../data/enemies.js';
 import { NPCS } from '../data/npcs.js';
+import { STARS } from '../data/stars.js';
 import { P, dirty, save } from '../core/store.js';
 import { reward } from '../core/stats.js';
 import { banner, pop2, tell } from '../core/screen.js';
@@ -176,6 +177,8 @@ export function onKill(p, f) {
     }
   if (ch) dirty(p);
 }
+/** まだ拾っていなくて、その人に見えるかけらか。頼みごとにゆかりのかけらは、終えるまで落ちてこない */
+export const starOpen = (d, i) => !d.stars.includes(i) && (!STARS[i].sub || d.sub[STARS[i].sub] === 'done');
 export const starReady = d => STAR_REWARDS.findIndex((s, i) => i >= d.starR && d.stars.length >= s.n);
 /** 頭上の印: 0なし 1=「!」 2=「?」 */
 export function markOf(d, id) {

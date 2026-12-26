@@ -110,7 +110,9 @@ const load = f => import(pathToFileURL(path.join(ROOT, 'src/scripts', f)).href);
 export const DATA = Object.assign(
   {},
   ...(await Promise.all(
-    ['classes', 'items', 'enemies', 'world', 'quests', 'npcs', 'life', 'chats', 'yomi'].map(f => load(`data/${f}.js`)),
+    ['classes', 'items', 'enemies', 'world', 'quests', 'stars', 'npcs', 'life', 'chats', 'yomi'].map(f =>
+      load(`data/${f}.js`),
+    ),
   )),
 );
 const { errors, muted } = await load('core/util.js'),

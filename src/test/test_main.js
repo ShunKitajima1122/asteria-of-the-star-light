@@ -8,7 +8,8 @@ import { auto } from './core/ui.js';
 import { P, WD, save } from './core/store.js';
 import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, yawOf } from './core/util.js';
 import { foes, alive, foeR, setFoeR, strike, probe, inside, spawnFoe, removeFoe } from './core/combat.js';
-import { STEP, MAIN, SUBS } from './data/quests.js';
+import { STEP, MAIN, SUBS, STAR_REWARDS } from './data/quests.js';
+import { STARS, STAR_LATER } from './data/stars.js';
 import { TIMES, NIGHT, LIGHT_IDS, CHEST_LOOT, CHEST_FIXED } from './data/world.js';
 import { S, hpR, hpC, full, refresh, give, count, gainExp, need, hp } from './core/stats.js';
 import { DG } from './systems/dungeon.js';
@@ -18,14 +19,14 @@ import { phase, turnTo, pass, stage, detain } from './systems/life.js';
 import { happened, mark, choose, flames } from './systems/town.js';
 import { LIFE, PHASES, STAGE, DAWN, BEAT, SNAP, HOLD, POSE, RELIEF, lag } from './data/life.js';
 import { ears } from './core/fx.js';
-import { OVER, rows } from './core/ruby.js';
+import { OVER, plain, rows } from './core/ruby.js';
 import { RETURNS, CHATS } from './data/chats.js';
 import { NPCS as PEOPLE } from './data/npcs.js';
 import { basic, cast, cleave } from './systems/skills.js';
 import { consume } from './systems/player.js';
 import { gearSync } from './systems/gear.js';
 import { skillsOf, CLASSES, SKILLS } from './data/classes.js';
-import { objective, main, subState, markOf, awaited } from './systems/quest.js';
+import { objective, main, subState, subFinish, markOf, awaited } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
 import { base, BOSSES } from './data/enemies.js';
 const w = mc.world,
@@ -2159,29 +2160,107 @@ const T = {
     }
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
-  /** 街の草花・きのこ・つるした根が、置いた所で生きていられるか。となりのマスが変わると、ゲームは置ける場所かを確かめなおす */
-  async lava() {
-    await area('v', 84, 60, 232, 240);
-    const D = d0(),
-      LAVA = ['minecraft:lava', 'minecraft:flowing_lava'],
-      deep = b => (LAVA.includes(b.typeId) ? b.permutation.getState('liquid_depth') : -1),
+  /** 星のかけら: 置いた所で見えて拾えるか。頼みごとにゆかりの物は、終えるまで見えず、拾えないか。ルナが手がかりとお礼をくれるか */
+  async stars() {
+    await area('t', -72, -72, 72, 72);
+    const p = await join('Hoshi', MD.warps.town);
+    await begin(p);
+    setup(p, 'sword', 20, 3, 2, 3, 2);
+    await tp(p, MD.warps.town);
+    const d = P(p).d,
+      vis = visit(p),
+      /** その人から見えなくしてあるか */
+      hidden = i => JSON.parse(/\{.*/.exec(P(p).ov?.['s_' + i] ?? '')?.[0] ?? '{}').hide,
+      /** ルナに話しかけて、読んだ文 */
+      luna = async (...l) => {
+        const n = read.length;
+        pf(/星のかけらのこと/, ...l);
+        await vis('astro');
+        return read.slice(n).map(plain).join('\n');
+      },
+      tells = (t, s) => t.includes(plain(s));
+    d.main = STEP.LIGHTS;
+    P(p).invul = now() + 1e6;
+    const first = await luna(/ほかの星/),
+      open = STARS.filter(s => !s.sub),
+      told = open.filter(s => tells(first, s.hint)).map(s => s.id);
+    ok(told.join() === [open[0], open[1]].map(s => s.id).join(), 'ルナが、手がかりを1つずつ順に話す', told);
+    const next = await luna(...open.map(() => /ほかの星/));
+    ok(open.every(s => tells(next, s.hint)) && tells(next, STAR_LATER), '聞きつづけると、残りの手がかりも全部聞ける');
+    ok(!STARS.some(s => s.sub && tells(next, s.hint)), '頼みごとを終えるまで、ゆかりの星の手がかりは出ない');
+    for (const [i, s] of STARS.entries()) {
+      const l = MD.stars[i],
+        id = 's_' + i;
+      await area('star' + i, l.x - 14, l.z - 14, l.x + 14, l.z + 14);
+      await until(() => d0().isChunkLoaded(l), 200);
+      await tp(p, l);
+      if (!ok(await until(() => entOf(id) && hidden(i) !== undefined, 300), `${i + 1} ${s.name}`, l)) continue;
+      ok(d3(p.location, l) < 1.2, '  そこに立てる', p.location);
+      if (s.id === 'cove') {
+        await tp(p, { x: 0.5, y: 62, z: -238.5 });
+        await wait(110);
+        ok(p.location.z < -232 && p.location.y < 68, '  外の海を泳いでいても、がけの上へ戻されない', p.location);
+        await tp(p, l);
+      }
+      if (s.sub) {
+        touch(p, entOf(id));
+        await wait(12);
+        ok(hidden(i) === 1 && !d.stars.includes(i), '  頼みごとを終えるまで、見えず、拾えない');
+        const { type, mat, n } = SUBS[s.sub];
+        d.sub[s.sub] = type === 'mat' ? 0 : n;
+        if (type === 'mat') d.mats[mat] = n;
+        subFinish(p, s.sub);
+        const near = (MD.turns.at['gift_' + s.sub] ?? []).filter(c => d3({ x: c[0], y: c[1], z: c[2] }, l) < 14);
+        if (near.length) ok(await until(() => near.every(turned), 100), '  まわりの様子が変わる', near.length);
+        if (s.id === 'cave') ok(near.length === 9, '  ふさいでいた雪がなくなる');
+      }
+      ok(await until(() => hidden(i) === 0, 60), '  見える');
+      touch(p, entOf(id));
+      ok(d.stars.includes(i) && (await until(() => hidden(i) === 1, 60)), '  拾うと、見えなくなる');
+      w.tickingAreaManager.removeTickingArea('star' + i);
+    }
+    ok(d.stars.length === STARS.length, '全部そろう', d.stars.length);
+    await tp(p, MD.warps.town);
+    const last = await luna();
+    ok(
+      d.starR === STAR_REWARDS.length && STAR_REWARDS.every(s => tells(last, s.text)),
+      'ルナが、お礼を全部くれる',
+      d.starR,
+    );
+    ok((await luna()).includes('もう迷子の星はいない'), 'そのあとは、迷子の星はいないと言う');
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** 流れの形で置いた溶岩と水が、更新が届いても動かないか。静かなままだと、となりのマスが変わったときに、止まって途切れる */
+  async flow(k = 'lava') {
+    const { name, box, least, spring } = {
+        lava: { name: '溶岩', box: [84, 60, 60, 232, 125, 240], least: 600, spring: 112 },
+        water: { name: '滝の水', box: [78, 56, -184, 106, 92, -148], least: 60, spring: 78 },
+      }[k],
+      [x0, y0, z0, x1, y1, z1] = box,
+      D = d0(),
+      KIND = ['minecraft:' + k, 'minecraft:flowing_' + k],
+      deep = b => (KIND.includes(b.typeId) ? b.permutation.getState('liquid_depth') : -1),
       cells = [],
+      /** 湧き口の、もとになる水や溶岩の全部 */
+      mouth = [],
       sides = [
         [1, 0],
         [-1, 0],
         [0, 1],
         [0, -1],
       ];
+    await area('v', x0 - 1, z0 - 1, x1 + 1, z1 + 1);
     await wait(100);
-    for (let x = 84; x <= 232; x += 16) {
-      for (let z = 60; z <= 240; z += 16) {
-        const box = new mc.BlockVolume({ x, y: 60, z }, { x: Math.min(x + 15, 232), y: 125, z: Math.min(z + 15, 240) });
-        // 火口の湖は、中のほうを除く。まわりがすべて溶岩なので、動きようがない
-        for (const q of D.getBlocks(box, { includeTypes: LAVA }, true).getBlockLocationIterator()) {
+    for (let x = x0; x <= x1; x += 16) {
+      for (let z = z0; z <= z1; z += 16) {
+        const part = new mc.BlockVolume({ x, y: y0, z }, { x: Math.min(x + 15, x1), y: y1, z: Math.min(z + 15, z1) });
+        // 火口の湖や滝つぼは、中のほうを除く。まわりがすべて同じ物なので、動きようがない
+        for (const q of D.getBlocks(part, { includeTypes: KIND }, true).getBlockLocationIterator()) {
           const b = D.getBlock(q);
+          if (deep(b) === 0 && q.y > spring) mouth.push(q);
           if (
             deep(b) > 0 ||
-            sides.some(([a, c]) => !LAVA.includes(D.getBlock({ x: q.x + a, y: q.y, z: q.z + c }).typeId))
+            sides.some(([a, c]) => !KIND.includes(D.getBlock({ x: q.x + a, y: q.y, z: q.z + c }).typeId))
           )
             cells.push({ q, was: deep(b) });
         }
@@ -2189,12 +2268,12 @@ const T = {
       await wait(1);
     }
     const flows = cells.filter(c => c.was > 0);
-    ok(flows.length > 600, '火山の斜面に、溶岩の流れがある', { 流れ: flows.length, 縁と流れ: cells.length });
+    ok(flows.length > least, `${name}の流れがある`, { 流れ: flows.length, 縁と流れ: cells.length });
     // ゲームは、となりのマスが変わったときに流れを計算し直す。横か下の壁を、別の石にして戻す
     for (const [i, { q }] of cells.entries()) {
       for (const [a, b, c] of [[0, -1, 0], [0, 1, 0], ...sides.map(([a, c]) => [a, 0, c])]) {
         const n = D.getBlock({ x: q.x + a, y: q.y + b, z: q.z + c });
-        if (LAVA.includes(n.typeId)) continue;
+        if (KIND.includes(n.typeId)) continue;
         const was = n.permutation;
         n.setType(n.isAir ? 'minecraft:glass' : 'minecraft:obsidian');
         n.setPermutation(was);
@@ -2206,7 +2285,7 @@ const T = {
     const moved = cells.filter(c => deep(D.getBlock(c.q)) !== c.was);
     ok(
       !moved.length,
-      '更新が届いても、溶岩の形が変わらない',
+      `更新が届いても、${name}の形が変わらない`,
       moved.slice(0, 6).map(c => [c.q.x, c.q.y, c.q.z, c.was, deep(D.getBlock(c.q))].join(',')),
     );
     let spilt = 0;
@@ -2215,15 +2294,15 @@ const T = {
         const at = { x: q.x + a, y: q.y + b, z: q.z + c };
         if (deep(D.getBlock(at)) > 0 && !cells.some(o => o.q.x === at.x && o.q.y === at.y && o.q.z === at.z)) spilt++;
       }
-    ok(!spilt, '溶岩が、筋の外へ流れ出さない', spilt);
+    ok(!spilt, `${name}が、筋の外へ流れ出さない`, spilt);
     // 確かめ方そのものが働いていれば、源をふさいだ筋はここで短くなる
-    const spring = cells.filter(c => c.was === 0 && c.q.y > 112);
-    ok(spring.length > 0, '湧き口がある', spring.length);
-    for (const { q } of spring) D.getBlock(q).setType('minecraft:obsidian');
+    ok(mouth.length > 0, '湧き口がある', mouth.length);
+    for (const q of mouth) D.getBlock(q).setType('minecraft:obsidian');
     await wait(400);
     const left = flows.filter(c => deep(D.getBlock(c.q)) > 0).length;
     ok(left < flows.length, '湧き口をふさぐと、流れが引いていく', [flows.length, left]);
   },
+  /** 街の草花・きのこ・つるした根が、置いた所で生きていられるか。となりのマスが変わると、ゲームは置ける場所かを確かめなおす */
   async plants() {
     await area('t', -72, -72, 72, 72);
     await wait(40);

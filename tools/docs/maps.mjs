@@ -6,7 +6,7 @@ import { MAPS } from '../../generator/layout.mjs';
 import { DATA, MD } from './game.mjs';
 import { h, pic } from './html.mjs';
 import { name } from './text.mjs';
-const { LIFE, NPCS, REGIONS, DUNGEONS } = DATA;
+const { LIFE, NPCS, REGIONS, DUNGEONS, STARS } = DATA;
 const n1 = v => +v.toFixed(1);
 
 /** 地図の絵。遊び方ガイドと同じ物を使う */
@@ -73,7 +73,7 @@ ${marks(
     MD.chests.filter(c => /_f\d/.test(c.id)).map(c => ({ ...c, t: `宝箱 ${c.id}`, to: `chest-${c.id}` })),
   )}${marks(
     'star',
-    MD.stars.map((s, i) => ({ ...s, t: `星のかけら ${i + 1}`, b: i + 1, to: `star-${i + 1}` })),
+    MD.stars.map((s, i) => ({ ...s, t: `星のかけら ${i + 1} ${STARS[i].name}`, b: i + 1, to: `star-${i + 1}` })),
   )}${marks(
     'folk',
     folk.map(k => ({

@@ -5,7 +5,7 @@ import { P, saveAll } from './core/store.js';
 import { initCombat, tickShots, tickTags, on } from './core/combat.js';
 import { tickText } from './core/fx.js';
 import { hud } from './core/hud.js';
-import { initEntities, syncEntities, cleanup } from './systems/entities.js';
+import { initEntities, syncEntities, cleanup, starFall } from './systems/entities.js';
 import { initDungeons, tickDungeon, tickTraps } from './systems/dungeon.js';
 import { tickSpawner } from './systems/spawner.js';
 import { tickAI } from './systems/ai.js';
@@ -24,8 +24,8 @@ initPlayers();
 initBustle();
 on.kill.push(onKill);
 on.knockout = knockout;
-// 頼みごとを終えると、街のどこかが変わる
-evt.gift.push((p, k) => mark('gift_' + k));
+// 頼みごとを終えると、街のどこかが変わる。ゆかりの場所に、星のかけらが落ちてくる物もある
+evt.gift.push((p, k) => mark('gift_' + k), starFall);
 // 長老と話し終えると、街はふだんの暮らしに戻り、星台のふちに剣が眠る
 evt.step.push((p, at) => {
   if (at !== STEP.FREE) return;

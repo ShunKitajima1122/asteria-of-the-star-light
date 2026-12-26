@@ -98,7 +98,14 @@
   { "name": "bridge", "scenario": "bridge", "sec": 38, "about": "光の橋が全部のマスにかかり、歩いて渡れる" },
   { "name": "farm", "scenario": "farm", "sec": 66, "about": "畑でとびはねても、作物がなくならない" },
   { "name": "plants", "scenario": "plants", "sec": 20, "about": "街の草花が、植えた所で抜け落ちない" },
-  { "name": "lava", "scenario": "lava", "sec": 60, "about": "火山の斜面の溶岩が、流れる形のまま落ち着いている" },
+  { "name": "lava", "scenario": "flow:lava", "sec": 60, "about": "火山の斜面の溶岩が、流れる形のまま落ち着いている" },
+  { "name": "fall", "scenario": "flow:water", "sec": 60, "about": "川の源の滝の水が、流れる形のまま落ち着いている" },
+  {
+    "name": "stars",
+    "scenario": "stars",
+    "sec": 150,
+    "about": "星のかけらが、置いた所で拾える。頼みごとにゆかりの物は、終えてから現れる"
+  },
   { "name": "npcs", "scenario": "npcs", "sec": 130, "about": "住人が、水の中や宙にいない" },
   {
     "name": "life-wake",
