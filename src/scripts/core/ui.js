@@ -3,7 +3,7 @@ import { system } from '@minecraft/server';
 import { ActionFormData, ModalFormData } from '@minecraft/server-ui';
 import { P } from './store.js';
 import { report } from './util.js';
-import { plain, ruby } from './ruby.js';
+import { percent, plain, ruby } from './ruby.js';
 export const auto = { fn: null, log: [] };
 const T = 'textures/aster/items/';
 /** ボタンの字は2行まで。1行のボタンにだけ、フリガナを付ける */
@@ -48,8 +48,8 @@ export async function session(p, f) {
 export async function menu(p, title, body, buttons) {
   const b = buttons.filter(Boolean),
     s = { kind: 'menu', title: plain(title), body: ruby(body ?? ''), buttons: b.map(x => label(x.t)) },
-    f = new ActionFormData().title(s.title).body(s.body);
-  b.forEach((x, i) => (x.i ? f.button(s.buttons[i], T + x.i) : f.button(s.buttons[i])));
+    f = new ActionFormData().title(percent(s.title)).body(percent(s.body));
+  b.forEach((x, i) => (x.i ? f.button(percent(s.buttons[i]), T + x.i) : f.button(percent(s.buttons[i]))));
   const a = await show(p, f, s);
   if (a.canceled) return null;
   const x = b[a.selection];
@@ -75,9 +75,9 @@ export async function pages(p, name, list, end = 'とじる') {
     const a = await show(
       p,
       new ActionFormData()
-        .title(s.title)
-        .body(`\n${s.body}\n\n`)
-        .button(i < list.length - 1 ? 'つぎへ ＞' : end),
+        .title(percent(s.title))
+        .body(`\n${percent(s.body)}\n\n`)
+        .button(percent(i < list.length - 1 ? 'つぎへ ＞' : end)),
       s,
     );
     if (a.gone) return false;
@@ -91,13 +91,14 @@ export const confirm = (p, title, body, yes = 'はい', no = 'やめる') =>
     { t: no, v: 'no' },
   ]).then(v => v === true);
 export async function modal(p, title, fields, submit = '決定') {
-  const f = new ModalFormData().title(title);
+  const f = new ModalFormData().title(percent(title));
   for (const x of fields) {
-    if (x.k === 'toggle') f.toggle(x.t, { defaultValue: !!x.v });
-    else if (x.k === 'slider') f.slider(x.t, x.min, x.max, { valueStep: x.step ?? 1, defaultValue: x.v ?? x.min });
-    else f.dropdown(x.t, x.list, { defaultValueIndex: x.v ?? 0 });
+    const t = percent(x.t);
+    if (x.k === 'toggle') f.toggle(t, { defaultValue: !!x.v });
+    else if (x.k === 'slider') f.slider(t, x.min, x.max, { valueStep: x.step ?? 1, defaultValue: x.v ?? x.min });
+    else f.dropdown(t, x.list.map(percent), { defaultValueIndex: x.v ?? 0 });
   }
-  f.submitButton(submit);
+  f.submitButton(percent(submit));
   const a = await show(p, f, { kind: 'modal', title, fields });
   return a.canceled ? null : a.formValues;
 }

@@ -1,10 +1,10 @@
 // 画面に出す文字: チャットと、中央の見出しと、画面下の短い知らせ。どれも、文の中の {星灯} をフリガナにする(core/ruby.js)
 import { P } from './store.js';
 import { now, report } from './util.js';
-import { ruby } from './ruby.js';
+import { percent, ruby } from './ruby.js';
 const blank = t => !t?.replace(/§./g, '').trim();
 /** チャットに出す */
-export const tell = (p, t) => p.sendMessage(ruby(t));
+export const tell = (p, t) => p.sendMessage(percent(ruby(t)));
 /** 画面下に出す */
 export const footer = (p, t) => p.onScreenDisplay.setActionBar(ruby(t, true));
 /** 中央の見出し。ゲームは見出しと字幕の後ろに、文が空でも黒い板を敷く。板だけが残らないように、必ず両方に文を入れる */

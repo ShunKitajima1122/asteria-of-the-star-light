@@ -59,8 +59,8 @@ export const player = body(
   {
     getDynamicProperty: () => JSON.stringify({ cls: 'sword', lv: 30 }),
     getHeadLocation: () => ({ ...player.location, y: player.location.y + 1.6 }),
-    // フリガナの行は、印 {星灯} に戻して記録する
-    sendMessage: t => seen({ k: 'say', t: marked(t) }),
+    // フリガナの行は、印 {星灯} に戻して記録する。チャットの「%」は、重ねて渡してある(core/ruby.js の percent)
+    sendMessage: t => seen({ k: 'say', t: marked(t.replaceAll('%%', '%')) }),
     onScreenDisplay: any({ setTitle: (t, o) => seen({ k: 'title', t: marked(t), sub: marked(o.subtitle) }) }),
   },
 );

@@ -1,6 +1,7 @@
 // 画面に出す文字の検査。見つけたら、パックの作成を止める
 //   1. 画面のフォントにない記号(★ ❤ ▮ → など。✕の四角になる)と、前の文字に重なって出る漢字(渡 術 衛 件 務)
-//   2. 見出しやチャットを screen.js 以外から出している所(空の見出しは黒い板だけが残り、読みの印 {星灯} はそのまま出る)   3. 二重の%
+//   2. 見出しやチャットを screen.js 以外から出している所(空の見出しは黒い板だけが残り、読みの印 {星灯} はそのまま出る)
+//   3. 二重の%(文には1つだけ書く。チャットと画面に渡すときに、core/ruby.js の percent が重ねる)
 //   4. アイコンの絵と、本体が幅を測る場所の印が合っていない所(左右にずれて、となりの文字に重なる)
 import fs from 'fs';
 import path from 'path';
@@ -74,7 +75,8 @@ export function checkText(BP, RP, glyph) {
     if (!f.endsWith('.js') || at === 'glyph.js') continue;
     const t = bare(fs.readFileSync(f, 'utf8'));
     see(t, at);
-    if (t.includes('%%')) bad.push(`${at}: %が二重です`);
+    if (at !== 'ruby.js' && t.includes('%%'))
+      bad.push(`${at}: %が二重です(1つだけ書けば、チャットと画面に出すときに重なります)`);
     if (at !== 'screen.js')
       for (const [k, by] of Object.entries({ setTitle: 'banner', sendMessage: 'tell', setActionBar: 'footer' }))
         if (t.includes(`.${k}(`)) bad.push(`${at}: ${k} は使わず、screen.js の ${by} で出してください`);
