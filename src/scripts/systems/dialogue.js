@@ -162,12 +162,12 @@ async function converse(p, id, woke) {
     if (list.length === 1 && !shop && !asks.length && !visits.length) return void (await pages(p, nm, [x.t]));
     const v = await menu(p, nm, `\n${x.t}\n\n`, [
       ...asks.map(k => ({
-        t: `${subState(d, k) === 'ready' ? `§2${G.ask} 報告する` : subState(d, k) === 'open' ? `§6${G.quest} 頼みごと` : '進みぐあい'}\n§8${SUBS[k].name}`,
+        t: `${subState(d, k) === 'ready' ? `${G.ask} 報告する` : subState(d, k) === 'open' ? `${G.quest} 頼みごと` : '進みぐあい'}\n${SUBS[k].name}`,
         i: 'm_talk',
         f: () => quest(k),
       })),
       ...visits.map(k => ({
-        t: `§2${G.ask} ${SUBS[k].hand}\n§8${SUBS[k].name}`,
+        t: `${G.ask} ${SUBS[k].hand}\n${SUBS[k].name}`,
         i: 'm_talk',
         f: async () => {
           await pages(p, nm, [word(SUBS[k].lines[id], d)]);

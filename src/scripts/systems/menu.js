@@ -41,12 +41,12 @@ export const openMenu = p =>
         title: '灯守の手帳',
         body: `${d.flags.frail ? '§6灯火モード§r\n' : ''}§b${CLASSES[d.cls].name}§r  Lv §e${d.lv}§r   ${G.gold} §e${fmt(d.gold)}G§r\n次のLvまで §a${d.lv >= LV_MAX ? '―' : fmt(needExp(d.lv) - d.exp)}§r\n\n§6${G.quest} ${main(d).title}§r\n${o.t}${o.l ? `\n§7${arrow(p, o.l)} ${Math.round(hd(p.location, o.l))}m` : ''}`,
         buttons: [
-          { t: `能力・スキル${d.ap || canUp(d) ? ' §c！' : ''}`, i: 'm_status', f: () => growth(p) },
+          { t: `能力・スキル${d.ap || canUp(d) ? ' ！' : ''}`, i: 'm_status', f: () => growth(p) },
           { t: '装備・持ち物', i: 'm_bag', f: () => bag(p) },
           { t: 'クエスト', i: 'm_quest', f: () => quests(p) },
           { t: '地図', i: 'm_map', f: () => map(p) },
           {
-            t: `街の人\n§8いまは${PHASES[phase()].name}`,
+            t: `街の人\nいまは${PHASES[phase()].name}`,
             i: 'm_town',
             f: async () => {
               const was = P(p).find;
@@ -73,7 +73,7 @@ const growth = p =>
       body: `§e${G.mark} ステータス§r\nHP ${fmt(hp(p))}/${fmt(s.maxHp)}   MP ${Math.floor(d.mp)}/${s.maxMp}\n攻撃力 §c${Math.round(s.atk)}§r   守り §9${Math.round(s.def)}§r\n会心率 ${pct(s.crit)}   会心ダメージ ${Math.round(s.critd * 100)}%\nスキル威力 +${pct(s.skill - 1)}\n\n能力点 §e${d.ap}§r   スキル点 §e${d.sp}§r`,
       buttons: [
         {
-          t: 'おまかせで割りふる\n§8職業に合わせて能力点を使う',
+          t: 'おまかせで割りふる\n職業に合わせて能力点を使う',
           i: 'm_star',
           f: () => {
             if (!d.ap) return void tell(p, '§7能力点は残っていません。レベルを上げると3点もらえます。');
@@ -87,7 +87,7 @@ const growth = p =>
           },
         },
         ...Object.entries(STATS).map(([k, v]) => ({
-          t: `${v.name} ${d.st[k]}  §2+\n§8${(d.flags.frail && v.tipFrail) || (d.cls === 'mage' && v.tipMage) || brief(v)}`,
+          t: `${v.name} ${d.st[k]}  +\n${(d.flags.frail && v.tipFrail) || (d.cls === 'mage' && v.tipMage) || brief(v)}`,
           i: 'st_' + k,
           f: async () => {
             if (!d.ap) return void tell(p, '§7能力点は残っていません。レベルを上げると3点もらえます。');
@@ -117,8 +117,8 @@ const growth = p =>
             read = named(K.name, d.sk[k]);
           return {
             t: ok
-              ? `${K.name} Lv${l}${l < SKILL_MAX ? `  §2${G.to} ${l + 1} (${c}点)` : ' §6最大'}\n§8MP${K.mp} ${K.tip}`
-              : `§8${named(K.name)}  (Lv${K.lv}で習得)`,
+              ? `${K.name} Lv${l}${l < SKILL_MAX ? `  ${G.to} ${l + 1} (${c}点)` : ' 最大'}\nMP${K.mp} ${K.tip}`
+              : `${named(K.name)}  (Lv${K.lv}で習得)`,
             i: 'sk_' + k,
             f: async () => {
               if (!ok || l >= SKILL_MAX)
@@ -166,7 +166,7 @@ const bag = p =>
       }`,
       buttons: [
         ...[0, 1].map(i => ({
-          t: `装飾品 ${i + 1}: ${d.acc[i] ? ACCS[d.acc[i]].name : 'なし'}\n§8${d.acc[i] ? brief(ACCS[d.acc[i]]) : 'えらんで付ける'}`,
+          t: `装飾品 ${i + 1}: ${d.acc[i] ? ACCS[d.acc[i]].name : 'なし'}\n${d.acc[i] ? brief(ACCS[d.acc[i]]) : 'えらんで付ける'}`,
           i: d.acc[i] ?? 'a_power',
           f: () => accs(p, i),
         })),
@@ -189,7 +189,7 @@ const accs = (p, i) => {
   const list = d.accOwn.map(k => `§d${ACCS[k].name}§r\n ${ACCS[k].desc}`).join('\n');
   return menu(p, '装飾品', list ? `どれを付けますか?\n\n${list}` : '装飾品は、宝箱やクエストで手に入ります。', [
     ...d.accOwn.map(k => ({
-      t: `${ACCS[k].name}${d.acc.includes(k) ? ' §2(装備中)' : ''}\n§8${brief(ACCS[k])}`,
+      t: `${ACCS[k].name}${d.acc.includes(k) ? ' (装備中)' : ''}\n${brief(ACCS[k])}`,
       i: k,
       f: () => {
         const j = d.acc.indexOf(k);
@@ -235,7 +235,7 @@ const quests = p =>
       buttons: [
         ...(m.type === 'lights'
           ? LIGHT_IDS.filter(k => !d.clear[k]).map(k => ({
-              t: `${LIGHTS[k].name}をめざす\n${objTrack(d) === k ? '§2いまの目的地' : `§8${LIGHTS[k].tip}`}`,
+              t: `${LIGHTS[k].name}をめざす\n${objTrack(d) === k ? 'いまの目的地' : LIGHTS[k].tip}`,
               i: 'light_' + k,
               f: () => {
                 d.track = k;
@@ -270,7 +270,7 @@ const folk = p =>
       body: `いまは §e${PHASES[phase()].name}§r。\n街の人は、時に合わせて居場所を変えます。`,
       buttons: [
         r.find && {
-          t: `§c${NPCS[r.find].name}をさがすのをやめる`,
+          t: `${NPCS[r.find].name}をさがすのをやめる`,
           i: 'm_exit',
           f: () => {
             r.find = null;
@@ -282,7 +282,7 @@ const folk = p =>
             id => residents.has(id) && (!LIFE[id].out || d.heard[id] || Object.keys(SUBS).some(k => awaited(d, k, id))),
           )
           .map(id => ({
-            t: `${NPCS[id].name}  §8${NPCS[id].title}\n§8${doing(id, true)}`,
+            t: `${NPCS[id].name}  ${NPCS[id].title}\n${doing(id, true)}`,
             i: 'm_talk',
             f: () => person(p, id),
           })),
@@ -303,7 +303,7 @@ const person = (p, id) => {
     `§e${G.mark} いま§r\n${doing(id)}\n\n§e${G.mark} 覚え書き§r\n${memo.join('\n') || '§7まだ、話したことがない。§r'}${asks.length ? `\n\n§e${G.mark} 頼まれていること§r\n${asks.map(k => `・${SUBS[k].name}`).join('\n')}` : ''}`,
     [
       {
-        t: 'この人をさがす\n§8矢印で、いまいる所を示す',
+        t: 'この人をさがす\n矢印で、いまいる所を示す',
         i: 'm_map',
         f: () => {
           r.find = id;
@@ -348,7 +348,7 @@ const options = p =>
     buttons: [
       { t: '操作と表示', i: 'm_gear', f: () => prefs(p) },
       {
-        t: '画面の表示を直す\n§8表示が消えたときに',
+        t: '画面の表示を直す\n表示が消えたときに',
         i: 'm_help',
         f: () => {
           hudSet(p, false);
@@ -357,7 +357,7 @@ const options = p =>
         },
       },
       {
-        t: '動けなくなったとき\n§8入口の外か、休んだ所へ戻る',
+        t: '動けなくなったとき\n入口の外か、休んだ所へ戻る',
         i: 'm_warp',
         f: () => {
           if (P(p).ko || P(p).scene) return;
@@ -369,7 +369,7 @@ const options = p =>
         },
       },
       {
-        t: '§cはじめからやり直す',
+        t: 'はじめからやり直す',
         i: 'm_warp',
         f: async () => {
           if (
@@ -377,12 +377,11 @@ const options = p =>
               p,
               'はじめからやり直す',
               `\n§cあなたのレベル、装備、持ち物、冒険の記録がすべて消えます。§r\n${P(p).d.flags.frail ? '灯火モードも、ここで終わります。\n' : ''}今この世界にいるのがあなただけなら、星灯、光の橋、夜明けも最初の状態に戻ります。\n元には戻せません。\n`,
-              '§c消してやり直す',
+              '消してやり直す',
             ))
           )
             return;
-          if (!(await confirm(p, '最後の確認', '\n記録を消して、最初からやり直しますか?\n', '§cはい、消します')))
-            return;
+          if (!(await confirm(p, '最後の確認', '\n記録を消して、最初からやり直しますか?\n', 'はい、消します'))) return;
           restart(p);
           return 'end';
         },

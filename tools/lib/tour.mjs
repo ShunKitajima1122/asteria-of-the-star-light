@@ -1,10 +1,12 @@
-// 手帳や店の画面を、代用品の世界で開いてまわる。点検(tools/check/yomi.mjs・buttons.mjs・forms.mjs)が使う
+// 手帳・店・会話などの画面を、代用品の世界で開いてまわる。点検(tools/check/yomi.mjs・buttons.mjs・forms.mjs)が使う
 import { DATA, MD, player } from '../docs/game.mjs';
 const load = f => import(`../../src/scripts/${f}.js`),
   { P, fresh } = await load('core/store'),
   { auto } = await load('core/ui'),
   { residents } = await load('core/where'),
-  { MENUS } = await load('systems/shop'),
+  { MENUS, restHome } = await load('systems/shop'),
+  { talk, ring } = await load('systems/dialogue'),
+  { openWarp } = await load('systems/warp'),
   { openMenu } = await load('systems/menu');
 /** 画面の名前 → 開く命令 */
 export const OPEN = { 手帳: openMenu, ...Object.fromEntries(Object.values(MENUS).map(m => [m.t, m.f])) };
@@ -12,9 +14,9 @@ export const OPEN = { 手帳: openMenu, ...Object.fromEntries(Object.values(MENU
 export const every = (o, v = 1) => Object.fromEntries(Object.keys(o).map(k => [k, v]));
 /** 記録を d にして始める */
 export const begin = d => (P(player).d = { ...fresh(), cls: Object.keys(DATA.CLASSES)[0], ...structuredClone(d) });
-/** 画面 open を開き、ボタンを2つ先まで、あらゆる順に押す。1つの順ごとに、開いた画面 {title, body, buttons} の並びを返す。
+/** 画面 open を開き、ボタンを deep 回まで、あらゆる順に押す。1つの順ごとに、開いた画面 {title, body, buttons} の並びを返す。
  *  どの順も、記録 d から始める。only を渡すと、はじめに押すボタンを、その文に合う物だけにする */
-export async function tour(open, d, only = /** @type {RegExp | null} */ (null)) {
+export async function tour(open, d, only = /** @type {RegExp | null} */ (null), deep = 2) {
   const out = [],
     todo = [[]];
   for (const press of todo) {
@@ -25,7 +27,7 @@ export async function tour(open, d, only = /** @type {RegExp | null} */ (null)) 
       seen.push(s);
       if (s.kind === 'page') return { selection: 0 };
       if (i < press.length) return { selection: press[i++] };
-      if (i++ === press.length && i < 3)
+      if (i++ === press.length && i <= deep)
         (s.buttons ?? []).forEach((b, k) => (press.length || !only || only.test(b)) && todo.push([...press, k]));
       return { canceled: true };
     };
@@ -34,7 +36,8 @@ export async function tour(open, d, only = /** @type {RegExp | null} */ (null)) 
   }
   return out;
 }
-for (const id in DATA.LIFE) residents.set(id, { to: Object.keys(MD.spots)[0], act: '', pose: 0 });
+for (const id in DATA.LIFE)
+  residents.set(id, { to: Object.keys(MD.spots)[0], act: '', pose: 0, loc: { x: 0, y: 0, z: 0 } });
 /** 日課 v に出てくる、[居場所の名前, そこでのしぐさ] のすべて */
 const stays = v => {
   const s = MD.spots[typeof v === 'string' ? v : typeof v?.[1] === 'number' ? v[0] : ''];
@@ -98,4 +101,26 @@ export async function* round() {
       yield* look('手帳', { main: STEP.FREE, heard: every(NPCS, [0]) }, /街の人/);
     }
   for (const [id, r] of was) residents.set(id, r);
+}
+/** round で開かない画面を開いてまわる: 頼みごとのどの段階でもの会話、眠っている人、留守の店の呼び鈴、星門、灯守の家のベッド、やり直しの確認 */
+export async function* talks() {
+  const { SUBS, MATS, ENEMIES, LIGHTS, STEP, POSE } = DATA,
+    end = { main: STEP.FREE, clear: every(LIGHTS), warps: Object.keys(MD.warps) };
+  for (const [k, s] of Object.entries(SUBS))
+    for (const now of [
+      {},
+      { sub: { [k]: 0 } }, // 引き受けた
+      { sub: { [k]: s.n }, mats: every(MATS, 99), book: every(ENEMIES) }, // やりとげた
+    ])
+      for (const id of [s.npc, ...(s.who ?? [])]) yield* await tour(p => talk(p, id), { ...end, ...now });
+  for (const [id, l] of Object.entries(MD.bells)) {
+    yield* await tour(p => ring(p, id, l), end);
+    const n = residents.get(id);
+    residents.set(id, { ...n, pose: POSE.sleep });
+    yield* await tour(p => talk(p, id), end);
+    residents.set(id, n);
+  }
+  yield* await tour(p => openWarp(p, null), end);
+  yield* await tour(restHome, end);
+  yield* await tour(openMenu, end, /設定/, 3);
 }

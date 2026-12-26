@@ -91,7 +91,7 @@ await Promise.all([
     const r = await node('tools/check/yomi.mjs');
     return r.code ? r.out.split('\n') : [];
   }),
-  item('ボタンの字の長さ', async () => {
+  item('ボタンの字の長さと色', async () => {
     const r = await node('tools/check/buttons.mjs');
     return r.code ? r.out.split('\n') : [];
   }),
