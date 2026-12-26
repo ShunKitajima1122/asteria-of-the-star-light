@@ -1195,13 +1195,15 @@ const T = {
     await wait(5);
     ok(d.gold > g0, '宝箱');
     {
-      // 迷宮の宝箱は、置く数を減らしたぶん、中身を多くしてある
+      // 迷宮の宝箱は、置く数を減らしたぶん、お金と素材を多くしてある。道具は、表の数がそのまま入る
       const { openChest } = await import('./systems/entities.js');
-      const bad = [];
+      const bad = [],
+        have = l => l.map(([k]) => count(p, k) + (d.box?.[k] ?? 0));
       for (const c of MD.chests.filter(c => /_d\d$/.test(c.id))) {
         const L = CHEST_LOOT[c.tier],
           g = d.gold,
           m = { ...d.mats },
+          i = have(L.deep),
           a = CHEST_FIXED[c.id];
         openChest(p, c);
         const got = d.gold - g;
@@ -1209,9 +1211,10 @@ const T = {
           got < L.gold[0] * c.n ||
           got > L.gold[1] * c.n ||
           L.mats.some(([k, n]) => (d.mats[k] ?? 0) - (m[k] ?? 0) !== Number(n) * c.n) ||
+          have(L.deep).some((n, j) => n - i[j] !== L.deep[j][1]) ||
           (a && !d.accOwn.includes(a))
         )
-          bad.push([c.id, c.n, got, d.mats, d.accOwn]);
+          bad.push([c.id, c.n, got, d.mats, i, have(L.deep), d.accOwn]);
       }
       ok(!bad.length, '迷宮の宝箱は、書いてある量の中身と装飾品が入っている', bad);
     }
