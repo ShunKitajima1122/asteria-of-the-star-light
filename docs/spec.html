@@ -1002,7 +1002,7 @@ mark {
 </div>
 <div class="book" data-id="player">
 <a class="name" href="#player"><i class="pic i-sword_3" aria-hidden="true"></i>職業と装備</a>
-<ul><li><a href="#player/職業">職業</a></li><li><a href="#player/通常攻撃">通常攻撃</a></li><li><a href="#player/成長">成長</a></li><li><a href="#player/スキル">スキル</a></li><li><a href="#player/回復">回復</a></li><li><a href="#player/倒れたとき">倒れたとき</a></li><li><a href="#player/装備">装備</a></li><li><a href="#player/装飾品">装飾品</a></li><li><a href="#player/道具">道具</a></li><li><a href="#player/素材">素材</a></li><li><a href="#player/店">店</a></li><li><a href="#player/持ち物の枠">持ち物の枠</a></li></ul>
+<ul><li><a href="#player/職業">職業</a></li><li><a href="#player/通常攻撃">通常攻撃</a></li><li><a href="#player/成長">成長</a></li><li><a href="#player/スキル">スキル</a></li><li><a href="#player/回復">回復</a></li><li><a href="#player/倒れたとき">倒れたとき</a></li><li><a href="#player/灯火モード">灯火モード</a></li><li><a href="#player/装備">装備</a></li><li><a href="#player/装飾品">装飾品</a></li><li><a href="#player/道具">道具</a></li><li><a href="#player/素材">素材</a></li><li><a href="#player/店">店</a></li><li><a href="#player/持ち物の枠">持ち物の枠</a></li></ul>
 </div>
 </nav>
 <main>
@@ -1124,6 +1124,7 @@ mark {
 <li>「四つの星灯」は、どの順番でもかまいません。推奨レベルは森・砂漠・雪山・火山の順に高くなり、街の人は森をすすめます。</li>
 <li>次に話す相手は、日課を止めて持ち場で待ちます（<a href="#people/どこにいるか">どこにいるか</a>）。</li>
 <li>トモリの話が終わると、職業を選びます。選ぶまでは、ほかの住人は祠へ行くようすすめ、敵も出ません。</li>
+<li>職業を選んだすぐあとに、<a href="#player/灯火モード">灯火モード</a>も選べることを、チャットで知らせます。</li>
 <li>「さいしょの一歩」の間に湧く敵は、スライムだけです。</li>
 </ul>
 <h3 id="story/星灯">星灯</h3>
@@ -1327,7 +1328,7 @@ mark {
 <div class="scroll"><table>
 <thead><tr><th class="s">名前</th><th class="s">鍵</th><th class="s">肩書き</th><th>持ち場</th><th>用</th><th>街にいるのは</th></tr></thead>
 <tbody>
-<tr><td class="s"><a href="#npc-tomori"><i class="pic f-tomori" aria-hidden="true"></i>トモリ</a></td><td class="s"><code>tomori</code></td><td class="s">案内の精霊</td><td>祠の前 <span class="xyz">(0, 67, 210)</span></td><td></td><td>（街の外）</td></tr>
+<tr><td class="s"><a href="#npc-tomori"><i class="pic f-tomori" aria-hidden="true"></i>トモリ</a></td><td class="s"><code>tomori</code></td><td class="s">案内の精霊</td><td>祠の前 <span class="xyz">(0, 67, 210)</span></td><td>灯火モード</td><td>（街の外）</td></tr>
 <tr><td class="s"><a href="#npc-elder"><i class="pic f-elder" aria-hidden="true"></i>セイラン</a></td><td class="s"><code>elder</code></td><td class="s">灯の街の長老</td><td>長老の館 <span class="xyz">(-4, 71, -29)</span></td><td></td><td>いつも</td></tr>
 <tr><td class="s"><a href="#npc-guild"><i class="pic f-guild" aria-hidden="true"></i>ミナ</a></td><td class="s"><code>guild</code></td><td class="s">ギルド受付</td><td>冒険者ギルド <span class="xyz">(16, 71, -28)</span></td><td>討伐依頼・ランク・追憶の戦い</td><td>いつも</td></tr>
 <tr><td class="s"><a href="#npc-inn"><i class="pic f-inn" aria-hidden="true"></i>ハンナ</a></td><td class="s"><code>inn</code></td><td class="s">灯火亭の女将</td><td>灯火亭 <span class="xyz">(37, 71, -14)</span></td><td>休む</td><td>いつも</td></tr>
@@ -1545,6 +1546,7 @@ mark {
 <div class="wide"><dt>役目</dt><dd>灯守を起こして、街へ送り出す</dd></div>
 <div class="wide"><dt>話し方</dt><dd>「わたし」「キミ」。くだけた言葉で、すぐにはしゃぐ</dd></div>
 <div class="wide"><dt>持ち場</dt><dd>祠の前 <span class="xyz">(0, 67, 210)</span></dd></div>
+<div><dt>用</dt><dd>灯火モード</dd></div>
 <div><dt>街にいるのは</dt><dd>（街の外）</dd></div>
 </dl>
 <h2>つながり</h2>
@@ -1577,6 +1579,13 @@ mark {
 <tbody>
 <tr><td><a href="#event-forest">翠の星灯が戻った</a>あと</td><td class="l">さっき、森のほうから葉っぱが飛んできたの。緑色の!<br>茶色くない葉っぱ、久しぶりに見たよ。</td></tr>
 <tr><td><a href="#event-gift_gen">頼みごと「消えた釣果」を終えた</a>あと</td><td class="l">桟橋のゲンさん、このごろ鼻歌を歌ってるよ。<br>……わたしが近づくと、やめちゃうけど。</td></tr>
+</tbody></table></div>
+<h3>灯火モードを選ぶときの話</h3>
+<div class="scroll"><table class="talk">
+<thead><tr><th class="s">とき</th><th class="l">台詞</th></tr></thead>
+<tbody>
+<tr><td class="s">選ぶ前</td><td class="l">ねえ、灯守さん。キミの灯は、もっと小さくもできるよ。<br>……風が吹いたら、消えちゃうくらいに。</td></tr>
+<tr><td class="s">選んだあと</td><td class="l">うん……ちっちゃいけど、ちゃんと燃えてる。<br>消えないように、わたしもいっしょに祈ってるからね。</td></tr>
 </tbody></table></div>
 <h3>そのほかの話</h3>
 <div class="scroll"><table class="talk">
@@ -7340,7 +7349,7 @@ mark {
 <tr><td class="s"><i class="pic i-cls_bow" aria-hidden="true"></i><b>弓使い</b></td><td class="s"><code>bow</code></td><td class="n">+11</td><td class="n">+2.5</td><td class="n">×0.92</td><td class="n">×1</td><td class="s">力→技→技→体</td><td class="l">「攻撃」か「使う」で矢を放つ。<br>矢は狙った敵に向かって少し曲がる。</td></tr>
 <tr><td class="s"><i class="pic i-cls_mage" aria-hidden="true"></i><b>魔導士</b></td><td class="s"><code>mage</code></td><td class="n">+9</td><td class="n">+4</td><td class="n">×0.95</td><td class="n">×0.9</td><td class="s">魔→魔→体→魔</td><td class="l">「攻撃」か「使う」で<ruby>星弾<rt>せいだん</rt></ruby>を放つ。<br>命中すると、小さな爆発で周りの敵も巻き込む。</td></tr>
 </tbody></table></div>
-<p>トモリの話のあとに選びます。あとから、導師オルドに頼んで変えられます（<a href="#player/店">店</a>）。</p>
+<p>トモリの話のあとに選びます。あとから、導師オルドに頼んで変えられます（<a href="#player/店">店</a>）。選んだあと、トモリにもう一度話すと、<a href="#player/灯火モード">灯火モード</a>を選べます。</p>
 <h2 id="player/通常攻撃">通常攻撃</h2>
 <p><code>systems/skills.js</code> と <code>core/combat.js</code> にあります。</p>
 <div class="scroll"><table>
@@ -7352,7 +7361,7 @@ mark {
 </tbody></table></div>
 <ul>
 <li>通常攻撃を当てると、MPが「1.5 + 最大MPの1.2%」回復します。</li>
-<li>剣士は「使う」で受け流します。1秒の間、受けるダメージが0.3倍になり、敵の技で吹き飛ばされません。次に使えるのは、2.5秒後です。</li>
+<li>剣士は「使う」で受け流します。1秒の間、受けるダメージが0.3倍（灯火モードでは0）になり、敵の技で吹き飛ばされません。次に使えるのは、2.5秒後です。</li>
 <li>武器ではない物を持ってなぐると、×0.35です。</li>
 </ul>
 <h2 id="player/成長">成長</h2>
@@ -7430,6 +7439,20 @@ mark {
 <li>持っているお金の5%を落とします（2,000Gまで）。経験値や持ち物は、なくなりません。</li>
 <li>最後に休んだ所で、HPとMPが全回復して目を覚まします。</li>
 <li>灯の泉に戻るのは、その迷宮の中で倒れたときだけです。外で倒れたときは、街・祠・宿営地のうち、最後に休んだ所へ戻ります。</li>
+</ul>
+<h2 id="player/灯火モード">灯火モード</h2>
+<p>HPの上限が1になる、腕だめしの遊び方です。職業を選んだあと、トモリに話すと選べます（<code>systems/shop.js</code> の <code>MENUS.frail</code>）。</p>
+<ul>
+<li>選べるのは1度だけです。確かめは2回あります。やめるには、手帳の「はじめからやり直す」しかありません。</li>
+<li>1人ずつの設定です。いっしょに遊ぶ人には、かかわりません。</li>
+<li>印は、保存データの <code>flags.frail</code> です。レベル・「体」・装飾品で何を足しても、最大HPは1のままです。</li>
+<li>傷を1つ受けると、大きさにかかわらず倒れます。敵の攻撃のほか、落下・溶岩・火・マグマブロック・サボテン・息切れも同じです。歩いて落ちるだけなら、3段までは傷つきません。</li>
+<li>閉まる扉にはさまれたときだけは、よけようがないので倒れません。</li>
+<li>剣士の受け流しは、敵の攻撃を完全に防ぎます。0.3倍に減らすだけでは、受け流しても倒れるからです。</li>
+<li>回復する物と守りを高める物は、効きません。手帳の「おまかせで割りふる」も、「体」には点を使いません。</li>
+<li>倒れたときに失う物は、ふつうの遊び方と同じです。</li>
+<li>結末の最後の字幕だけ、「灯火ひとつの旅を、ありがとう。」に変わります。</li>
+<li>傷つかない歩き方だけで、すべての目的地へ行って戻れることを、世界を作るたびに調べます（<code>generator/walk.mjs</code>）。</li>
 </ul>
 <h2 id="player/装備">装備</h2>
 <p>武器は鍛冶屋のガンド、防具は防具職人のリゼが作ります。1つ下の段階を持っていれば、費用と素材で次の段階を作れます。</p>
@@ -7518,6 +7541,7 @@ mark {
 <tr><td>図書館（ノエル）</td><td>魔物図鑑を読む</td></tr>
 <tr><td>宿営地（4つの地方）</td><td>無料で休む。エリクサーのほかの道具を買い、素材を売る</td></tr>
 <tr><td>灯守の家のベッド</td><td>無料で、好きな区切りまで休む</td></tr>
+<tr><td>はじまりの祠（トモリ）</td><td><a href="#player/灯火モード">灯火モード</a>を選ぶ。1度だけ</td></tr>
 </tbody></table></div>
 <h2 id="player/持ち物の枠">持ち物の枠</h2>
 <p>ホットバーの1番は武器、2〜5番はスキル、9番は手帳です。動かしたり、捨てたりはできません（<code>systems/gear.js</code>）。</p>
@@ -7926,6 +7950,7 @@ jump(target());
 .pic.i-m_bag{--w:16;--h:16;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAcUlEQVR42mNgwAJkRBT+Y8MMxACQwklzOrFigoYga/aKskLBBA2BaUbXiM0gDEOwaT7RhIpxGoLN2ega0MVQvINuO7rNuFyC1QBCmpENIcqA/4+qwJg+BoAwsV7ASBOkhANJaYHohESVpEyVzEROdgYAtvWn8LpKDNEAAAAASUVORK5CYII=)}
 .pic.i-m_sword{--w:16;--h:16;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAd0lEQVR42mNgwAJkRBT+Y8MMxACQwp2dnVgxQUOQNXdZWaFggobANKNrRMYwgGEIKZphroEbgs/Z2DRjeIeQ7eiakQ3BMABdIS7NeA2AacCnGacByBrxacZqALorCDkfa0ygayLof/S0QMjZODVTJSlTJTORk50Bew3AHHdaACgAAAAASUVORK5CYII=)}
 .pic.i-m_star{--w:16;--h:16;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAeUlEQVR42mNgwAJkRBT+Y8MMxACQwvr6OVgxQUOQNWtpRaFggobANCNr+v+oCozRDcIwBJtmXAZgGILL2TDNuFwBNwTZdnRNuDCKK9CdT4xmvAbgMwRrOFDNAGzhgM1ArGkCPSDRow3ZIJLTAt40QNWkTJXMRE52BgCMRq96QcuoRQAAAABJRU5ErkJggg==)}
+.pic.i-m_flame{--w:16;--h:16;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhUlEQVR42mNgwAJkRBT+Y8MMxACQwvr6OVgxQUOQNWtpRf3/P8sKTIMwQUNgmmEaYAYgGwIzCMMQfJrRDcAwBN3Z2AzA5gq4IYRsRzYAPUwIG3DJC4KxuASnARia0QwhzYBvNyCYGAMwDMFiAM40QUxAkpUWsGGiUiM2g8jKDyRnJnKyMwDqCKExrJJxhAAAAABJRU5ErkJggg==)}
 .pic.i-m_warp{--w:16;--h:16;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAZklEQVR42mNgwAJkRBT+Y8MMxACQwvpJ67FigoYga9byqkLBBA2BaUbXiM0gDENwaYYBvIbgcjYIRO2AYHRDULyDzXZkzfgMwWoAus24XEI7A8j2AtmBSHE0UiUhUSUpUyUzkZOdARevxNSLUJYeAAAAAElFTkSuQmCC)}
 .pic.i-coin{--w:16;--h:16;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWUlEQVR42mNgoBWQEVH4j4xJ1nhikhYKJsogZI3/L3mhYGSD8GoGa/h2AEUTukFYDYEbANVMkgEotmNxNjZxFEOGgQG4DCEvFtBsI8p2qiQkqiRlqmQmUgEAmABwnmUkOPwAAAAASUVORK5CYII=)}
 .pic.i-exp{--w:16;--h:16;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArUlEQVR42mNgoCWQEVH4D8Jka4w5aQPGJBkEUph2xuV/wQWf/2WXA8EYxAaJETQEpCD7nMf/6quh/ztuJfzvv5MGxiA2SAwkh9MQmM0ghSBN8x8V/1/xrAqMQWyQGEgOp0tAgiCngmwDadj8qvn/wff9YAxig8RAciA1GAbAAgzkX5BNIFtBGm/8WAjGIDZIDCQHUgMLWOoZQLEXqBKIFEcjVRISVZIyVTITKQAAjyA0nKVezAEAAAAASUVORK5CYII=)}

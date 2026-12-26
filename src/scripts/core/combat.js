@@ -183,7 +183,9 @@ export const aoe = (p, l, r, mult, o = {}) => {
 export const slow = (f, ticks, amp) =>
   safe(() => f.e.addEffect('slowness', ticks, { amplifier: f.boss ? Math.min(1, amp) : amp, showParticles: false }));
 const mitig = r => (r.guard > now() ? 0.3 : 1) * (r.oath > now() ? 0.5 : 1);
+/** 灯火モードの人が受け流している間は、0(当たらない)を返す。どの攻撃でも倒れるので、減らすだけでは受け流せない */
 const calcP = (r, src, mult, s) => {
+  if (r.d.flags.frail && r.guard > now()) return 0;
   const k = K(src.lv);
   return Math.max(1, Math.round(((src.atk * mult * k) / (k + s.def)) * variance() * mitig(r)));
 };
@@ -196,11 +198,13 @@ export function hurtPlayer(p, src, mult = 1, o = {}) {
     d = calcP(r, src, mult, s),
     g = r.guard > now();
   probe.hurt?.(p, d, 'skill', mult);
-  p.applyDamage(
-    (d / s.maxHp) * hpC(p).effectiveMax,
-    src.e?.isValid ? { cause: 'override', damagingEntity: src.e } : { cause: 'override' },
-  );
+  if (d)
+    p.applyDamage(
+      (d / s.maxHp) * hpC(p).effectiveMax,
+      src.e?.isValid ? { cause: 'override', damagingEntity: src.e } : { cause: 'override' },
+    );
   shown(p, d, g);
+  if (!d) return 0;
   if (o.kb && !g)
     safe(() => {
       const v = o.from ? dirTo(o.from, p.location) : { x: 0, z: 0 };
@@ -212,7 +216,8 @@ export function hurtPlayer(p, src, mult = 1, o = {}) {
 function shown(p, d, g) {
   const r = P(p);
   r.combat = now();
-  if (r.d.opt.dmg) floatText({ ...p.location, y: p.location.y + 2.1 }, g ? `§9${d}` : `§c-${d}`, { scale: 1.1 });
+  if (r.d.opt.dmg)
+    floatText({ ...p.location, y: p.location.y + 2.1 }, g ? `§9${d || '受け流した!'}` : `§c-${d}`, { scale: 1.1 });
   if (g) {
     snd('item.shield.block', p.location, 0.8, 1.1);
     fx.burst('sparks', up(p.location, 1.2), 'white', 8, 0.4);
@@ -258,6 +263,7 @@ export function initCombat() {
             g = r.guard > now();
           probe.hurt?.(e, d, 'melee');
           ev.damage = (d / s.maxHp) * hpC(e).effectiveMax;
+          if (!d) ev.cancel = true;
           system.run(() =>
             safe(() => {
               if (!e.isValid) return;
@@ -265,6 +271,10 @@ export function initCombat() {
               if (f.def.poison && !g && Math.random() < 0.35) r.poison = { n: 5, src: f };
             }),
           );
+        } else if (r.d.flags.frail) {
+          // どの傷でも倒れる。閉まる扉にはさまれたときだけは、よけようがないので数えない
+          if (src.cause === 'suffocation') ev.cancel = true;
+          else if (raw > 0) ev.damage = left(hpC(e));
         } else ev.damage *= src.cause === 'fall' ? 0.5 : /lava|fire|magma/i.test(src.cause) ? 0.7 : 1;
       }
       if (ev.damage >= left(hpC(e)) - 0.01) {

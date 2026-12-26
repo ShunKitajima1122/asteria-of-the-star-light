@@ -3,17 +3,20 @@
 //   escape(w, MD) … 落ちると出られない所を手当てする。火口の岩棚は溶岩湖に変え、小さな穴は底を上げる
 //   strand(w, MD) … 残った問題を { 種類: ['x,y,z 説明', …] } で返す。audit.mjs から呼ばれ、1件でもあれば作成が止まる
 //   leaks(w, MD)  … 迷宮の扉を全部閉じても先の部屋へ回りこめてしまう抜け道を、同じ形で返す
+//   灯火モード(傷を1つ受けると倒れる)のために、傷つかない歩き方だけでも、どこへでも行けて街へ戻れるかを見る
 import { P, PAL, info, AIR } from './lib/world.mjs';
 import { VOLCANO } from './layout.mjs';
 import { STARS } from '../src/scripts/data/stars.js';
 const DROP = 24,
+  SOFT = 3, // 傷つかずに落ちられる高さ。3.5段からは傷つく(公式サーバーで測った)
   LAKE = 110, // 溶岩湖の水面の高さ
   OUTSIDE = 40000; // 迷宮の部屋の広さ(面の数)は、いちばん広くてもこれよりずっと少ない
 
-/** 0=通れる 1=下半分がふさがる 2=ふさがる 3=柵(高さ1.5) 4=水 5=つたって登れる 6=溶岩・火 7=上半分がふさがる */
-export function gait(id) {
+/** 0=通れる 1=下半分がふさがる 2=ふさがる 3=柵(高さ1.5) 4=水 5=つたって登れる 6=溶岩・火 7=上半分がふさがる 8=上に乗ると傷つく(soft のときだけ) */
+export function gait(id, soft = false) {
   const i = info(id),
     { name: n, states: s } = PAL[id];
+  if (soft && (/^(magma|cactus)$/.test(n) || (/campfire$/.test(n) && !s.extinguished))) return 8;
   if (i.liquid) return n.includes('lava') ? 6 : 4;
   if (/^(soul_)?fire$/.test(n)) return 6;
   if (/^(ladder|vine|cave_vines.*|weeping_vines|twisting_vines)$/.test(n)) return 5;
@@ -32,9 +35,9 @@ const opened = ({ turns: { states, at, ...raw } }) =>
   STARS.flatMap(s => (s.sub && (at ?? raw)['gift_' + s.sub]) || []).filter(c =>
     at ? states[c[4]][0] === 'minecraft:air' : c[3] === AIR,
   );
-/** 面から面への動き方。next(面, f) は1歩で行ける面ごとに f を呼び、cell(位置) はそこに立つ面を返す */
-export function steps(w, MD) {
-  const kinds = PAL.map((_, id) => gait(id)),
+/** 面から面への動き方。next(面, f) は1歩で行ける面ごとに f を呼び、cell(位置) はそこに立つ面を返す。soft なら、傷つく動きを除く */
+export function steps(w, MD, soft = false) {
+  const kinds = PAL.map((_, id) => gait(id, soft)),
     K = new Uint8Array(w.b.length),
     W = w.wall,
     sy = w.sy,
@@ -79,7 +82,8 @@ export function steps(w, MD) {
           q--;
           h++;
         }
-        if (held(q)) f(q);
+        const fall = h + (up ? 0.5 : 0) - (K[q] === 1 ? 0.5 : 0);
+        if (held(q) && !(soft && fall > SOFT && K[q] !== 4 && K[q] !== 5)) f(q);
       } // 同じ高さへ。足場がなければ落ちる
       if (!on || K[n] === 3 || !free(i + 2) || !fits(n + 1) || !held(n + 1)) continue;
       if (K[n + 1] !== 1) f(n + 1);
@@ -94,9 +98,9 @@ export function steps(w, MD) {
   const stands = i => K[i] !== undefined && fits(i) && held(i);
   return { next, cell, stands, K, at: i => [((i / W) | 0) + w.x0, (i % sy) + w.y0, (((i / sy) | 0) % sz) + w.z0] };
 }
-/** 街から歩いて行ける面(seen)と、そこから街へ歩いて戻れる面(back) */
-function survey(w, MD) {
-  const { next, cell, K, at } = steps(w, MD),
+/** 街から歩いて行ける面(seen)と、そこから街へ歩いて戻れる面(back)。soft なら、傷つかない歩き方だけで */
+function survey(w, MD, soft = false) {
+  const { next, cell, K, at } = steps(w, MD, soft),
     W = w.wall,
     sy = w.sy;
   const arenas = Object.values(MD.dungeons)
@@ -195,8 +199,9 @@ export function escape(w, MD) {
 export function strand(w, MD) {
   const bad = {},
     hit = (k, t) => (bad[k] ??= []).push(t),
-    { seen, lost, at } = survey(w, MD);
-  const near = (l, r) => {
+    { seen, lost, at } = survey(w, MD),
+    gentle = survey(w, MD, true);
+  const near = (l, r, ok) => {
     const R = Math.ceil(r),
       X = Math.floor(l.x),
       Y = Math.round(l.y),
@@ -204,11 +209,14 @@ export function strand(w, MD) {
     for (let x = X - R; x <= X + R; x++)
       for (let z = Z - R; z <= Z + R; z++)
         if (Math.hypot(x + 0.5 - l.x, z + 0.5 - l.z) <= r)
-          for (let y = Y - 2; y <= Y + 2; y++) if (w.inside(x, y, z) && seen[w.idx(x, y, z)]) return true;
+          for (let y = Y - 2; y <= Y + 2; y++) if (w.inside(x, y, z) && ok(w.idx(x, y, z))) return true;
     return false;
   };
   const go = (name, l, r) => {
-    if (l && !near(l, r)) hit('歩いて行けない', `${l.x},${l.y},${l.z} ${name}`);
+    if (!l) return;
+    if (!near(l, r, i => seen[i])) hit('歩いて行けない', `${l.x},${l.y},${l.z} ${name}`);
+    else if (!near(l, r, i => gentle.seen[i] && gentle.back[i]))
+      hit('傷つかずには行って戻れない', `${l.x},${l.y},${l.z} ${name}`);
   };
   for (const k in MD.npcs) go('住人 ' + k, MD.npcs[k], 3);
   for (const k in MD.warps) {

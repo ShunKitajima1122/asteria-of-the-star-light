@@ -4,7 +4,8 @@ import { MAIN, SUBS, STEP } from '../data/quests.js';
 import { P, WD, dirty } from '../core/store.js';
 import { session, pages, menu, confirm } from '../core/ui.js';
 import { residents, asleep } from '../core/where.js';
-import { d3 } from '../core/util.js';
+import { d3, later } from '../core/util.js';
+import { tell } from '../core/screen.js';
 import { psnd } from '../core/fx.js';
 import { main, advance, subState, subHave, subAccept, subFinish, subMeet, awaited } from './quest.js';
 import { MENUS, pickClass, setClass } from './shop.js';
@@ -13,8 +14,8 @@ import { detain, turnTo } from './life.js';
 import G from '../data/glyph.js';
 
 const BYE = { t: 'さようなら', i: 'm_exit' };
-/** 店のメニュー。ギルドの仕事は、登録がすむまで出さない */
-const shopOf = (n, d) => (n.menu && !(n.menu === 'guild' && d.main < STEP.TABLE) ? MENUS[n.menu] : null);
+/** その人にたのめる用 */
+const shopOf = (n, d) => (n.menu && !MENUS[n.menu].off?.(d) ? MENUS[n.menu] : null);
 /** 夜が明けたあとは、星灯が戻ったころの知らせはもう古い */
 const OLD = /^(lamp\d|forest|desert|snow|volcano)$/;
 
@@ -121,6 +122,11 @@ async function converse(p, id, woke) {
       setClass(p, c);
     }
     if (advance(p, at) && MAIN[at].phase !== undefined && !WD().dawn) turnTo(MAIN[at].phase);
+    if (at === STEP.WAKE)
+      later(
+        60, // 「次の目的」のあと
+        () => p.isValid && tell(p, '§7トモリにもう一度話しかけると、\n§7HPの上限が1になる「{灯火}モード」も選べます。'),
+      );
     return;
   }
   if (!d.cls) {

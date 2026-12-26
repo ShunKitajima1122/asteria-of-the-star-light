@@ -25,7 +25,7 @@ export function derive(d) {
       c.atk *
       (1 + s('atk')),
     def: (ARMOR_DEF[d.aT] * (1 + d.aP * 0.055) + L * 0.8 + q.vit * 0.8) * c.def * (1 + s('def')),
-    maxHp: Math.round((100 + c.hp * (L - 1) + q.vit * 5) * (1 + s('hp'))),
+    maxHp: d.flags?.frail ? 1 : Math.round((100 + c.hp * (L - 1) + q.vit * 5) * (1 + s('hp'))), // 灯火モードは、何を足しても1
     maxMp: Math.round((30 + c.mp * (L - 1) + q.int * 2) * (1 + s('mp'))),
     crit: clamp(0.05 + q.dex * 0.004 + s('crit'), 0, 0.75),
     critd: 1.5 + s('critd'),

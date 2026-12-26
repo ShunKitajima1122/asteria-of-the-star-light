@@ -2,7 +2,7 @@
 import { P, dirty, save } from '../core/store.js';
 import { S, hp, refresh, need as needExp, LV_MAX, learned, skillPow, give, derive } from '../core/stats.js';
 import { loop, menu, pages, modal, session, confirm } from '../core/ui.js';
-import { CLASSES, STATS, SKILLS, SKILL_MAX, skillsOf } from '../data/classes.js';
+import { CLASSES, FRAIL, STATS, SKILLS, SKILL_MAX, skillsOf } from '../data/classes.js';
 import { MATS, ITEMS, ACCS, TIERS, weaponName, armorName } from '../data/items.js';
 import { named } from '../data/yomi.js';
 import { MAIN, SUBS, STEP, RANKS } from '../data/quests.js';
@@ -38,7 +38,7 @@ export const openMenu = p =>
         s = S(p);
       return {
         title: '灯守の手帳',
-        body: `§b${CLASSES[d.cls].name}§r  Lv §e${d.lv}§r   ${G.gold} §e${fmt(d.gold)}G§r\n次のLvまで §a${d.lv >= LV_MAX ? '―' : fmt(needExp(d.lv) - d.exp)}§r\n\n§6${G.quest} ${main(d).title}§r\n${o.t}${o.l ? `\n§7${arrow(p, o.l)} ${Math.round(hd(p.location, o.l))}m` : ''}`,
+        body: `${d.flags.frail ? '§6灯火モード§r\n' : ''}§b${CLASSES[d.cls].name}§r  Lv §e${d.lv}§r   ${G.gold} §e${fmt(d.gold)}G§r\n次のLvまで §a${d.lv >= LV_MAX ? '―' : fmt(needExp(d.lv) - d.exp)}§r\n\n§6${G.quest} ${main(d).title}§r\n${o.t}${o.l ? `\n§7${arrow(p, o.l)} ${Math.round(hd(p.location, o.l))}m` : ''}`,
         buttons: [
           { t: `能力・スキル${d.ap || canUp(d) ? ' §c！' : ''}`, i: 'm_status', f: () => growth(p) },
           { t: '装備・持ち物', i: 'm_bag', f: () => bag(p) },
@@ -76,7 +76,7 @@ const growth = p =>
           i: 'm_star',
           f: () => {
             if (!d.ap) return void tell(p, '§7能力点は残っていません。レベルを上げると3点もらえます。');
-            const a = CLASSES[d.cls].auto;
+            const a = CLASSES[d.cls].auto.filter(k => k !== 'vit' || !d.flags.frail);
             let i = Object.values(d.st).reduce((x, y) => x + y, 0);
             while (d.ap > 0) {
               d.st[a[i++ % a.length]]++;
@@ -86,7 +86,7 @@ const growth = p =>
           },
         },
         ...Object.entries(STATS).map(([k, v]) => ({
-          t: `${v.name} ${d.st[k]}  §2+\n§8${(d.cls === 'mage' && v.tipMage) || brief(v)}`,
+          t: `${v.name} ${d.st[k]}  §2+\n§8${(d.flags.frail && v.tipFrail) || (d.cls === 'mage' && v.tipMage) || brief(v)}`,
           i: 'st_' + k,
           f: async () => {
             if (!d.ap) return void tell(p, '§7能力点は残っていません。レベルを上げると3点もらえます。');
@@ -94,7 +94,13 @@ const growth = p =>
               d.ap === 1
                 ? [1]
                 : await modal(p, `${v.name}を上げる`, [
-                    { k: 'slider', t: `${v.desc}(1点ごと)`, min: 1, max: d.ap, v: 1 },
+                    {
+                      k: 'slider',
+                      t: (d.flags.frail && v.tipFrail) || `${v.desc}(1点ごと)`,
+                      min: 1,
+                      max: d.ap,
+                      v: 1,
+                    },
                   ]);
             if (!n) return;
             d.st[k] += n[0];
@@ -320,6 +326,7 @@ export const HELP = [
   '§e【強くなるには】§r\n・レベルが上がると、能力点が3点、スキル点が1点もらえます。\n・魔物の素材は、街の鍛冶屋や防具工房で装備の強化に使えます。\n・討伐依頼はギルドで何度でも受けられます。\n・旅の途中では、宝箱や装飾品、星のかけらを探してみましょう。\n・星のかけらのある所は、星読みルナが手がかりを話してくれます。',
   '§e【旅のしかた】§r\n・青い水晶「{星門}」に触れて場所を記録し、もう一度触れて行き先を選びます。\n・「帰還の羽」で街へ戻れます。ボス戦中は使えません。\n・「灯の泉」に触れると全回復し、その迷宮で倒れたときに泉へ戻れます。\n・四つの迷宮は、泉のそばの「外への光」から出られます。\n・倒れると所持金の5%を失います(最大2000G)。迷宮の外では、最後に休んだ宿や宿営地などで目を覚まします。',
   '§e【街の一日】§r\n・街の人は、起きどき、働きどき、飯どき、休みどきに合わせて動いています。\n・手帳の「街の人」で、いまいる所と、知ったことを見られます。\n・店の人が留守のときは、台の上の呼び鈴を鳴らしましょう。\n・眠っている人も、起こせば話せます。\n・街の西の「灯守の家」のベッドで休むと、街の時が進みます。',
+  `§e【{灯火}モード】§r\n・職業を選んだあと、はじまりの祠にいるトモリに話すと選べます。\n${FRAIL.join('\n')}`,
   '§e【いっしょに遊ぶ】§r\n・ひとりでも、仲間と一緒でも遊べます。敵を倒すと、近くの仲間も経験値とお金をもらえます。\n・大勢で挑むと、敵の体力も増えます。\n・冒険の記録は一人ずつ残ります。空の明るさや光の橋は、みんなに共通です。',
 ];
 const help = p => pages(p, '遊び方', HELP);
@@ -358,7 +365,7 @@ const options = p =>
             !(await confirm(
               p,
               'はじめからやり直す',
-              '\n§cあなたのレベル、装備、持ち物、冒険の記録がすべて消えます。§r\n今この世界にいるのがあなただけなら、星灯、光の橋、夜明けも最初の状態に戻ります。\n元には戻せません。\n',
+              `\n§cあなたのレベル、装備、持ち物、冒険の記録がすべて消えます。§r\n${P(p).d.flags.frail ? '灯火モードも、ここで終わります。\n' : ''}今この世界にいるのがあなただけなら、星灯、光の橋、夜明けも最初の状態に戻ります。\n元には戻せません。\n`,
               '§c消してやり直す',
             ))
           )

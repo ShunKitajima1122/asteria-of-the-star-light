@@ -95,6 +95,14 @@ export function personLines(id) {
     ),
     part(
       3,
+      '灯火モードを選ぶときの話',
+      lines(
+        ['とき', '台詞'],
+        (n.frail ?? []).map((t, i) => [i ? '選んだあと' : '選ぶ前', say(t)]),
+      ),
+    ),
+    part(
+      3,
       'いましていることの話',
       lines(
         ['どこで', 'いつ', '台詞'],

@@ -22,7 +22,11 @@ export const hudSet = (p, all) =>
     if (all) p.onScreenDisplay.hideAllExcept([HudElement.TouchControls]);
     else {
       p.onScreenDisplay.resetHudElementsVisibility();
-      p.onScreenDisplay.setHudVisibility(HudVisibility.Hide, P(p).d.opt.hud && P(p).d.cls ? HIDE : HIDE.slice(1));
+      const d = P(p).d; // 本体のハートは10個のままなので、灯火モードの人には出さない
+      p.onScreenDisplay.setHudVisibility(
+        HudVisibility.Hide,
+        d.cls && (d.opt.hud || d.flags.frail) ? HIDE : HIDE.slice(1),
+      );
     }
   });
 export function scene(p, on) {
@@ -383,7 +387,11 @@ export function ending(ps) {
               ['§eルーメンの街に', '§e窓を開ける音が、ひとつ、またひとつ。', 105],
               ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 105],
               ['§6星灯のアステリア', '§e― 夜明け ―', 115],
-              ['§6おわり', '§7遊んでくれて、ありがとう。', 110],
+              [
+                '§6おわり',
+                P(p).d.flags.frail ? '§e{灯火}ひとつの旅を、ありがとう。' : '§7遊んでくれて、ありがとう。',
+                110,
+              ],
             ]),
             () => p.isValid,
             'end',
