@@ -1,10 +1,11 @@
 // 物語の表: 本編・頼みごと・街の出来事・お礼
 import { DATA, MD } from './game.mjs';
 import { EVENTS, GIFTS } from './notes.mjs';
+import { WORDS } from '../../generator/yomi.mjs';
 import { br, code, h, join, pic, row, table } from './html.mjs';
 import { cond, dungeon, event, eventText, face, foe, mat, num, plain, region, reward, say, who } from './text.mjs';
 const { MAIN, STEP, SUBS, NPCS, LIFE, PHASES, CHATS, RETURNS, STAR_REWARDS, RANKS, LIGHTS } = DATA,
-  { TIMES, NIGHT, SUNRISE } = DATA;
+  { TIMES, NIGHT, SUNRISE, YOMI, DUNGEONS, MATS, TIERS, SKILLS, ENEMIES, BOSSES } = DATA;
 const KEYS = Object.keys(STEP);
 
 /** 本編の段階が終わる条件 */
@@ -135,6 +136,18 @@ function events() {
       }),
   );
 }
+/** 読みを添える言葉と、それが付く名前 */
+function words() {
+  const names = [
+      ...[LIGHTS, DUNGEONS, ENEMIES, BOSSES, MATS, SKILLS].flatMap(o => Object.values(o).map(x => x.name)),
+      ...TIERS.flatMap(t => (t ? [...Object.values(t.w), t.a] : [])),
+    ],
+    has = (n, w) => [...n.matchAll(new RegExp(WORDS, 'g'))].some(m => m[0] === w);
+  return table(
+    ['言葉', '読み', 'この言葉の付く名前'],
+    Object.entries(YOMI).map(([w, y]) => [h`<b>${w}</b>`, y, join(names.filter(n => has(n, w)))]),
+  );
+}
 const lights = () =>
   table(
     ['星灯', '鍵', '地方', '迷宮', '推奨Lv', 'ボス', '目的地の案内'],
@@ -162,6 +175,7 @@ const sky = () =>
   );
 
 export default {
+  言葉の読み: words,
   本編: story,
   頼みごと: subs,
   星のかけらのお礼: stars,

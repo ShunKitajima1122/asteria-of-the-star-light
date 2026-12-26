@@ -422,6 +422,8 @@ const T = {
     await wait(60);
     const e = entOf('n_tomori');
     ok(e, 'トモリが配置される', e?.nameTag);
+    const gate = entOf('w_shrine')?.nameTag;
+    ok(gate?.includes('星門(せいもん)'), '祠の星門の名札に、読みがある', gate);
     log('目的', objective(p));
     await tp(p, { x: 0.5, y: 67, z: 212.5, yaw: 180 });
     p.lookAtEntity(e);
@@ -502,6 +504,8 @@ const T = {
     ok(d.hunts.length === 0 && d.gp >= 2, '討伐依頼の報告', [d.gp, d.rank]);
     pf(/泊まる/, /泊まる/);
     await vis('inn');
+    const inn = entOf('n_inn')?.nameTag;
+    ok(inn?.includes('灯火亭(ともしびてい)の女将'), 'ハンナの名札に、宿の名前の読みがある', inn);
     await wait(40);
     ok(d.rest === 'town', '宿屋で復帰地点');
     pf(/頼みごと/, /引き受ける/);
@@ -2979,6 +2983,17 @@ const T = {
     ok(c.getItem(4)?.typeId === 'aster:ether_s' && !c.emptySlotsCount, '持ち物が、いっぱいになる', row());
     grow(20);
     ok(c.getItem(4)?.typeId === 'aster:skill_' + ids[3], '最後のスキルも、枠に入る', row());
+    {
+      const name = () => c.getItem(4)?.nameTag,
+        a = name();
+      d.sk[ids[3]] = 2;
+      gearSync(p, true);
+      ok(
+        a?.endsWith('星墜斬(せいついざん) Lv1') && name()?.endsWith('星墜斬 Lv2'),
+        'スキルの名前の読みは、強くするまで出る',
+        [a, name()],
+      );
+    }
     ok(sum('aster:ether_s') === 0 && d.box?.ether_s === 3, '入りきらない道具は、あずかり箱へ入る', d.box);
     const b = new mc.ItemStack('minecraft:glow_berries', 7);
     c.setItem(8, b);
@@ -3039,7 +3054,7 @@ const T = {
       for (const g of [...foes.values()]) if (g !== f) removeFoe(g);
     };
     const y = z => d0().getTopmostBlock({ x: 0, z: Math.floor(z) }).y + 1;
-    const f = spawnFoe('goblin', { x: 0.5, y: y(c.z - 8), z: c.z - 8 }, { lv: 5 });
+    let f = spawnFoe('goblin', { x: 0.5, y: y(c.z - 8), z: c.z - 8 }, { lv: 5 });
     const hold = async (n, dist) => {
       const z = c.z - dist,
         l = { x: 0.5, y: y(z), z };
@@ -3082,6 +3097,16 @@ const T = {
     ok(/ゴブリン/.test(f.e.nameTag), '遠くても、攻撃を当てた相手には出る', f.e.nameTag.replace('\n', ' '));
     t = await hold(130, 22);
     ok(t === '', '当ててからしばらくすると消える', t);
+    f = spawnFoe('sand_shaman', { x: 0.5, y: y(c.z - 8), z: c.z - 8 }, { lv: 5 });
+    t = await hold(20, 8);
+    ok(/砂の呪い師\(まじないし\)$/.test(t), '倒したことのない敵の名前には、読みがある', t);
+    await hold(50, 22);
+    P(p).d.book.sand_shaman = 1; // 近くで見るより先に、遠くから当てる
+    strike(p, f, 0.05);
+    t = f.e.nameTag.split('\n')[0];
+    ok(/砂の呪い師$/.test(t), '倒したことのある敵なら、遠くから当てた時も、読みがない', t);
+    t = await hold(20, 8);
+    ok(/砂の呪い師$/.test(t), '倒したことのある敵の名前には、読みがない', t);
     {
       const R = MD.dungeons.forest.rooms[3],
         l = R.rest;

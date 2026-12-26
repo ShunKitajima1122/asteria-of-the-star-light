@@ -193,7 +193,7 @@ export function buildHomes(w, MD) {
     s.barrel(-3, 6, -11).set(-2, 6, -11, 'loom');
     R.chair(-1, 6, -9, 'e');
     s.box(0, 6, -9, 2, 6, -9, 'white_carpet');
-    s.wallSign(-1, 4, 1, 's', '§l宿屋\n§r灯火亭');
+    s.wallSign(-1, 4, 1, 's', '§l宿屋\n§r灯火亭\n(ともしびてい)');
     s.wallSign(2, 4, 1, 's', '飯どきは\nどなたでも');
     R.spot('inn_front', -3, 1, 3, 's', 'sweep', 'broom');
     // 勝手口と、裏の物干し

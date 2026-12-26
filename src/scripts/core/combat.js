@@ -2,6 +2,7 @@
 import { world, system } from '@minecraft/server';
 import { ENEMIES, BOSSES, base } from '../data/enemies.js';
 import { MATS } from '../data/items.js';
+import { named } from '../data/yomi.js';
 import { P, dirty } from './store.js';
 import { S, K, hpC, heal, mp, variance, gainExp, gold, mat } from './stats.js';
 import { dim, now, players, d3, hd, flat, dirTo, rnd, safe, clamp, up, later, unit, add, clear } from './util.js';
@@ -44,8 +45,10 @@ export function tickTags() {
       c = up(l, f.def.box[1] * 0.7);
     if (
       ps.some(p => {
-        const d = d3(p.location, l);
-        return hot ? d < 32 : d < (f.def.prop ? 20 : NEAR) && clear(p.getHeadLocation(), c);
+        const d = d3(p.location, l),
+          see = hot ? d < 32 : d < (f.def.prop ? 20 : NEAR) && clear(p.getHeadLocation(), c);
+        if (see) f.known = P(p).d.book[f.type]; // 倒したことのない敵の名前には、読みを添える
+        return see;
       })
     )
       f.seen = t;
@@ -56,7 +59,7 @@ export function retag(f, show) {
   if (f.boss || !f.e.isValid) return;
   const t = !show
     ? ''
-    : `${f.elite ? '§6' + G.tagElite : f.def.prop ? '§d' : '§f'}${f.def.prop ? '' : `Lv${f.lv} `}${f.def.name}\n${tagBar(foeR(f))}`;
+    : `${f.elite ? '§6' + G.tagElite : f.def.prop ? '§d' : '§f'}${f.def.prop ? '' : `Lv${f.lv} `}${named(f.def.name, f.known)}\n${tagBar(foeR(f))}`;
   if (t !== (f.tag ?? '')) f.e.nameTag = f.tag = t;
 }
 export function spawnFoe(type, loc, o = {}) {
@@ -115,6 +118,7 @@ function hitFx(p, f, d, crit, o) {
   r.combat = now();
   f.by.add(p.id);
   f.hot = now();
+  f.known = r.d.book[f.type];
   if (!f.e.isValid) return;
   const l = f.e.location,
     h = f.def.box[1];
@@ -344,8 +348,8 @@ export function slain(f, l) {
       const q = c * s.drop * (f.elite ? 3 : 1);
       n = Math.floor(q) + (Math.random() < q % 1 ? 1 : 0);
       if (n) {
+        got.push(`§b${named(MATS[m].name, m in d.mats)}×${n}`);
         mat(p, m, n);
-        got.push(`§b${MATS[m].name}×${n}`);
       }
     }
     gold(p, gd);

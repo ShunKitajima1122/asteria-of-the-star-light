@@ -2,6 +2,7 @@
 import { ItemStack, EquipmentSlot } from '@minecraft/server';
 import { CLASSES, SKILLS, skillsOf } from '../data/classes.js';
 import { ARMOR_PARTS, ITEMS, weaponName, armorName, TIERS } from '../data/items.js';
+import { named } from '../data/yomi.js';
 import { P } from '../core/store.js';
 import { S, inv, skillPow, stow } from '../core/stats.js';
 import { safe, now, dim } from '../core/util.js';
@@ -38,7 +39,7 @@ export function gearSync(p, force) {
         ? [
             'aster:skill_' + k,
             () =>
-              lock(new ItemStack('aster:skill_' + k), `${SKILLS[k].name} Lv${d.sk[k] ?? 1}`, [
+              lock(new ItemStack('aster:skill_' + k), `${named(SKILLS[k].name, d.sk[k])} Lv${d.sk[k] ?? 1}`, [
                 `§r§bMP ${SKILLS[k].mp}  §7待ち時間 ${SKILLS[k].cd}秒`,
                 ...(SKILLS[k].pow ? [`§r§c威力 ${Math.round(s.atk * skillPow(p, k))}`] : []),
                 `§r§7${SKILLS[k].desc}`,

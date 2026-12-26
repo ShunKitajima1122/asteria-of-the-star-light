@@ -3,6 +3,7 @@ import MD from '../data/mapdata.js';
 import { DUNGEONS, LIGHTS } from '../data/world.js';
 import { STEP } from '../data/quests.js';
 import { ENEMIES } from '../data/enemies.js';
+import { named } from '../data/yomi.js';
 import { P } from '../core/store.js';
 import { foes, spawnFoe, removeFoe, alive, hurtPlayer, setFoeR, setParty } from '../core/combat.js';
 import { dim, now, players, d3, hd, up, later, safe, rnd, irnd, loaded, script } from '../core/util.js';
@@ -487,7 +488,7 @@ export function placeLamp(D, l, again) {
     v,
     loc: l,
     lit: 1,
-    name: `${LIGHTS[D.k].color}${LIGHTS[D.k].name}\n§7${again ? 'あたたかく光っている' : '触れて星灯を取り戻す'}`,
+    name: `${LIGHTS[D.k].color}${named(LIGHTS[D.k].name, again)}\n§7${again ? 'あたたかく光っている' : '触れて星灯を取り戻す'}`,
     now: true,
     use: p => lampTouched(D, p, l),
   });
@@ -638,8 +639,9 @@ export function tickDungeon() {
       r.dg = k;
       if (k && r.d.cls && r.dgSeen !== k) {
         r.dgSeen = k;
-        const I = DUNGEONS[k];
-        banner(p, `${I.tint}${I.name}`, `§7推奨レベル ${I.lv}`, 40, 8, 14);
+        const I = DUNGEONS[k],
+          known = r.d.main > STEP[k === 'castle' ? 'REPORT' : 'ELDER'];
+        banner(p, `${I.tint}${named(I.name, known)}`, `§7推奨レベル ${I.lv}`, 40, 8, 14);
         later(1200, () => {
           if (r.dg !== k) r.dgSeen = null;
         });

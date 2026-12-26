@@ -4,6 +4,7 @@ import MD from '../data/mapdata.js';
 import { REGIONS } from '../data/world.js';
 import { ITEMS } from '../data/items.js';
 import { STEP } from '../data/quests.js';
+import { named } from '../data/yomi.js';
 import { P, WD, wdirty, dirty, save, saveAll, drop, fresh } from '../core/store.js';
 import { S, hpC, hpR, heal, full, mp, refresh, syncXp, take, count, gold, inv, hooks } from '../core/stats.js';
 import { hurtPlayer } from '../core/combat.js';
@@ -256,9 +257,14 @@ export function tickPlayer(p) {
     if (g.id === 'town' && !d.warps.includes('town') && d.main >= STEP.ELDER)
       later(
         60,
-        () => p.isValid && p.sendMessage('§7広場の青い水晶は「星門」。触れておくと、旅先の星門から街に帰れます。'),
+        () =>
+          p.isValid &&
+          p.sendMessage('§7広場の青い水晶は「星門(せいもん)」。触れておくと、旅先の星門から街に帰れます。'),
       );
-    if (g.id !== 'sea' && !first) banner(p, `${g.color}${g.name}`, `§7${g.sub}${g.lv ? `  Lv${g.lv}` : ''}`, 36, 8, 14);
+    if (g.id !== 'sea' && !first) {
+      const name = named(g.name, d.main > STEP.REPORT);
+      banner(p, g.color + name, `§7${g.sub}${g.lv ? `  Lv${g.lv}` : ''}`, 36, 8, 14);
+    }
   }
   const idle = t - r.combat > 100,
     tw = g.id === 'town' && !r.dg,

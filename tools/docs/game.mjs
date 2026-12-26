@@ -24,6 +24,7 @@ const system = {
   run: f => at(f, 1),
   runTimeout: (f, n) => at(f, n),
   runInterval: (f, n) => at(f, n, Math.max(1, n ?? 1)),
+  waitTicks: async () => {},
   clearRun: id => jobs.delete(id),
   afterEvents: any(),
   beforeEvents: any(),
@@ -105,7 +106,7 @@ const load = f => import(pathToFileURL(path.join(ROOT, 'src/scripts', f)).href);
 export const DATA = Object.assign(
   {},
   ...(await Promise.all(
-    ['classes', 'items', 'enemies', 'world', 'quests', 'npcs', 'life', 'chats'].map(f => load(`data/${f}.js`)),
+    ['classes', 'items', 'enemies', 'world', 'quests', 'npcs', 'life', 'chats', 'yomi'].map(f => load(`data/${f}.js`)),
   )),
 );
 const { errors, muted } = await load('core/util.js'),
@@ -155,6 +156,8 @@ function watch(f) {
   }
   return l;
 }
+/** f の間に、遊んでいる人の画面に出た文。チャットと、中央の見出し */
+export const heard = f => watch(f).flatMap(o => (o.k === 'say' ? [o.t] : o.k === 'title' ? [o.t, o.sub] : []));
 /** 遊んでいる人を、場所 l へ置き直す。迷宮の中なら dg にその名前 */
 function place(l, dg = null) {
   player.location = { x: l.x, y: l.y, z: l.z };

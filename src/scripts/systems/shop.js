@@ -15,6 +15,7 @@ import {
   armorName,
 } from '../data/items.js';
 import { CLASSES } from '../data/classes.js';
+import { named } from '../data/yomi.js';
 import { ENEMIES, BOSSES } from '../data/enemies.js';
 import { RANKS, STAR_REWARDS, STEP } from '../data/quests.js';
 import { LIGHTS, LIGHT_IDS } from '../data/world.js';
@@ -34,10 +35,10 @@ const D = p => P(p).d,
 const no = p => psnd(p, 'note.bass', 0.7, 0.7);
 const need = (d, m) =>
   Object.entries(m ?? {})
-    .map(
-      ([k, n]) =>
-        `${(d.mats[k] ?? 0) >= n ? '§a' : '§c'}${MATS[k].name} ${d.mats[k] ?? 0}/${n}§r §8(${MATS[k].from})§r`,
-    )
+    .map(([k, n]) => {
+      const t = `${(d.mats[k] ?? 0) >= n ? '§a' : '§c'}${MATS[k].name} ${d.mats[k] ?? 0}/${n}§r §8(${MATS[k].from})§r`;
+      return named(t, k in d.mats);
+    })
     .join('\n  ');
 const cost = (d, g) => `${d.gold >= g ? '§a' : '§c'}${fmt(g)}G§r`;
 export const statLine = (a, b, k, t, f = Math.round) =>
@@ -63,7 +64,7 @@ function forge(p, w) {
         ? `§e${G.mark} 強化 +${n + 1}§r  ${statLine(s, a, k, kn)}\n  ${cost(d, c.gold)}\n  ${need(d, { [c.mat]: c.count })}\n\n`
         : '§7これ以上は強化できません。§r\n\n') +
       (u
-        ? `§e${G.mark} ${w ? u.w[CLASSES[d.cls].weapon] : u.a}§r  ${statLine(s, b, k, kn)}\n  ${cost(d, u.gold)}\n  ${need(d, u.mats)}\n  §7(今の強化値の半分を引き継ぎます。端数は切り捨てます。)§r`
+        ? `§e${G.mark} ${w ? u.w[CLASSES[d.cls].weapon] : named(u.a)}§r  ${statLine(s, b, k, kn)}\n  ${cost(d, u.gold)}\n  ${need(d, u.mats)}\n  §7(今の強化値の半分を引き継ぎます。端数は切り捨てます。)§r`
         : '§6これが最上位の装備です。§r');
     return {
       title: w ? '鍛冶屋' : '防具工房',
@@ -202,7 +203,7 @@ export const MENUS = {
       if (
         !(await confirm(
           p,
-          '灯火亭',
+          named('灯火亭', d.main > STEP.GUILD),
           `${wallet(d)}\n\n一泊 ${c ? c + 'G' : '§a無料§r'}\nHPとMPが全回復し、街は起きどきになります。\n旅先で倒れたときの戻り先が、街に変わります。`,
           '泊まる',
         ))
@@ -344,7 +345,7 @@ export const MENUS = {
             ),
             ...(d.hunts.length < 3
               ? of.map(o => ({
-                  t: `${ENEMIES[o.k].name} ×${o.n}  §8Lv${ENEMIES[o.k].lv}\n§8${fmt(o.r.gold)}G / 経験値${fmt(o.r.exp)}`,
+                  t: `${named(ENEMIES[o.k].name, d.book[o.k])} ×${o.n}  §8Lv${ENEMIES[o.k].lv}\n§8${fmt(o.r.gold)}G / 経験値${fmt(o.r.exp)}`,
                   i: 'm_sword',
                   f: () => {
                     huntAccept(p, o);
@@ -434,10 +435,10 @@ export const book = p =>
                   t: `${e.name}  §8Lv${e.lv}`,
                   f: () =>
                     pages(p, e.name, [
-                      `Lv${e.lv}  倒した数: ${fmt(d.book[k])}\n\n${e.note ?? `〈${e.title}〉`}${
+                      `Lv${e.lv}  倒した数: ${fmt(d.book[k])}\n\n${named(e.note ?? `〈${e.title}〉`, d.main > STEP.ELDER)}${
                         e.drops && Object.keys(e.drops).length
                           ? `\n\n落とす物: ${Object.keys(e.drops)
-                              .map(m => MATS[m].name)
+                              .map(m => named(MATS[m].name, m in d.mats))
                               .join('、')}`
                           : ''
                       }`,
