@@ -1,4 +1,4 @@
-// 手帳や店の画面を、代用品の世界で開いてまわる。点検(tools/check/yomi.mjs・buttons.mjs)が使う
+// 手帳や店の画面を、代用品の世界で開いてまわる。点検(tools/check/yomi.mjs・buttons.mjs・forms.mjs)が使う
 import { DATA, MD, player } from '../docs/game.mjs';
 const load = f => import(`../../src/scripts/${f}.js`),
   { P, fresh } = await load('core/store'),
