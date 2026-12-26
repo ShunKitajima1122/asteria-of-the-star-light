@@ -2,6 +2,7 @@
 import { CLASSES, SKILLS, SKILL_UP } from '../data/classes.js';
 import { WEAPON_ATK, ARMOR_DEF, ACCS, ITEMS, MATS } from '../data/items.js';
 import { base } from '../data/enemies.js';
+import { named } from '../data/yomi.js';
 import { P, dirty, save } from './store.js';
 import { clamp, fmt, rnd } from './util.js';
 import { banner } from './screen.js';
@@ -106,7 +107,8 @@ export function gainExp(p, n) {
     psnd(p, 'random.levelup', 1, 1);
     fx.beam(p.location, 'gold', 4, 1.2, 1.2);
     fx.burst('rise', { ...p.location, y: p.location.y + 0.5 }, 'gold', 24, 1);
-    for (const k of nw) p.sendMessage(`§b${G.star} 新しいスキル「${SKILLS[k].name}」を覚えた!§7 ${SKILLS[k].desc}`);
+    for (const k of nw)
+      p.sendMessage(`§b${G.star} 新しいスキル「${named(SKILLS[k].name)}」を覚えた!§7 ${SKILLS[k].desc}`);
     if (d.ap >= 3 && !d.flags.apTip) {
       d.flags.apTip = 1;
       p.sendMessage('§7手帳の「能力・スキル」を開いて、たまった点を使おう。');
@@ -195,7 +197,8 @@ export function giveAcc(p, id) {
 /** まとめて報酬をわたす */
 export function reward(p, r, title) {
   if (!r) return;
-  const t = [];
+  const d = P(p).d,
+    t = [];
   if (r.gold) {
     gold(p, r.gold);
     t.push(`${G.gold} ${fmt(r.gold)}G`);
@@ -206,10 +209,9 @@ export function reward(p, r, title) {
     t.push(`${ITEMS[i].name}×${n}`);
   }
   for (const [i, n] of r.mats ?? []) {
+    t.push(`${named(MATS[i].name, i in d.mats)}×${n}`);
     mat(p, i, n);
-    t.push(`${MATS[i].name}×${n}`);
   }
-  const d = P(p).d;
   if (r.sp) {
     d.sp += r.sp;
     t.push(`スキル点+${r.sp}`);

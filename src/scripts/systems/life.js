@@ -27,6 +27,7 @@ import { roads, track, along } from '../core/route.js';
 import { residents } from '../core/where.js';
 import { snd } from '../core/fx.js';
 import { NPCS } from '../data/npcs.js';
+import { named } from '../data/yomi.js';
 import { define, undefine, entOf } from './entities.js';
 import { markOf } from './quest.js';
 import { talk } from './dialogue.js';
@@ -562,7 +563,7 @@ function enter(id) {
     type: 'npc',
     v: who.v,
     loc: n.loc,
-    name: `§e${who.name}\n§7${who.title}`,
+    name: `§e${who.name}\n§7${named(who.title)}`, // みんなで同じ名札を見るので、読みはいつも出しておく
     see: 22,
     live: true,
     use: p => talk(p, id),

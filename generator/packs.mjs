@@ -53,7 +53,7 @@ const CROPS = [
   'beetroots_stage_3',
 ];
 const NAME = '星灯のアステリア',
-  DESC = '四つの星灯を取り戻す、日本語オリジナルRPG';
+  DESC = '四つの星灯(ほしび)を取り戻す、日本語オリジナルRPG';
 export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}) {
   const BP = path.join(out, 'BP'),
     RP = path.join(out, 'RP');

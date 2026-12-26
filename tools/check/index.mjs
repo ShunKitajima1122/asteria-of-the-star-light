@@ -85,6 +85,10 @@ await Promise.all([
   item('仕事の音と、手の動きの拍', () => checkBeat()),
   item('夜が明けるまでの、空の明るさ', () => checkSky()),
   item('もらえる回復薬とエーテルの数', () => checkGifts(readJson(path.join(ROOT, 'build/mapdata.json')))),
+  item('言葉の読み', async () => {
+    const r = await node('tools/check/yomi.mjs');
+    return r.code ? r.out.split('\n') : [];
+  }),
   item('仕様書とコードの食いちがい (直すには npm run docs)', async () => {
     const r = await node('tools/docs/index.mjs', '--check');
     return r.code ? r.out.split('\n') : [];

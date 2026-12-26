@@ -11,6 +11,7 @@ import { BOSSES } from '../src/scripts/data/enemies.js';
 import { NPCS } from '../src/scripts/data/npcs.js';
 import { PHASES } from '../src/scripts/data/life.js';
 import { MAPS } from './layout.mjs';
+import { ruby } from './yomi.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   MD = JSON.parse(fs.readFileSync(path.join(ROOT, 'build/mapdata.json'), 'utf8'));
 const img = (f, t) =>
@@ -219,6 +220,7 @@ figure{margin:16px 0}.map{position:relative;border-radius:10px;overflow:hidden;b
 details{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:0 18px}summary{cursor:pointer;padding:12px 0;font-weight:700}details[open]{padding-bottom:12px}summary:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gate);outline-offset:3px;border-radius:4px}
 details ul,main>ul{padding-left:1.3em;margin:.4em 0}li{margin:.3em 0}.stars{columns:2 250px;padding-left:1.8em;font-size:.93rem}.stars li{break-inside:avoid}
 ol.town{columns:2 260px;padding-left:1.8em;font-size:.95rem}ol.town li{break-inside:avoid}.note{background:var(--lampbg);border-radius:10px;padding:12px 18px;margin:16px 0}.note p{margin:.2em 0}footer{border-top:1px solid var(--line);margin-top:64px;padding-top:18px;font-size:.86rem;color:var(--sub)}
+rt{font:400 max(.5em,9px)/1.1 var(--body)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
 <header><img src="${img('world_icon.jpeg', 'jpeg')}" alt="灯の街ルーメンと、空に浮かぶ常夜の城">
@@ -281,7 +283,8 @@ ${worldPins}</div>
 // ゲームの文の改行をそのまま入れると、ガイドでは消えて、前後の文がつながる
 const raw = html.match(/<(p|td|li)\b[^>]*>[^<]*\n[^<]*/);
 if (raw) throw new Error('ガイドの文に改行が残っています(<br>にしてください): ' + raw[0]);
-const out = path.join(ROOT, 'dist', 'あそびかた.html');
+const out = path.join(ROOT, 'dist', 'あそびかた.html'),
+  page = ruby(html);
 fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, html);
-console.log(`${path.relative(ROOT, out)}  ${(html.length / 1048576).toFixed(1)}MB`);
+fs.writeFileSync(out, page);
+console.log(`${path.relative(ROOT, out)}  ${(page.length / 1048576).toFixed(1)}MB`);

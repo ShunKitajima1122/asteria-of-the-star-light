@@ -4,6 +4,7 @@ import { S, hp, refresh, need as needExp, LV_MAX, learned, skillPow, give, deriv
 import { loop, menu, pages, modal, session, confirm } from '../core/ui.js';
 import { CLASSES, STATS, SKILLS, SKILL_MAX, skillsOf } from '../data/classes.js';
 import { MATS, ITEMS, ACCS, TIERS, weaponName, armorName } from '../data/items.js';
+import { named } from '../data/yomi.js';
 import { MAIN, SUBS, STEP, RANKS } from '../data/quests.js';
 import { LIGHTS, LIGHT_IDS, REGIONS } from '../data/world.js';
 import { NPCS } from '../data/npcs.js';
@@ -105,8 +106,8 @@ const growth = p =>
             c = upCost(l);
           return {
             t: ok
-              ? `${K.name} Lv${l}${l < SKILL_MAX ? `  §2${G.to} ${l + 1} (${c}点)` : ' §6最大'}\n§8MP${K.mp} ${K.desc.slice(0, 22)}${K.desc.length > 22 ? '…' : ''}`
-              : `§8${K.name}  (Lv${K.lv}で習得)`,
+              ? `${named(K.name, d.sk[k])} Lv${l}${l < SKILL_MAX ? `  §2${G.to} ${l + 1} (${c}点)` : ' §6最大'}\n§8MP${K.mp} ${K.desc.slice(0, 22)}${K.desc.length > 22 ? '…' : ''}`
+              : `§8${named(K.name)}  (Lv${K.lv}で習得)`,
             i: 'sk_' + k,
             f: async () => {
               if (!ok || l >= SKILL_MAX)
@@ -211,7 +212,7 @@ const quests = p =>
       op = Object.keys(SUBS).filter(k => subState(d, k) === 'open');
     return {
       title: 'クエスト',
-      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${m.type === 'lights' ? LIGHT_IDS.map(k => ` ${G[d.clear[k] ? 'l_' + k : 'l_off']} ${LIGHTS[k].name} ${d.clear[k] ? '§a取り戻した§r' : `§7推奨Lv${LIGHTS[k].lv}§r`}`).join('\n') + '\n' : ''}\n§e${G.mark} 頼みごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r${left(d, k)}`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${ENEMIES[h.k].name}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがある人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
+      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${m.type === 'lights' ? LIGHT_IDS.map(k => ` ${G[d.clear[k] ? 'l_' + k : 'l_off']} ${named(LIGHTS[k].name, d.clear[k])} ${d.clear[k] ? '§a取り戻した§r' : `§7推奨Lv${LIGHTS[k].lv}§r`}`).join('\n') + '\n' : ''}\n§e${G.mark} 頼みごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r${left(d, k)}`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${ENEMIES[h.k].name}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがある人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
       buttons: [
         ...(m.type === 'lights'
           ? LIGHT_IDS.filter(k => !d.clear[k]).map(k => ({
@@ -258,7 +259,7 @@ const folk = p =>
             id => residents.has(id) && (!LIFE[id].out || d.heard[id] || Object.keys(SUBS).some(k => awaited(d, k, id))),
           )
           .map(id => ({
-            t: `${NPCS[id].name}  §8${NPCS[id].title}\n§8${doing(id)}`,
+            t: named(`${NPCS[id].name}  §8${NPCS[id].title}\n§8${doing(id)}`, d.main > STEP.GUILD),
             i: 'm_talk',
             f: () => person(p, id),
           })),
@@ -295,7 +296,11 @@ const map = p => {
   const d = P(p).d,
     L = [
       ['灯の街ルーメン', MD.warps.town, '大陸の中央'],
-      ...LIGHT_IDS.map(k => [LIGHTS[k].place, MD.dungeons[k].entry, `推奨Lv${LIGHTS[k].lv}`]),
+      ...LIGHT_IDS.map(k => [
+        named(LIGHTS[k].place, d.main > STEP.ELDER),
+        MD.dungeons[k].entry,
+        `推奨Lv${LIGHTS[k].lv}`,
+      ]),
       ['はじまりの祠', MD.warps.shrine, '街の南'],
       ['星わたりの岬', MD.cape, '街の北'],
     ];
@@ -304,10 +309,10 @@ const map = p => {
   ]);
 };
 export const HELP = [
-  '§e【たたかい】§r\n・剣士は「攻撃」で斬り、「使う」で受け流します。\n・弓使いと魔導士は「攻撃」か「使う」で矢や星弾を放ちます。\n・ホットバーの2〜5番からスキルを選び、「使う」で発動します。MPが必要です。\n・通常攻撃を当てるとMPが回復します。',
+  '§e【たたかい】§r\n・剣士は「攻撃」で斬り、「使う」で受け流します。\n・弓使いと魔導士は「攻撃」か「使う」で矢や星弾(せいだん)を放ちます。\n・ホットバーの2〜5番からスキルを選び、「使う」で発動します。MPが必要です。\n・通常攻撃を当てるとMPが回復します。',
   '§e【よけ方】§r\n・足もとの赤い円は大技の合図。すぐに外へ出ましょう。\n・地面を広がる波は、ジャンプで跳び越えます。\n・敵が光を集め始めたら、横に動くか、物陰へ。矢や魔法が飛んできます。\n・しばらく戦わずにいると、HPが自然に回復します。',
   '§e【強くなるには】§r\n・レベルが上がると、能力点が3点、スキル点が1点もらえます。\n・魔物の素材は、街の鍛冶屋や防具工房で装備の強化に使えます。\n・討伐依頼はギルドで何度でも受けられます。\n・旅の途中では、宝箱や装飾品、星のかけらを探してみましょう。',
-  '§e【旅のしかた】§r\n・青い水晶「星門」に触れて場所を記録し、もう一度触れて行き先を選びます。\n・「帰還の羽」で街へ戻れます。ボス戦中は使えません。\n・「灯の泉」に触れると全回復し、その迷宮で倒れたときに泉へ戻れます。\n・四つの迷宮は、泉のそばの「外への光」から出られます。\n・倒れると所持金の5%を失います(最大2000G)。迷宮の外では、最後に休んだ宿や宿営地などで目を覚まします。',
+  '§e【旅のしかた】§r\n・青い水晶「星門(せいもん)」に触れて場所を記録し、もう一度触れて行き先を選びます。\n・「帰還の羽」で街へ戻れます。ボス戦中は使えません。\n・「灯の泉」に触れると全回復し、その迷宮で倒れたときに泉へ戻れます。\n・四つの迷宮は、泉のそばの「外への光」から出られます。\n・倒れると所持金の5%を失います(最大2000G)。迷宮の外では、最後に休んだ宿や宿営地などで目を覚まします。',
   '§e【街の一日】§r\n・街の人は、起きどき、働きどき、飯どき、休みどきに合わせて動いています。\n・手帳の「街の人」で、いまいる所と、知ったことを見られます。\n・店の人が留守のときは、台の上の呼び鈴を鳴らしましょう。\n・眠っている人も、起こせば話せます。\n・街の西の「灯守の家」のベッドで休むと、街の時が進みます。',
   '§e【いっしょに遊ぶ】§r\n・ひとりでも、仲間と一緒でも遊べます。敵を倒すと、近くの仲間も経験値とお金をもらえます。\n・大勢で挑むと、敵の体力も増えます。\n・冒険の記録は一人ずつ残ります。空の明るさや光の橋は、みんなに共通です。',
 ];

@@ -55,7 +55,7 @@
 | `generator/packs.mjs` `textcheck.mjs` | パックの作成と、画面に出す文字の検査 |
 | `generator/art/` | モデル・アイコン・動き・粒子の絵 |
 | `generator/lib/` | ワールドの保存形式（LevelDB・NBT）、乱数、ブロックの検証 |
-| `src/scripts/data/` | 物語・住人・敵・職業・装備・地方の表。文章と数値はここ。住人の日課は `life.js`、立ち話は `chats.js` |
+| `src/scripts/data/` | 物語・住人・敵・職業・装備・地方の表。文章と数値はここ。住人の日課は `life.js`、立ち話は `chats.js`、言葉の読みは `yomi.js` |
 | `src/scripts/core/` | 戦闘、能力値、保存、画面、見た目と音、共通の部品 |
 | `src/scripts/systems/` | 迷宮の進行、敵のAI、住人の暮らし、会話、店、物語の場面、ワープなど |
 | `src/scripts/bosses/` | ボス戦の進行と技 |
@@ -72,6 +72,7 @@
 
 - **乱数**: 地形は `rng(種)` を呼んだ順で決まる。途中で1回多く呼ぶと、そのあとに作る木や家具が全部変わる。足すときは、別の `rng(新しい種)` か `hash3(x, y, z)` を使い、`npm run compare` で変わった所を確かめる。
 - **画面に出す文字**: ★ ❤ ▮ → ✔ などは✕の四角になる。漢字の「件 决 術 卻 務 渡 衛 眾」は前の文字に重なる。使える範囲は `generator/textcheck.mjs` にあり、外れた文字を使うと作成が止まる。
+- **読み**: 「星灯」のような一般的でない読みの言葉は、`data/yomi.js` の表に入れ、はじめて出る所に「星灯(ほしび)」と書く。名前には `named` を使う。付け忘れは `npm run check` の「言葉の読み」が見つける（[しくみ](docs/architecture.md#言葉の読み)）。
 - **文字に混ぜるアイコン**: ゲームは幅を、絵とは別の場所で測る。足すときは `generator/art/icons.mjs` の `gl` を使う。
 - **中央の見出し**: `setTitle` を直接呼ばず、`core/screen.js` の `banner` を使う（空の見出しは黒い板だけが残る）。短い知らせは `note`。
 - **敵の弾**: 本体の弾は当たっても効かせられない。`core/combat.js` の `shoot` を使う。
