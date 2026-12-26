@@ -160,7 +160,7 @@ const lights = () =>
         dungeon(k),
         l.lv,
         foe(l.boss),
-        plain(l.tip),
+        plain(l.way),
       ),
     ),
   );

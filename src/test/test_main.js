@@ -18,7 +18,7 @@ import { phase, turnTo, pass, stage, detain } from './systems/life.js';
 import { happened, mark, choose, flames } from './systems/town.js';
 import { LIFE, PHASES, STAGE, DAWN, BEAT, SNAP, HOLD, POSE, RELIEF, lag } from './data/life.js';
 import { ears } from './core/fx.js';
-import { OVER } from './core/ruby.js';
+import { OVER, rows } from './core/ruby.js';
 import { RETURNS, CHATS } from './data/chats.js';
 import { NPCS as PEOPLE } from './data/npcs.js';
 import { basic, cast, cleave } from './systems/skills.js';
@@ -48,8 +48,11 @@ const until = async (f, max = 400, n = 2) => {
 let prefs = [];
 /** 画面に出た文 */
 const read = [];
+/** 2行に収まらなかったボタンの字 */
+const long = new Set();
 auto.fn = (p, s) => {
   read.push(s.body ?? '');
+  for (const b of s.buttons ?? []) if (rows(b) > 2) long.add(b);
   if (s.kind === 'page') return { selection: 0 };
   if (s.kind === 'modal') return { formValues: s.fields.map(f => (f.k === 'slider' ? f.max : (f.v ?? 0))) };
   // 眠っている人に用があるときは、起こす
@@ -3332,6 +3335,7 @@ w.afterEvents.worldLoad.subscribe(async () => {
     bad++;
     log('NG  例外', String(e), String(e?.stack).replace(/\n/g, ' | '));
   }
+  if (long.size) ok(false, 'ボタンの字が、2行に収まる', [...long].slice(0, 6));
   // ゲームのスクリプトの中で起きた例外(util.js の safe が受け止めた物)
   if (errors.length) ok(false, 'スクリプトの中で例外が起きない', [errors.length, ...errors.slice(0, 6)]);
   for (const [m, n] of muted) log('無視した例外 ×' + n, m.replace(/\n/g, ' | '));

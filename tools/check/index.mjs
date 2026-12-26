@@ -89,6 +89,10 @@ await Promise.all([
     const r = await node('tools/check/yomi.mjs');
     return r.code ? r.out.split('\n') : [];
   }),
+  item('ボタンの字の長さ', async () => {
+    const r = await node('tools/check/buttons.mjs');
+    return r.code ? r.out.split('\n') : [];
+  }),
   item('仕様書とコードの食いちがい (直すには npm run docs)', async () => {
     const r = await node('tools/docs/index.mjs', '--check');
     return r.code ? r.out.split('\n') : [];
