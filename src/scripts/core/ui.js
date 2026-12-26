@@ -6,7 +6,7 @@ import { report } from './util.js';
 import { percent, plain, ruby, wrap } from './ruby.js';
 export const auto = { fn: null, log: [] };
 const T = 'textures/aster/items/';
-/** ボタンの字は2行まで。1行のボタンにだけ、フリガナを付ける */
+/** ボタンの字は2行まで。色は付けない(ruby.js の tinted)。1行のボタンにだけ、フリガナを付ける */
 const label = t => (t.includes('\n') ? plain(t) : ruby(t, true));
 /** 本文。ゲームに渡すときにだけ、長い行を分ける */
 const text = t => percent(ruby(wrap(t)));

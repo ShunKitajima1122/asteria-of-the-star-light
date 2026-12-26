@@ -127,7 +127,7 @@ const sell = p =>
       body: `${wallet(d)}\n\n${l.length ? '売る素材を選んでください。§7装備を作ったり鍛えたりする分は残しておきましょう。§r' : '売れる素材がありません。'}`,
       buttons: [
         ...l.map(k => ({
-          t: `${MATS[k].name} ×${d.mats[k]}\n§81つ ${MATS[k].sell}G`,
+          t: `${MATS[k].name} ×${d.mats[k]}\n1つ ${MATS[k].sell}G`,
           i: k,
           f: async () => {
             const n = d.mats[k],
@@ -162,7 +162,7 @@ const buy = (p, title, ids) =>
       body: `${wallet(d)}\n\n何にしますか?`,
       buttons: [
         ...ids(d).map(k => ({
-          t: `${ITEMS[k].name}  §2${ITEMS[k].price}G\n§8${ITEMS[k].tip ?? ITEMS[k].desc}`,
+          t: `${ITEMS[k].name}  ${ITEMS[k].price}G\n${ITEMS[k].tip ?? ITEMS[k].desc}`,
           i: k,
           f: async () => {
             const v = await menu(
@@ -171,7 +171,7 @@ const buy = (p, title, ids) =>
               `${wallet(d)}\n\n${ITEMS[k].desc}\n\nいくつ買いますか?`,
               [1, 3, 5, 10]
                 .map(n => ({
-                  t: `${n}個  ${d.gold >= n * ITEMS[k].price ? '' : '§c'}${fmt(n * ITEMS[k].price)}G`,
+                  t: `${n}個  ${fmt(n * ITEMS[k].price)}G${d.gold >= n * ITEMS[k].price ? '' : ' (足りない)'}`,
                   v: n,
                 }))
                 .concat([{ t: 'もどる', v: 0 }]),
@@ -272,7 +272,7 @@ export const MENUS = {
           body: `${wallet(d)}\n\n職業: §b${CLASSES[d.cls].name}§r  Lv${d.lv}\n能力点 §e${d.ap}§r  スキル点 §e${d.sp}§r\n\n§7点の割りふりは手帳の「能力・スキル」で行えます。`,
           buttons: [
             {
-              t: `ふり直し  §2${a}G\n§8能力とスキルの点をすべて戻す`,
+              t: `ふり直し  ${a}G\n能力とスキルの点をすべて戻す`,
               i: 'm_status',
               f: async () => {
                 if (d.gold < a) return void (no(p), tell(p, '§cお金が足りません。'));
@@ -287,7 +287,7 @@ export const MENUS = {
               },
             },
             {
-              t: `転職  §2${b}G\n§8レベルと装備の強さはそのまま`,
+              t: `転職  ${b}G\nレベルと装備の強さはそのまま`,
               i: 'cls_' + d.cls,
               f: async () => {
                 if (d.gold < b) return void (no(p), tell(p, '§cお金が足りません。'));
@@ -324,7 +324,7 @@ export const MENUS = {
             ...d.hunts.map((h, i) =>
               h.c >= h.n
                 ? {
-                    t: `§2報告: ${ENEMIES[h.k].name}討伐`,
+                    t: `報告: ${ENEMIES[h.k].name}討伐`,
                     i: 'coin',
                     f: () => {
                       huntFinish(p, i);
@@ -350,7 +350,7 @@ export const MENUS = {
             ),
             ...(d.hunts.length < 3
               ? of.map(o => ({
-                  t: `${ENEMIES[o.k].name} ×${o.n}  §8Lv${ENEMIES[o.k].lv}\n§8${fmt(o.r.gold)}G / 経験値${fmt(o.r.exp)}`,
+                  t: `${ENEMIES[o.k].name} ×${o.n}  Lv${ENEMIES[o.k].lv}\n${fmt(o.r.gold)}G / 経験値${fmt(o.r.exp)}`,
                   i: 'm_sword',
                   f: () => {
                     huntAccept(p, o);
@@ -358,14 +358,14 @@ export const MENUS = {
                   },
                 }))
               : []),
-            d.main >= STEP.FREE && { t: '§5追憶の戦い§r\n§8強くなったボスと再び戦う', i: 'm_star', f: () => memory(p) },
+            d.main >= STEP.FREE && { t: '追憶の戦い\n強くなったボスと再び戦う', i: 'm_star', f: () => memory(p) },
             { t: 'やめる', i: 'm_exit', v: 'end' },
           ],
         };
       }),
   },
   astro: {
-    t: '星のかけらのこと\n§8わたす・手がかりを聞く',
+    t: '星のかけらのこと\nわたす・手がかりを聞く',
     i: 'm_star',
     f: async p => {
       const d = D(p),
@@ -419,7 +419,7 @@ export const MENUS = {
           p,
           '最後の確認',
           '\n一度選ぶと、はじめからやり直すまで、やめられません。\n灯火モードにしますか?\n\n',
-          '§cはい、灯火モードにします',
+          'はい、灯火モードにします',
           'やめておく',
         ))
       )
@@ -488,7 +488,7 @@ export const book = p =>
           .map(([k, e]) =>
             d.book[k]
               ? {
-                  t: `${e.name}  §8Lv${e.lv}`,
+                  t: `${e.name}  Lv${e.lv}`,
                   f: () =>
                     pages(p, e.name, [
                       `Lv${e.lv}  倒した数: ${fmt(d.book[k])}\n\n${named(e.note ?? `〈${e.title}〉`, d.main > STEP.ELDER)}${
@@ -502,7 +502,7 @@ export const book = p =>
                 }
               : BOSSES[k]
                 ? null
-                : { t: '§8? ? ?', f: () => {} },
+                : { t: '? ? ?', f: () => {} },
           )
           .filter(Boolean),
         { t: 'とじる', i: 'm_exit', v: 'end' },
@@ -565,7 +565,7 @@ const memory = p =>
     'あの日の強敵に、もう一度挑みます。\n追憶の中では、挑む人のレベルに応じてボスが強くなります。\n同じ部屋にいる仲間も戦いに加われます。',
     [
       ...LIGHT_IDS.map(k => ({
-        t: `${BOSSES[LIGHTS[k].boss].name}\n§8${LIGHTS[k].place}`,
+        t: `${BOSSES[LIGHTS[k].boss].name}\n${LIGHTS[k].place}`,
         i: 'light_' + k,
         f: () => {
           rematch(p, k);
@@ -573,7 +573,7 @@ const memory = p =>
         },
       })),
       {
-        t: `${BOSSES.boss_nox.name}\n§8常夜の城・決戦の間`,
+        t: `${BOSSES.boss_nox.name}\n常夜の城・決戦の間`,
         i: 'night',
         f: () => {
           rematch(p, 'castle');
