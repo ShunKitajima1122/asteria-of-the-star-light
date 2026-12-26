@@ -4,6 +4,7 @@
 import { P, PAL, info, AIR } from './lib/world.mjs';
 import { TOWN } from './layout.mjs';
 import { strand, leaks } from './walk.mjs';
+import { restless } from './flow.mjs';
 import { CHEST_FIXED } from '../src/scripts/data/world.js';
 
 const FACE = { 0: [0, -1, 0], 1: [0, 1, 0], 2: [0, 0, -1], 3: [0, 0, 1], 4: [-1, 0, 0], 5: [1, 0, 0] };
@@ -359,6 +360,7 @@ export function audit(w, MD) {
   });
   for (const l of w.lost ?? []) hit('街に置いた物が、支えがなくて消えた', ...l);
   for (const g of lumpsOf(w)) hit('宙に浮いた固まり', ...g.at, `${g.cells.length}個 ${g.names.slice(0, 5).join('/')}`);
+  for (const [x, y, z, why] of restless(w)) hit('水か溶岩が流れ出す', x, y, z, why);
   // ---- 家の中の火: 上と左右と奥がふさがり、手前は、鉄の柵か、奥まった窯の口であること(外のたき火と、天井の高い広間の火は別) ----
   const shut = (x, y, z) => w.info(x, y, z).solid,
     ROOM = 6; // 家の天井の高さ

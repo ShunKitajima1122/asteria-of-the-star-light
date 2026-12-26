@@ -2160,6 +2160,70 @@ const T = {
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** 街の草花・きのこ・つるした根が、置いた所で生きていられるか。となりのマスが変わると、ゲームは置ける場所かを確かめなおす */
+  async lava() {
+    await area('v', 84, 60, 232, 240);
+    const D = d0(),
+      LAVA = ['minecraft:lava', 'minecraft:flowing_lava'],
+      deep = b => (LAVA.includes(b.typeId) ? b.permutation.getState('liquid_depth') : -1),
+      cells = [],
+      sides = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ];
+    await wait(100);
+    for (let x = 84; x <= 232; x += 16) {
+      for (let z = 60; z <= 240; z += 16) {
+        const box = new mc.BlockVolume({ x, y: 60, z }, { x: Math.min(x + 15, 232), y: 125, z: Math.min(z + 15, 240) });
+        // 火口の湖は、中のほうを除く。まわりがすべて溶岩なので、動きようがない
+        for (const q of D.getBlocks(box, { includeTypes: LAVA }, true).getBlockLocationIterator()) {
+          const b = D.getBlock(q);
+          if (
+            deep(b) > 0 ||
+            sides.some(([a, c]) => !LAVA.includes(D.getBlock({ x: q.x + a, y: q.y, z: q.z + c }).typeId))
+          )
+            cells.push({ q, was: deep(b) });
+        }
+      }
+      await wait(1);
+    }
+    const flows = cells.filter(c => c.was > 0);
+    ok(flows.length > 600, '火山の斜面に、溶岩の流れがある', { 流れ: flows.length, 縁と流れ: cells.length });
+    // ゲームは、となりのマスが変わったときに流れを計算し直す。横か下の壁を、別の石にして戻す
+    for (const [i, { q }] of cells.entries()) {
+      for (const [a, b, c] of [[0, -1, 0], [0, 1, 0], ...sides.map(([a, c]) => [a, 0, c])]) {
+        const n = D.getBlock({ x: q.x + a, y: q.y + b, z: q.z + c });
+        if (LAVA.includes(n.typeId)) continue;
+        const was = n.permutation;
+        n.setType(n.isAir ? 'minecraft:glass' : 'minecraft:obsidian');
+        n.setPermutation(was);
+        break;
+      }
+      if (i % 60 === 59) await wait(1);
+    }
+    await wait(400);
+    const moved = cells.filter(c => deep(D.getBlock(c.q)) !== c.was);
+    ok(
+      !moved.length,
+      '更新が届いても、溶岩の形が変わらない',
+      moved.slice(0, 6).map(c => [c.q.x, c.q.y, c.q.z, c.was, deep(D.getBlock(c.q))].join(',')),
+    );
+    let spilt = 0;
+    for (const { q } of cells)
+      for (const [a, b, c] of [[0, -1, 0], ...sides.map(([a, c]) => [a, 0, c])]) {
+        const at = { x: q.x + a, y: q.y + b, z: q.z + c };
+        if (deep(D.getBlock(at)) > 0 && !cells.some(o => o.q.x === at.x && o.q.y === at.y && o.q.z === at.z)) spilt++;
+      }
+    ok(!spilt, '溶岩が、筋の外へ流れ出さない', spilt);
+    // 確かめ方そのものが働いていれば、源をふさいだ筋はここで短くなる
+    const spring = cells.filter(c => c.was === 0 && c.q.y > 112);
+    ok(spring.length > 0, '湧き口がある', spring.length);
+    for (const { q } of spring) D.getBlock(q).setType('minecraft:obsidian');
+    await wait(400);
+    const left = flows.filter(c => deep(D.getBlock(c.q)) > 0).length;
+    ok(left < flows.length, '湧き口をふさぐと、流れが引いていく', [flows.length, left]);
+  },
   async plants() {
     await area('t', -72, -72, 72, 72);
     await wait(40);
