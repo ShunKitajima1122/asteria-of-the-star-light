@@ -1,0 +1,110 @@
+// フリガナ: 漢字の上に出す、小さな読み
+//   文の中の {星灯} は、読みを付ける印。すぐ上に1行足して、漢字の真上にあたる所に、読みの字を置く。読みは data/yomi.js の表から引く
+//   読みの字と、ほかの字と同じ幅の見えない字は、この世界では使わないイ文字(U+A15A〜A259)の絵を差しかえて作る(generator/art/furigana.mjs)
+import { YOMI } from '../data/yomi.js';
+export const FIRST = 0xa15a;
+const cell = n => String.fromCharCode(FIRST + n);
+/** 見えない字の、幅の手本。番号はこの順。かなは「の」、ここにない字は「漢」と同じ幅とみなす。U+2605 は、名札に出す強敵の印 */
+export const LIKE = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => 32 + i)) + 'の×…―￫￭\u2605漢';
+/** アイコン(U+E1A0〜E1EF)と同じ幅の、見えない字の、はじめの番号 */
+export const ICON = 176;
+const blank = c => {
+  const k = c.charCodeAt(0),
+    n = LIKE.indexOf(k > 0x3040 && k < 0x3100 ? 'の' : c);
+  return cell(k >= 0xe1a0 && k < 0xe1f0 ? ICON + k - 0xe1a0 : n < 0 ? LIKE.length - 1 : n);
+};
+/** 言葉を1字ずつに分ける。かなには読みがない: 呪い師 → [['呪', 'まじな'], ['い', ''], ['師', 'し']] */
+export const split = w => {
+  const y = YOMI[w].split(' ');
+  return [...w].map((c, i) => /** @type {[string, string]} */ ([c, y[i] === c ? '' : y[i]]));
+};
+/** 読みの絵。漢字の続きごとに、{at: はじめの番号, n: 漢字の数, l: 番号ごとの読み}。番号は、漢字1字に1つ。1字にかなが4つ以上なら、次の字の上も使う */
+export const READ = /** @type {{ at: number, n: number, l: string[] }[]} */ ([]);
+let end = LIKE.length;
+/** 言葉 → その上に置く字 */
+export const OVER = /** @type {Record<string, string>} */ ({});
+for (const w in YOMI) {
+  let run = null;
+  OVER[w] = split(w)
+    .map(([c, y]) => {
+      if (!y) {
+        run = null;
+        return blank(c);
+      }
+      if (!run) READ.push((run = { at: end, n: 0, l: [] }));
+      const l = y.match(/.{1,3}/g);
+      run.n++;
+      run.l.push(...l);
+      return l.map(() => cell(end++)).join('');
+    })
+    .join('');
+}
+/** 印だけを取りのぞく。上に行を足せない所(画面の題・2行あるボタンなど)で使う */
+export const plain = t => t.replace(/\{(.+?)\}/g, '$1');
+/** 色の記号・印・1字ずつに分ける */
+const parts = t => t.matchAll(/§.|\{(.+?)\}|[^]/g);
+const size = (c, w) => (w ? w.length : c[0] === '§' ? 0 : c < '\x7f' ? 0.5 : c > '\ue000' && c < '\uf900' ? 1.5 : 1);
+/** ゲームが行を折る字数(半角は半分)。1.26.71の画面で、会話は20字、チャットは25字だった */
+export const LINE = 20;
+/** いちばん後ろの印までの字数。印がなければ0 */
+export const reach = line => {
+  let n = 0,
+    end = 0;
+  for (const [c, w] of parts(line)) {
+    n += size(c, w);
+    if (w) end = n;
+  }
+  return end;
+};
+/** 行を分けて、印を LINE 字までに入れる。印の手前でゲームに折られると、読みと漢字が離れる */
+const fold = line => {
+  const out = [''];
+  let n = 0, // いまの行の字数
+    at = 0, // 分けてよい所
+    m = 0; // そこまでの字数
+  for (const [c, w] of parts(line)) {
+    n += size(c, w);
+    let l = out.pop();
+    if (w && n > LINE && at) {
+      out.push(l.slice(0, at));
+      l = l.slice(at);
+      n -= m;
+      at = 0;
+    }
+    out.push((l += c));
+    if (/[、。]/.test(c)) [at, m] = [l.length, n];
+  }
+  return out;
+};
+/** 印を、フリガナにする。何も付けないと、左にそろって折り返す所(会話・手帳の本文・チャット)の形になる。
+ *  wide は、折り返さずに中央へそろう所(見出し・ボタン・名札・看板など)で付ける。読みの行を、文と同じ幅にする */
+export const ruby = (t, wide) => {
+  if (!t.includes('{')) return t;
+  let on = ''; // いま効いている色
+  return t
+    .split('\n')
+    .flatMap(l => (wide ? l : fold(l)))
+    .map(line => {
+      const from = on;
+      let top = '',
+        cut = 0,
+        over = 0; // 読みが、次の字の上にはみ出した数
+      for (const [c, w] of parts(line)) {
+        if (w) {
+          cut = (top += OVER[w]).length;
+          over = OVER[w].length - w.length;
+        } else if (c[0] !== '§') {
+          if (over) over--;
+          else top += blank(c);
+        } else {
+          top += c;
+          on = c === '§r' ? '' : on + c;
+        }
+      }
+      if (!cut) return line;
+      if (!wide) top = top.slice(0, cut);
+      // 読みの行で変えた色を、文の始まりの色に戻す
+      return `${top}${top.includes('§') ? '§r' + from : ''}\n${plain(line)}`;
+    })
+    .join('\n');
+};

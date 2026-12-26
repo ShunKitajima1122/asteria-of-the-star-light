@@ -1,6 +1,6 @@
 // 各ボスの技。w=選ばれやすさ when=距離などの条件 run=手順(yieldしたtickだけ待つ)
 import * as C from './common.js';
-import { banner } from '../core/screen.js';
+import { banner, tell } from '../core/screen.js';
 import G from '../data/glyph.js';
 const {
   loc,
@@ -1057,7 +1057,7 @@ function* dark(B, t) {
   B.lampsOff();
   B.f.mod = 0.12;
   B.darkUntil = now() + 900;
-  for (const p of inA(B)) p.sendMessage(`§6${G.quest} 灯籠が消えた! 四つすべてに火をともして、闇の守りを破れ!`);
+  for (const p of inA(B)) tell(p, `§6${G.quest} 灯籠が消えた! 四つすべてに火をともして、闇の守りを破れ!`);
   snd('mob.wither.break_block', loc(B), 0.7, 0.7);
   let i = 0;
   while (B.lamps.some(v => !v) && now() < B.darkUntil) {
@@ -1076,7 +1076,7 @@ function* dark(B, t) {
   pose(B, 2);
   B.f.mod = 1.35;
   say(B, 'ぐっ……その光を消せ……!');
-  for (const p of inA(B)) p.sendMessage(`§e${G.quest} 闇の守りが消えた! 今だ、攻めこめ!`);
+  for (const p of inA(B)) tell(p, `§e${G.quest} 闇の守りが消えた! 今だ、攻めこめ!`);
   snd('random.glass', loc(B), 1, 0.5);
   fx.wave(loc(B), 10, 'gold', 0.8);
   shake(loc(B), 0.4, 0.6);
@@ -1095,7 +1095,7 @@ function* devour(B, t) {
   B.f.mod = 0.4;
   B.tipT = '灯籠を一つともせ! そばを離れるな!';
   for (const p of inA(B)) {
-    p.sendMessage(`§c${G.quest} 闇が来る! 灯籠に触れて火をともし、その場にとどまれ!`);
+    tell(p, `§c${G.quest} 闇が来る! 灯籠に触れて火をともし、その場にとどまれ!`);
     banner(p, '§6灯籠を一つともせ!', '§e光の中から出るな!', 46, 3, 8);
   }
   const T = 150;

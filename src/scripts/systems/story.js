@@ -6,7 +6,7 @@ import { STEP, RELIC } from '../data/quests.js';
 import { P, WD, wdirty, dirty, save, saveAll } from '../core/store.js';
 import { reward, full } from '../core/stats.js';
 import { dim, now, players, d3, hd, up, later, safe, script, loaded, rnd } from '../core/util.js';
-import { banner } from '../core/screen.js';
+import { banner, footer, tell } from '../core/screen.js';
 import { fx, snd, psnd } from '../core/fx.js';
 import { advance, cleared, main } from './quest.js';
 import { placeLamp, placeExit, DG } from './dungeon.js';
@@ -61,10 +61,10 @@ export function intro(p) {
   script(
     (function* () {
       yield 30;
-      p.onScreenDisplay.setActionBar('§8ジャンプでとばす');
+      footer(p, '§8ジャンプでとばす');
       yield* lines(p, [
-        ['§7朝が来なくなった', '§7星を喰らう者が、四つの星灯(ほしび)を奪った。', 110],
-        ['§7灯火(ともしび)は消えず', '§e小さな灯(ひ)が、ひとつ残っていた。', 110],
+        ['§7朝が来なくなった', '§7星を喰らう者が、四つの{星灯}を奪った。', 110],
+        ['§7{灯火}は消えず', '§e小さな{灯}が、ひとつ残っていた。', 110],
       ]);
       safe(() =>
         p.camera.fade({
@@ -80,7 +80,7 @@ export function intro(p) {
       save(p);
       r.hint = null;
       yield 20;
-      p.sendMessage(`§e${G.quest} 光る精霊に近づいて、話しかけよう。\n§7(精霊を長押し、右クリック、または攻撃)`);
+      tell(p, `§e${G.quest} 光る精霊に近づいて、話しかけよう。\n§7(精霊を長押し、右クリック、または攻撃)`);
     })(),
     () => p.isValid,
     'intro',
@@ -245,7 +245,7 @@ export function onBossDown(D, i, f, l, ps) {
   const k = D.k;
   if (k !== 'castle') {
     for (const p of ps) {
-      for (const t of LINES[k]) p.sendMessage(`§5${f.def.name}§f「${t.replace('\n', '')}」`);
+      for (const t of LINES[k]) tell(p, `§5${f.def.name}§f「${t.replace('\n', '')}」`);
       reward(p, { mats: MATR[k] }, '守り手の素材');
     }
     const again = ps.filter(p => P(p).d.clear[k]).length;
@@ -256,18 +256,19 @@ export function onBossDown(D, i, f, l, ps) {
   }
   if (i === 4) {
     for (const p of ps) {
-      p.sendMessage('§5ゼフィル§f「……強いな。あの夜の私より、ずっと。」');
+      tell(p, '§5ゼフィル§f「……強いな。あの夜の私より、ずっと。」');
       later(
         50,
         () =>
           p.isValid &&
-          p.sendMessage(
+          tell(
+            p,
             '§5ゼフィル§f「ノクスはこの上だ。消された灯籠は、四つともつけ直せ。\n闇をまとった奴には、刃もろくに通らぬ。」',
           ),
       );
       later(110, () => {
         if (!p.isValid) return;
-        p.sendMessage('§5ゼフィル§f「……セイランに、伝えてくれ。\n私も、覚えていた。約束を守れず、すまなかったと。」');
+        tell(p, '§5ゼフィル§f「……セイランに、伝えてくれ。\n私も、覚えていた。約束を守れず、すまなかったと。」');
         reward(p, RELIC, 'ゼフィルの遺品');
         advance(p, STEP.ZEPHYR);
         mark('zephyr');
@@ -292,7 +293,7 @@ export function lampTouched(D, p, l) {
     L = LIGHTS[k],
     w = WD();
   if (d.clear[k]) {
-    p.onScreenDisplay.setActionBar(`§7${L.name}は、今もあたたかい`);
+    footer(p, `§7${L.name}は、今もあたたかい`);
     P(p).silent = now() + 30;
     placeExit(D, { ...l, z: l.z + 5 });
     return;
@@ -314,14 +315,14 @@ export function lampTouched(D, p, l) {
   shake(l, 0.3, 0.5);
   full(p);
   T(p, `${L.color}${L.name}`, '§f手のひらに、灯がともる', 60);
-  p.sendMessage(`§6${G.star} ${L.name}を取り戻した! §7(${cleared(d)} / 4)`);
+  tell(p, `§6${G.star} ${L.name}を取り戻した! §7(${cleared(d)} / 4)`);
   reward(p, { sp: 1 }, '灯の力');
   register(p, 'd_' + k);
   if (first) {
     syncWorld(true);
-    for (const q of players()) if (q.id !== p.id) q.sendMessage(`§6${G.star} ${L.name}が空に戻った!`);
+    for (const q of players()) if (q.id !== p.id) tell(q, `§6${G.star} ${L.name}が空に戻った!`);
     later(70, () => {
-      for (const q of players()) q.sendMessage('§7東の空が、ほんの少し白んだ。');
+      for (const q of players()) tell(q, '§7東の空が、ほんの少し白んだ。');
     });
   }
   if (cleared(d) === 4) advance(p, STEP.LIGHTS);

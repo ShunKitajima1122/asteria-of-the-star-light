@@ -202,8 +202,10 @@ export function checkPacks(BP, RP, vanilla) {
     has('particle', p, 'スクリプト', '粒子がない');
 
   // ---- 文字と名前 ----
-  const font = walk(path.join(RP, 'font'));
-  ok(font.join() === 'glyph_E1.png', 'font', `自作の文字の絵は glyph_E1.png の1枚だけのはず: ${font}`);
+  // これより多いか少ないと、本体の文字が消えるか、フリガナが出ない
+  const font = walk(path.join(RP, 'font')).join(' '),
+    fonts = 'glyph_A1.png glyph_E1.png smooth/smooth_D4.fontdata smooth/smooth_D4.png';
+  ok(font === fonts, 'font', `文字の絵は、アイコンとフリガナの頁だけのはず: ${font}`);
   for (const l of readJson(path.join(RP, 'texts/languages.json'))) {
     const t = fs.readFileSync(path.join(RP, `texts/${l}.lang`), 'utf8');
     for (const e of entities) ok(t.includes(`entity.${e.identifier}.name=`), l, `名前がない ${e.identifier}`);

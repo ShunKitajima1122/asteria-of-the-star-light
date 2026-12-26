@@ -7,6 +7,7 @@ import { P, dirty } from './store.js';
 import { S, K, hpC, heal, mp, variance, gainExp, gold, mat } from './stats.js';
 import { dim, now, players, d3, hd, flat, dirTo, rnd, safe, clamp, up, later, unit, add, clear } from './util.js';
 import { fx, floatText, snd, VOICE } from './fx.js';
+import { ruby } from './ruby.js';
 import G from '../data/glyph.js';
 export const foes = new Map();
 export const on = { kill: [], knockout: null };
@@ -59,7 +60,10 @@ export function retag(f, show) {
   if (f.boss || !f.e.isValid) return;
   const t = !show
     ? ''
-    : `${f.elite ? '§6' + G.tagElite : f.def.prop ? '§d' : '§f'}${f.def.prop ? '' : `Lv${f.lv} `}${named(f.def.name, f.known)}\n${tagBar(foeR(f))}`;
+    : ruby(
+        `${f.elite ? '§6' + G.tagElite : f.def.prop ? '§d' : '§f'}${f.def.prop ? '' : `Lv${f.lv} `}${named(f.def.name, f.known)}\n${tagBar(foeR(f))}`,
+        true,
+      );
   if (t !== (f.tag ?? '')) f.e.nameTag = f.tag = t;
 }
 export function spawnFoe(type, loc, o = {}) {

@@ -353,7 +353,7 @@ export function buildShrine(w, T, MD) {
   s.set(-1, 2, 5, 'candle');
   s.set(1, 2, 5, P('candle', { candles: 2, lit: true }));
   s.set(-1, 2, 5, P('candle', { candles: 1, lit: true }));
-  s.wallSign(0, 2, 4, 'n', '灯火(ともしび)は\n消えず');
+  s.wallSign(0, 2, 4, 'n', '{灯火}は\n消えず');
   for (const [a, b] of [
     [-3, -7],
     [3, -7],

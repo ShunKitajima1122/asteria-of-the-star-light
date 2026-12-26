@@ -23,7 +23,7 @@ import MD from '../data/mapdata.js';
 import { cleared, huntOffers, huntAccept, huntFinish, starReady } from './quest.js';
 import { setRest, fade, warpTo, register } from './warp.js';
 import { fmt, later, players, hd } from '../core/util.js';
-import { banner } from '../core/screen.js';
+import { banner, tell } from '../core/screen.js';
 import { psnd, fx } from '../core/fx.js';
 import G from '../data/glyph.js';
 import { gearSync } from './gear.js';
@@ -76,7 +76,7 @@ function forge(p, w) {
           f: () => {
             if (d.gold < c.gold || !hasMats(d, { [c.mat]: c.count })) {
               no(p);
-              p.sendMessage('§cお金か素材が足りません。');
+              tell(p, '§cお金か素材が足りません。');
               return;
             }
             gold(p, -c.gold);
@@ -91,7 +91,7 @@ function forge(p, w) {
           f: () => {
             if (d.gold < u.gold || !hasMats(d, u.mats)) {
               no(p);
-              p.sendMessage('§cお金か素材が足りません。');
+              tell(p, '§cお金か素材が足りません。');
               return;
             }
             gold(p, -u.gold);
@@ -113,7 +113,7 @@ const done = (p, t) => {
   save(p);
   psnd(p, 'random.anvil_use', 0.8, 1.1);
   fx.burst('sparks', { ...p.location, y: p.location.y + 1.2 }, 'gold', 18, 0.6);
-  p.sendMessage(`§6${G.star} ${t}`);
+  tell(p, `§6${G.star} ${t}`);
 };
 const sell = p =>
   loop(p, () => {
@@ -176,7 +176,7 @@ const buy = (p, title, ids) =>
             if (!v) return;
             if (d.gold < v * ITEMS[k].price) {
               no(p);
-              p.sendMessage('§cお金が足りません。');
+              tell(p, '§cお金が足りません。');
               return;
             }
             gold(p, -v * ITEMS[k].price);
@@ -203,7 +203,7 @@ export const MENUS = {
       if (
         !(await confirm(
           p,
-          named('灯火亭', d.main > STEP.GUILD),
+          '灯火亭',
           `${wallet(d)}\n\n一泊 ${c ? c + 'G' : '§a無料§r'}\nHPとMPが全回復し、街は起きどきになります。\n旅先で倒れたときの戻り先が、街に変わります。`,
           '泊まる',
         ))
@@ -211,7 +211,7 @@ export const MENUS = {
         return;
       if (d.gold < c) {
         no(p);
-        p.sendMessage('§cお金が足りません。');
+        tell(p, '§cお金が足りません。');
         return;
       }
       gold(p, -c);
@@ -222,7 +222,7 @@ export const MENUS = {
         setRest(p, 'town');
         skip(0);
         psnd(p, 'random.levelup', 0.5, 1.8);
-        p.sendMessage('§a干したてのシーツにくるまって眠った。HPとMPが全回復した!');
+        tell(p, '§a干したてのシーツにくるまって眠った。HPとMPが全回復した!');
         save(p);
       });
       return 'end';
@@ -246,7 +246,7 @@ export const MENUS = {
               register(p, nearCamp(p));
               fx.burst('rise', p.location, 'gold', 20, 0.8);
               psnd(p, 'beacon.power', 0.7, 1.6);
-              p.sendMessage('§aたき火で体が温まった。HPとMPが全回復した!');
+              tell(p, '§aたき火で体が温まった。HPとMPが全回復した!');
               save(p);
             },
           },
@@ -271,7 +271,7 @@ export const MENUS = {
               t: `ふり直し  §2${a}G\n§8能力とスキルの点をすべて戻す`,
               i: 'm_status',
               f: async () => {
-                if (d.gold < a) return void (no(p), p.sendMessage('§cお金が足りません。'));
+                if (d.gold < a) return void (no(p), tell(p, '§cお金が足りません。'));
                 if (!(await confirm(p, 'ふり直し', '使った能力点とスキル点がすべて戻ります。\nふり直しますか?')))
                   return;
                 gold(p, -a);
@@ -279,14 +279,14 @@ export const MENUS = {
                 refresh(p);
                 save(p);
                 psnd(p, 'random.levelup', 0.6, 0.9);
-                p.sendMessage('§a能力点とスキル点が戻った。手帳から割りふろう。');
+                tell(p, '§a能力点とスキル点が戻った。手帳から割りふろう。');
               },
             },
             {
               t: `転職  §2${b}G\n§8レベルと装備の強さはそのまま`,
               i: 'cls_' + d.cls,
               f: async () => {
-                if (d.gold < b) return void (no(p), p.sendMessage('§cお金が足りません。'));
+                if (d.gold < b) return void (no(p), tell(p, '§cお金が足りません。'));
                 const c = await pickClass(
                   p,
                   `今の職業は${CLASSES[d.cls].name}です。\n転職すると、使った能力点とスキル点がすべて戻ります。`,
@@ -309,12 +309,12 @@ export const MENUS = {
     f: p =>
       loop(p, () => {
         const d = D(p);
-        if (d.main < STEP.TABLE) return void p.sendMessage('§7まずは登録をすませよう。');
+        if (d.main < STEP.TABLE) return void tell(p, '§7まずは登録をすませよう。');
         const n = RANKS[d.rank + 1],
           of = huntOffers(d);
         return {
           title: '冒険者ギルド',
-          body: `ランク §6${RANKS[d.rank].n}§r  点数 ${d.gp}${n ? ` / ${n.p}(次のランク)` : ''}\n\n§e${G.mark} 受けている依頼§r\n${d.hunts.map(h => ` ${ENEMIES[h.k].name} ${h.c}/${h.n}${h.c >= h.n ? ' §a達成!§r' : ''}`).join('\n') || ' §7なし§r'}\n\n§e${G.mark} 新しい依頼§r §7(同時に3つまで)`,
+          body: `ランク §6${RANKS[d.rank].n}§r  点数 ${d.gp}${n ? ` / ${n.p}(次のランク)` : ''}\n\n§e${G.mark} 受けている依頼§r\n${d.hunts.map(h => ` ${named(ENEMIES[h.k].name, d.book[h.k])} ${h.c}/${h.n}${h.c >= h.n ? ' §a達成!§r' : ''}`).join('\n') || ' §7なし§r'}\n\n§e${G.mark} 新しい依頼§r §7(同時に3つまで)`,
           buttons: [
             ...d.hunts.map((h, i) =>
               h.c >= h.n
@@ -345,7 +345,7 @@ export const MENUS = {
             ),
             ...(d.hunts.length < 3
               ? of.map(o => ({
-                  t: `${named(ENEMIES[o.k].name, d.book[o.k])} ×${o.n}  §8Lv${ENEMIES[o.k].lv}\n§8${fmt(o.r.gold)}G / 経験値${fmt(o.r.exp)}`,
+                  t: `${ENEMIES[o.k].name} ×${o.n}  §8Lv${ENEMIES[o.k].lv}\n§8${fmt(o.r.gold)}G / 経験値${fmt(o.r.exp)}`,
                   i: 'm_sword',
                   f: () => {
                     huntAccept(p, o);
@@ -399,7 +399,7 @@ export const restHome = p =>
           setRest(p, 'town');
           skip(to);
           psnd(p, 'random.levelup', 0.4, 1.6);
-          p.sendMessage(`§a自分のベッドで、ゆっくり休んだ。HPとMPが全回復した! §7(${PHASES[phase()].name})`);
+          tell(p, `§a自分のベッドで、ゆっくり休んだ。HPとMPが全回復した! §7(${PHASES[phase()].name})`);
           save(p);
         });
       };

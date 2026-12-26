@@ -5,7 +5,7 @@ import { base } from '../data/enemies.js';
 import { named } from '../data/yomi.js';
 import { P, dirty, save } from './store.js';
 import { clamp, fmt, rnd } from './util.js';
-import { banner } from './screen.js';
+import { banner, tell } from './screen.js';
 import { fx, psnd, floatText } from './fx.js';
 import G from '../data/glyph.js';
 import { ItemStack } from '@minecraft/server';
@@ -107,11 +107,10 @@ export function gainExp(p, n) {
     psnd(p, 'random.levelup', 1, 1);
     fx.beam(p.location, 'gold', 4, 1.2, 1.2);
     fx.burst('rise', { ...p.location, y: p.location.y + 0.5 }, 'gold', 24, 1);
-    for (const k of nw)
-      p.sendMessage(`§b${G.star} 新しいスキル「${named(SKILLS[k].name)}」を覚えた!§7 ${SKILLS[k].desc}`);
+    for (const k of nw) tell(p, `§b${G.star} 新しいスキル「${named(SKILLS[k].name)}」を覚えた!§7 ${SKILLS[k].desc}`);
     if (d.ap >= 3 && !d.flags.apTip) {
       d.flags.apTip = 1;
-      p.sendMessage('§7手帳の「能力・スキル」を開いて、たまった点を使おう。');
+      tell(p, '§7手帳の「能力・スキル」を開いて、たまった点を使おう。');
     }
     for (const f of hooks.level) f(p, nw);
     save(p);
@@ -135,7 +134,7 @@ export const stow = (p, id, n) => {
   const d = P(p).d;
   (d.box ??= {})[id] = (d.box[id] ?? 0) + n;
   dirty(p);
-  p.sendMessage(`§7持ち物がいっぱいだ。${ITEMS[id].name}×${n}は手帳の「装備・持ち物」にあるあずかり箱へ。`);
+  tell(p, `§7持ち物がいっぱいだ。${ITEMS[id].name}×${n}は手帳の「装備・持ち物」にあるあずかり箱へ。`);
 };
 export function give(p, id, n) {
   const c = inv(p);
@@ -183,14 +182,15 @@ export function giveAcc(p, id) {
   const d = P(p).d;
   if (d.accOwn.includes(id)) {
     gold(p, 400);
-    p.sendMessage(`§7「${ACCS[id].name}」は持っているので、代わりに400Gを受け取った。`);
+    tell(p, `§7「${ACCS[id].name}」は持っているので、代わりに400Gを受け取った。`);
     return;
   }
   d.accOwn.push(id);
   const i = d.acc.indexOf(null);
   if (i >= 0) d.acc[i] = id;
   refresh(p);
-  p.sendMessage(
+  tell(
+    p,
     `§d${G.star} 装飾品「${ACCS[id].name}」を手に入れた!§7 ${ACCS[id].desc}${i >= 0 ? '(そのまま装備した)' : '(手帳の「装備・持ち物」で付け替え)'}`,
   );
 }
@@ -221,7 +221,7 @@ export function reward(p, r, title) {
     t.push(`能力点+${r.ap}`);
   }
   if (r.flag) d.flags[r.flag] = 1;
-  if (t.length) p.sendMessage(`§e${title ?? '報酬'}: §f${t.join('、')}`);
+  if (t.length) tell(p, `§e${title ?? '報酬'}: §f${t.join('、')}`);
   if (r.acc) giveAcc(p, r.acc);
   if (r.exp) gainExp(p, r.exp);
   psnd(p, 'random.orb', 0.6, 0.8);

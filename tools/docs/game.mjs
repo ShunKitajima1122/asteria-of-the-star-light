@@ -5,6 +5,7 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 import { ROOT } from '../lib/files.mjs';
 import { any, own, stubGame } from '../lib/stub.mjs';
+import { marked } from '../../generator/yomi.mjs';
 
 // ---- 代用品の世界。時計は run で進める ----
 let tick = 0,
@@ -58,8 +59,9 @@ export const player = body(
   {
     getDynamicProperty: () => JSON.stringify({ cls: 'sword', lv: 30 }),
     getHeadLocation: () => ({ ...player.location, y: player.location.y + 1.6 }),
-    sendMessage: t => seen({ k: 'say', t }),
-    onScreenDisplay: any({ setTitle: (t, o) => seen({ k: 'title', t, sub: o.subtitle }) }),
+    // フリガナの行は、印 {星灯} に戻して記録する
+    sendMessage: t => seen({ k: 'say', t: marked(t) }),
+    onScreenDisplay: any({ setTitle: (t, o) => seen({ k: 'title', t: marked(t), sub: marked(o.subtitle) }) }),
   },
 );
 const dimension = any({

@@ -5,6 +5,7 @@ import { P, dirty } from '../core/store.js';
 import { S, mp, heal, skillPow, learned } from '../core/stats.js';
 import { strike, aoe, foes, foesNear, alive, shoot, slow } from '../core/combat.js';
 import { dim, now, players, d3, hd, flat, rotY, add, up, unit, rnd, later, safe, script } from '../core/util.js';
+import { footer } from '../core/screen.js';
 import { fx, snd, psnd } from '../core/fx.js';
 const eye = p => {
   const h = p.getHeadLocation();
@@ -12,7 +13,7 @@ const eye = p => {
 };
 const anim = (p, a) => safe(() => p.playAnimation('animation.aster.' + a, { blendOutTime: 0.1 }));
 const err = (p, t) => {
-  p.onScreenDisplay.setActionBar(`§c${t}`);
+  footer(p, `§c${t}`);
   P(p).silent = now() + 14;
   psnd(p, 'note.bass', 0.5, 0.8);
 };

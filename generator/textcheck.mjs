@@ -1,5 +1,6 @@
 // 画面に出す文字の検査。見つけたら、パックの作成を止める
-//   1. 画面のフォントにない記号(★ ❤ ▮ → など。✕の四角になる)と、前の文字に重なって出る漢字(渡 術 衛 件 務)   2. 見出しを screen.js 以外から出している所(空の見出しは、黒い板だけが残る)   3. 二重の%
+//   1. 画面のフォントにない記号(★ ❤ ▮ → など。✕の四角になる)と、前の文字に重なって出る漢字(渡 術 衛 件 務)
+//   2. 見出しやチャットを screen.js 以外から出している所(空の見出しは黒い板だけが残り、読みの印 {星灯} はそのまま出る)   3. 二重の%
 //   4. アイコンの絵と、本体が幅を測る場所の印が合っていない所(左右にずれて、となりの文字に重なる)
 import fs from 'fs';
 import path from 'path';
@@ -74,7 +75,9 @@ export function checkText(BP, RP, glyph) {
     const t = bare(fs.readFileSync(f, 'utf8'));
     see(t, at);
     if (t.includes('%%')) bad.push(`${at}: %が二重です`);
-    if (at !== 'screen.js' && /\bsetTitle\(/.test(t)) bad.push(`${at}: 見出しは screen.js の banner で出してください`);
+    if (at !== 'screen.js')
+      for (const [k, by] of Object.entries({ setTitle: 'banner', sendMessage: 'tell', setActionBar: 'footer' }))
+        if (t.includes(`.${k}(`)) bad.push(`${at}: ${k} は使わず、screen.js の ${by} で出してください`);
     if (at !== 'combat.js' && /\bG\.tag/.test(t)) bad.push(`${at}: 名札用の記号(tag…)は、画面には出せません`);
   }
   for (const [k, v] of Object.entries(glyph)) if (!k.startsWith('tag') && !isIcon(v)) see(v, 'glyph.' + k);

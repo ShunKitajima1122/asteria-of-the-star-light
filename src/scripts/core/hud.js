@@ -2,6 +2,7 @@
 import { P } from './store.js';
 import { S, hp, hpR } from './stats.js';
 import { bar } from './combat.js';
+import { footer } from './screen.js';
 import { objective } from '../systems/quest.js';
 import { now, fmt, hd } from './util.js';
 import G from '../data/glyph.js';
@@ -13,7 +14,7 @@ export const arrow = (p, l) => {
 export function hud(p) {
   const r = P(p);
   if (r.silent > now() || r.scene || r.ko || (!r.d.cls && !r.hint) || !r.d.opt.hud) return;
-  p.onScreenDisplay.setActionBar(hudText(p));
+  footer(p, hudText(p));
 }
 export function hudText(p) {
   const r = P(p),
