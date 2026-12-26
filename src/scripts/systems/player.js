@@ -309,7 +309,7 @@ function bounds(p, r, l, g) {
     p.teleport(q);
     return;
   }
-  const cs = l.z < -236 && l.y < 68;
+  const cs = l.z < -250 && l.y < 68; // 岬の足もとの海は、泳いで戻れるので、すくい上げない
   if ((l.y < 20 && !r.dg) || cs) {
     if (cs && l.y > 60 && (r.fall = (r.fall ?? 0) + 1) < 3) return;
     r.fall = 0;

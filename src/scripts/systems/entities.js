@@ -4,6 +4,7 @@ import MD from '../data/mapdata.js';
 import { NPCS } from '../data/npcs.js';
 import { CHEST_LOOT, CHEST_FIXED, REGIONS } from '../data/world.js';
 import { LIFE } from '../data/life.js';
+import { STARS } from '../data/stars.js';
 import { P, dirty, save } from '../core/store.js';
 import { foes } from '../core/combat.js';
 import { reward } from '../core/stats.js';
@@ -12,7 +13,7 @@ import { note, footer, tell } from '../core/screen.js';
 import { plain, ruby } from '../core/ruby.js';
 import { fx, snd, psnd } from '../core/fx.js';
 import { talk } from './dialogue.js';
-import { markOf } from './quest.js';
+import { markOf, starOpen } from './quest.js';
 import { register, openWarp } from './warp.js';
 import G from '../data/glyph.js';
 export const DV = Object.fromEntries(
@@ -230,7 +231,7 @@ export function initEntities() {
       type: 'device',
       v: DV.star,
       loc: s,
-      view: p => ({ hide: P(p).d.stars.includes(i) ? 1 : 0 }),
+      view: p => ({ hide: starOpen(P(p).d, i) ? 0 : 1 }),
       use: p => takeStar(p, i),
     }),
   );
@@ -291,9 +292,8 @@ export function openChest(p, c) {
 }
 export function takeStar(p, i) {
   const d = P(p).d;
-  if (!d.cls || d.stars.includes(i)) return;
+  if (!d.cls || !starOpen(d, i)) return;
   d.stars.push(i);
-  d.flags.starTip ??= 0;
   dirty(p);
   const l = MD.stars[i];
   fx.beam(l, 'gold', 8, 0.8, 1.2);
@@ -302,5 +302,13 @@ export function takeStar(p, i) {
   note(p, `§e${G.star} 星のかけら ${d.stars.length} / ${MD.stars.length}`);
   if (d.stars.length === 1) tell(p, '§7指先で、星のかけらがまたたいた。街の星読みルナに見せてみよう。');
   save(p);
+  syncEntities();
+}
+/** 頼みごと k を終えると、ゆかりの場所に、星のかけらが落ちてくる */
+export function starFall(p, k) {
+  const i = STARS.findIndex(s => s.sub === k);
+  if (i < 0) return;
+  fx.beam(MD.stars[i], 'gold', 8, 0.8, 1.2);
+  tell(p, `§e${G.star} どこかへ、流れ星がひとつ落ちていった。`);
   syncEntities();
 }

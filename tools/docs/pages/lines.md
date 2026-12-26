@@ -5,7 +5,8 @@
 | 台詞 | 書いてある所 |
 | --- | --- |
 | 住人の会話・一声・書き置き | `src/scripts/data/npcs.js` |
-| 本編・頼みごと・星のかけら | `src/scripts/data/quests.js` |
+| 本編・頼みごと・星のかけらのお礼 | `src/scripts/data/quests.js` |
+| 星のかけらの手がかり | `src/scripts/data/stars.js` |
 | 立ち話・灯守を迎える場面・歌 | `src/scripts/data/chats.js` |
 | ボス | `src/scripts/bosses/moves.js`、倒したあとの言葉は `src/scripts/systems/story.js` |
 | 字幕 | `src/scripts/systems/story.js` |
@@ -39,9 +40,9 @@
 
 {{台詞 歌}}
 
-## 星のかけらを届けたとき
+## 星のかけら
 
-星読みルナの言葉です。
+星読みルナの言葉です。1つずつの手がかりは、[場所の表](#places/星のかけら)にあります。
 
 {{台詞 星のかけら}}
 

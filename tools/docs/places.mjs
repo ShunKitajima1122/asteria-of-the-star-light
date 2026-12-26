@@ -1,9 +1,9 @@
 // 場所の表と図: 地方・星門・迷宮の部屋・宝箱・星のかけら
 import { DATA, MD, DG, regionAt } from './game.mjs';
 import { code, facts, h, join, part, row, table, br } from './html.mjs';
-import { acc, dungeon, foe, item, light, mat, num, pos, region } from './text.mjs';
+import { acc, dungeon, foe, item, light, mat, num, pos, quest, region, say } from './text.mjs';
 import { plan, roomName, world } from './maps.mjs';
-const { REGIONS, DUNGEONS, ENEMIES, LIGHTS, CHEST_LOOT, CHEST_FIXED } = DATA;
+const { REGIONS, DUNGEONS, ENEMIES, LIGHTS, CHEST_LOOT, CHEST_FIXED, STARS } = DATA;
 
 const regions = () =>
   table(
@@ -107,8 +107,20 @@ const loot = () =>
 const uniq = (l, key) => l.filter((x, i) => l.findIndex(y => key(y) === key(x)) === i);
 const stars = () =>
   table(
-    ['番号', '地方', '座標'],
-    MD.stars.map((s, i) => row(`star-${i + 1}`, i + 1, region(regionAt(s).id), pos(s))),
+    ['番号', '場所', '鍵', '地方', '座標', '見える時', 'ルナの手がかり'],
+    MD.stars.map((s, i) => {
+      const { id, name, hint, sub } = STARS[i];
+      return row(
+        `star-${i + 1}`,
+        i + 1,
+        h`<b>${name}</b>`,
+        code(id),
+        region(regionAt(s).id),
+        pos(s),
+        sub ? h`${quest(sub)}を終えたあと` : 'はじめから',
+        say(hint),
+      );
+    }),
   );
 
 export default {
