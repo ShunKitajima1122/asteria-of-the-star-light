@@ -9,6 +9,7 @@ import { SUBS, STAR_REWARDS } from '../src/scripts/data/quests.js';
 import { LIGHTS, DUNGEONS } from '../src/scripts/data/world.js';
 import { BOSSES } from '../src/scripts/data/enemies.js';
 import { NPCS } from '../src/scripts/data/npcs.js';
+import { STARS } from '../src/scripts/data/stars.js';
 import { PHASES } from '../src/scripts/data/life.js';
 import { MAPS } from './layout.mjs';
 import { ruby } from './yomi.mjs';
@@ -57,7 +58,9 @@ const worldPins = [
     (k, i) =>
       `<span class="pin c-${k}" style="${pos(M, MD.dungeons[k].entry)}" title="${DUNGEONS[k].name}">${i + 1}</span>`,
   ),
-  ...MD.stars.map((s, i) => `<span class="star" style="${pos(M, s)}" title="星のかけら ${i + 1}">${i + 1}</span>`),
+  ...MD.stars.map(
+    (s, i) => `<span class="star" style="${pos(M, s)}" title="${i + 1} ${STARS[i].name}">${i + 1}</span>`,
+  ),
 ].join('\n');
 /** 街の場所。[持ち場の住人, 名前, できること, 位置(省くと、その人の持ち場)] */
 const TOWN = [
@@ -68,7 +71,7 @@ const TOWN = [
   ['armorer', '防具工房', '防具を作る・強化する'],
   ['item', '道具屋', '薬・エーテル・帰還の羽'],
   ['class', '導きの神殿', '能力とスキルのふり直し・転職'],
-  ['astro', '星読みの塔', '星のかけらのお礼'],
+  ['astro', '星読みの塔', '星のかけらのお礼と、手がかり'],
   ['library', '図書館', '魔物図鑑の頼みごと'],
   ['marta', '朝のかまど(パン屋)', '頼みごと'],
   ['farmer', '畑', '頼みごと'],
@@ -93,18 +96,15 @@ const MARK = {
 };
 const DIR = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'],
   dir = (a, b) => DIR[Math.round((((Math.atan2(b.x - a.x, -(b.z - a.z)) * 180) / Math.PI + 360) % 360) / 45) % 8];
-const SPECIAL = {
-  15: '街の北、星読みの塔のてっぺん',
-  16: '街の南西、城壁の見張り塔の上',
-  17: '街の南東、まるい湖のまん中',
-  18: '砂漠のピラミッドの頂上',
-};
+/** 名前と、いちばん近い目印からの向き・距離 */
 const starText = (s, i) => {
-  if (SPECIAL[i]) return SPECIAL[i];
-  const [n, p] = Object.entries(MARK).sort(
-    (a, b) => Math.hypot(a[1].x - s.x, a[1].z - s.z) - Math.hypot(b[1].x - s.x, b[1].z - s.z),
-  )[0];
-  return `${n}から${dir(p, s)}へ 約${Math.round(Math.hypot(p.x - s.x, p.z - s.z) / 5) * 5}マス`;
+  const { name, sub } = STARS[i],
+    [n, p] = Object.entries(MARK).sort(
+      (a, b) => Math.hypot(a[1].x - s.x, a[1].z - s.z) - Math.hypot(b[1].x - s.x, b[1].z - s.z),
+    )[0];
+  return `<b>${name}</b><br>${n}から${dir(p, s)}へ 約${Math.round(Math.hypot(p.x - s.x, p.z - s.z) / 5) * 5}マス${
+    sub ? `。頼まれごと「${SUBS[sub].name}」を終えると現れます` : ''
+  }`;
 };
 
 // ---- 表の部品 ----
@@ -266,7 +266,7 @@ ${worldPins}</div>
 <details><summary>炎竜ヴォルガ(火山)</summary><ul><li>飛び上がったら、いちばん遠い人めがけて降りてきます。大きな円の外まで走ります。</li><li>炎のあとに残る燃える床は、踏むと少しずつHPがへります。</li><li>火口の噴火は、市松もように順番に来ます。一度光って噴き上がった場所へ移ると安全です。</li><li>舞台から落ちても、灯の力で引きもどされます。</li></ul></details>
 <details><summary>常夜の騎士ゼフィル(城)</summary><ul><li>三段斬りは、最後の叩きつけのあとが攻めどきです。</li><li>はなれていると突進してきます。横へよけます。</li><li>頭上から落ちてきたら、着地のあとの波をジャンプでかわします。</li><li>体力が6割を切ると、すぐ近くへ瞬間移動して斬ってきます。</li></ul></details>
 <details><summary>夜喰いノクス(城の上空)</summary><ul><li><b>第一形態</b> 体力が7割と3.5割になると、四すみの灯籠が消え、攻撃がほとんど効かなくなります。4つともともし直すと守りがくずれ、しばらく大きなダメージが入ります。</li><li><b>真体</b> 中央から動きません。体力が7.5割・5割・2.5割のとき、すべてを呑む闇をためはじめます。約7秒のうちに近くの灯籠をともし、<b>そのすぐそば</b>に立ってください。そのあと、しばらく攻撃のチャンスです。</li><li>広がる波はジャンプ、回る線は同じ向きに歩いてかわします。</li></ul></details>
-<details><summary>星のかけら ${MD.stars.length}個の場所</summary><p>見つけたら、街の星読みルナにわたすとお礼がもらえます。${STAR_REWARDS.map(r => `${r.n}個で ${rewardText(r.reward)}`).join('。')}。番号は、地図の印と同じです。</p><ol class="stars">${MD.stars.map((s, i) => `<li>${starText(s, i)}</li>`).join('')}</ol></details>
+<details><summary>星のかけら ${MD.stars.length}個の場所</summary><p>ルナに話しかけると、まだ見つけていない星の手がかりを1つずつ聞けます。ここには、場所をそのまま書いてあります。</p><p>見つけたら、街の星読みルナにわたすとお礼がもらえます。${STAR_REWARDS.map(r => `${r.n}個で ${rewardText(r.reward)}`).join('。')}。番号は、地図の印と同じです。</p><ol class="stars">${MD.stars.map((s, i) => `<li>${starText(s, i)}</li>`).join('')}</ol></details>
 <h2 id="sub">頼まれごと</h2><p>街や旅先の人から受けられます。装飾品がもらえるものから進めると、戦いが楽になります。</p>
 <div class="scroll"><table><tr><th>頼みごと</th><th>場所</th><th>内容</th><th>お礼</th></tr>${subRows}</table></div>
 <h2 id="help">困ったとき</h2>

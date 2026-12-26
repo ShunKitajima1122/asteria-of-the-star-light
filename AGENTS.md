@@ -50,9 +50,10 @@
 | `generator/terrain.mjs` `flora.mjs` `town.mjs` `dungeons.mjs` `cave.mjs` `castle.mjs` `places.mjs` | 地形、草木と道、街、4つの迷宮、城、野外の見どころ |
 | `generator/homes.mjs` `yards.mjs` `squares.mjs` | 街の建物、家の外まわり（仕事場・庭・物干し）、広場・市など。住人の居場所にも、ここで名前を付ける |
 | `generator/kit.mjs` `timber.mjs` `rooms.mjs` | 建物・木組みの家・家具を描く道具。正面を南に向けて描き、向きを変えて置く |
+| `generator/stars.mjs` | 星のかけらの置き場所と、その目印や足場。名前と手がかりは `src/scripts/data/stars.js` |
 | `generator/flow.mjs` | 水と溶岩の流れの計算。火山の溶岩の筋を通す |
 | `generator/life.mjs` | 住人が歩く道の図 |
-| `generator/audit.mjs` `walk.mjs` | できた世界の検査（浮いた物、水没、行けない所、戻れない所、扉の抜け道） |
+| `generator/audit.mjs` `walk.mjs` | できた世界の検査（浮いた物、水没、流れ出す水と溶岩、行けない所、戻れない所、扉の抜け道） |
 | `generator/packs.mjs` `textcheck.mjs` | パックの作成と、画面に出す文字の検査 |
 | `generator/art/` | モデル・アイコン・動き・粒子の絵 |
 | `generator/lib/` | ワールドの保存形式（LevelDB・NBT）、乱数、ブロックの検証 |

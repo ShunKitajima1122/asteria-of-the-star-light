@@ -19,8 +19,9 @@ import { named } from '../data/yomi.js';
 import { ENEMIES, BOSSES } from '../data/enemies.js';
 import { RANKS, STAR_REWARDS, STEP } from '../data/quests.js';
 import { LIGHTS, LIGHT_IDS } from '../data/world.js';
+import { STARS, STAR_LATER } from '../data/stars.js';
 import MD from '../data/mapdata.js';
-import { cleared, huntOffers, huntAccept, huntFinish, starReady } from './quest.js';
+import { cleared, huntOffers, huntAccept, huntFinish, starOpen, starReady } from './quest.js';
 import { setRest, fade, warpTo, register } from './warp.js';
 import { fmt, later, players, hd } from '../core/util.js';
 import { banner, tell } from '../core/screen.js';
@@ -360,24 +361,38 @@ export const MENUS = {
       }),
   },
   astro: {
-    t: '星のかけらをわたす',
+    t: '星のかけらのこと\n§8わたす・手がかりを聞く',
     i: 'm_star',
     f: async p => {
-      const d = D(p);
+      const d = D(p),
+        r = P(p),
+        nm = '星読みルナ',
+        count = `見つけた星のかけら: §e${d.stars.length} / ${MD.stars.length}§r\n\n`,
+        n = STAR_REWARDS[d.starR];
       let i = starReady(d);
-      if (i < 0) {
-        const n = STAR_REWARDS[d.starR];
-        await pages(p, '星読みルナ', [
-          `見つけた星のかけら: §e${d.stars.length} / ${MD.stars.length}§r\n\n${n ? `あと${n.n - d.stars.length}個で、次の星を空に帰せるわ。\n高い所や道の脇で、小さな光を探してみて。` : 'もう迷子の星はいないわ。……ありがとう。'}`,
-        ]);
+      if (i >= 0) {
+        while (i >= 0) {
+          d.starR = i + 1;
+          await pages(p, nm, [STAR_REWARDS[i].text]);
+          reward(p, STAR_REWARDS[i].reward, '星のお礼');
+          i = starReady(d);
+        }
         return;
       }
-      while (i >= 0) {
-        d.starR = i + 1;
-        await pages(p, '星読みルナ', [STAR_REWARDS[i].text]);
-        reward(p, STAR_REWARDS[i].reward, '星のお礼');
-        i = starReady(d);
-      }
+      if (!n) return void (await pages(p, nm, [`${count}もう迷子の星はいないわ。……ありがとう。`]));
+      // 手がかりは、話すたびに、ひとつ先の星から始める
+      const tips = STARS.filter((_, k) => starOpen(d, k)).map(x => x.hint);
+      if (STARS.some(x => x.sub && d.sub[x.sub] !== 'done')) tips.push(STAR_LATER);
+      const more = () => void (r.starTip = ((r.starTip ?? -1) + 1) % tips.length);
+      more();
+      await loop(p, () => ({
+        title: nm,
+        body: `\n${count}あと${n.n - d.stars.length}個で、次の星を空に帰せるわ。\n\n${tips[r.starTip]}\n\n`,
+        buttons: [
+          tips.length > 1 && { t: 'ほかの星のことを聞く', i: 'm_star', f: more },
+          { t: 'さようなら', i: 'm_exit', v: 'end' },
+        ],
+      }));
     },
   },
   library: { t: '魔物図鑑を見る', i: 'm_book', f: p => book(p) },

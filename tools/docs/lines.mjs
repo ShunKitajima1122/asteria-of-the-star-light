@@ -2,7 +2,7 @@
 import { DATA, MD, BOSS, speeches, captions } from './game.mjs';
 import { code, h, join, part, table } from './html.mjs';
 import { cond, doing, event, face, name, say, says, step } from './text.mjs';
-const { NPCS, LIFE, PHASES, MAIN, SUBS, CHATS, RETURNS, SONG, STUCK, STAR_REWARDS } = DATA;
+const { NPCS, LIFE, PHASES, MAIN, SUBS, CHATS, RETURNS, SONG, STUCK, STAR_REWARDS, STAR_LATER } = DATA;
 const uniq = l => [...new Set(l)];
 /** 居場所の名前の始まり key に当たる所。住人 id が使う所だけにする。
  *  keys(「いましていることの話」の鍵の全部)を渡すと、いちばん長く合う鍵が key の所だけにし、そこでの様子も添える */
@@ -147,11 +147,14 @@ const script = () =>
           true,
         ),
   );
-/** ルナが星のかけらのお礼に言うこと */
+/** ルナが星のかけらについて言うこと。1つずつの手がかりは、場所の表(places.mjs)にある */
 const stars = () =>
   lines(
-    ['届けた数', '台詞'],
-    STAR_REWARDS.map(s => [`${s.n}個`, say(s.text)]),
+    ['とき', '台詞'],
+    [
+      ...STAR_REWARDS.map(s => [`${s.n}個届けたとき`, say(s.text)]),
+      ['ゆかりの頼みごとが残っているとき、手がかりの終わりに', say(STAR_LATER)],
+    ],
   );
 const song = () =>
   table(

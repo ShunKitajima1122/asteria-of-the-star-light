@@ -2,9 +2,9 @@
 import { DATA, MD } from './game.mjs';
 import { EVENTS, GIFTS } from './notes.mjs';
 import { WORDS } from '../../generator/yomi.mjs';
-import { br, code, h, join, pic, row, table } from './html.mjs';
+import { br, code, h, join, link, pic, row, table } from './html.mjs';
 import { cond, dungeon, event, eventText, face, foe, mat, num, plain, region, reward, say, who } from './text.mjs';
-const { MAIN, STEP, SUBS, NPCS, LIFE, PHASES, CHATS, RETURNS, STAR_REWARDS, RANKS, LIGHTS } = DATA,
+const { MAIN, STEP, SUBS, NPCS, LIFE, PHASES, CHATS, RETURNS, STARS, STAR_REWARDS, RANKS, LIGHTS } = DATA,
   { TIMES, NIGHT, SUNRISE, YOMI, DUNGEONS, MATS, TIERS, SKILLS, ENEMIES, BOSSES } = DATA;
 const KEYS = Object.keys(STEP);
 
@@ -52,7 +52,11 @@ const subs = () =>
         face(s.npc),
         h`${cond(s.need)}${s.light && `、自分が星灯に${s.light}つ触れてから`}`,
         task[s.type](s),
-        join([reward(s.reward), s.reward.flag === 'freeInn' && '灯火亭の宿代がずっと無料']),
+        join([
+          reward(s.reward),
+          s.reward.flag === 'freeInn' && '灯火亭の宿代がずっと無料',
+          ...STARS.flatMap((x, i) => (x.sub === k ? h`${link(`star-${i + 1}`, x.name)}に、星のかけらが現れる` : [])),
+        ]),
       ),
     ),
   );

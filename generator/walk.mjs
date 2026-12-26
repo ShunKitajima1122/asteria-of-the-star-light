@@ -5,6 +5,7 @@
 //   leaks(w, MD)  … 迷宮の扉を全部閉じても先の部屋へ回りこめてしまう抜け道を、同じ形で返す
 import { P, PAL, info, AIR } from './lib/world.mjs';
 import { VOLCANO } from './layout.mjs';
+import { STARS } from '../src/scripts/data/stars.js';
 const DROP = 24,
   LAKE = 110, // 溶岩湖の水面の高さ
   OUTSIDE = 40000; // 迷宮の部屋の広さ(面の数)は、いちばん広くてもこれよりずっと少ない
@@ -26,6 +27,11 @@ export function gait(id) {
   return /(fence|wall|pane|bars)$/.test(n) ? 3 : 2;
 }
 
+/** 頼みごとを終えると開く、星のかけらへの入り口。開いたあとの形で調べる。turns は、life.mjs を通ると { states, at } の形に変わる */
+const opened = ({ turns: { states, at, ...raw } }) =>
+  STARS.flatMap(s => (s.sub && (at ?? raw)['gift_' + s.sub]) || []).filter(c =>
+    at ? states[c[4]][0] === 'minecraft:air' : c[3] === AIR,
+  );
 /** 面から面への動き方。next(面, f) は1歩で行ける面ごとに f を呼び、cell(位置) はそこに立つ面を返す */
 export function steps(w, MD) {
   const kinds = PAL.map((_, id) => gait(id)),
@@ -39,6 +45,7 @@ export function steps(w, MD) {
     const { x: X, w: B, steps } = MD.bridge;
     for (const [z, S] of steps) for (let a = -B; a <= B; a++) K[w.idx(X + a, Math.ceil(S / 2) - 1, z)] = S & 1 ? 1 : 2;
   } // 光の橋は、架かったあとの形で調べる
+  for (const [x, y, z] of opened(MD)) K[w.idx(x, y, z)] = 0;
   const free = i => K[i] === 0 || K[i] === 4 || K[i] === 5,
     low = i => free(i) || K[i] === 7,
     held = i => K[i] === 1 || K[i] === 4 || K[i] === 5 || K[i - 1] === 2 || K[i - 1] === 3 || K[i - 1] === 7,

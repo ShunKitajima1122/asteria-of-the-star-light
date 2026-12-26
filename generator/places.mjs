@@ -1,8 +1,8 @@
-// 四つのキャンプ・北の岬・野外の見どころ・宝箱・星のかけら
+// 四つのキャンプ・北の岬・野外の見どころ・宝箱
 import { P, AIR } from './lib/world.mjs';
 import { Site, M, MIX } from './kit.mjs';
 import { hash3, rng } from './lib/noise.mjs';
-import { CAMPS, CAPE, GATES, TOWN, SHRINE, SEA, REGION, BOUNDS, LAKE } from './layout.mjs';
+import { CAMPS, CAPE, GATES, TOWN, SHRINE, SEA, REGION, BOUNDS } from './layout.mjs';
 import { ROOF, timber, furnish, crop } from './timber.mjs';
 import { Room } from './rooms.mjs';
 import { pedestal } from './dungeons.mjs';
@@ -279,7 +279,7 @@ export function buildPlaces(w, T, MD) {
     MD.warps.shrine.z = SHRINE.z - 0.5;
     MD.warps.shrine.yaw = 90;
   }
-  // ---- 野外の宝箱・遺構・星のかけら ----
+  // ---- 野外の宝箱・遺構 ----
   const r = rng(4711),
     used = [];
   const okAt = (x, z, rad = 3) => {
@@ -379,33 +379,5 @@ export function buildPlaces(w, T, MD) {
     const c = ruin(...p, k);
     MD.chests.push({ id: area + '_f' + i, area, tier: k, x: c.x, y: c.y, z: c.z, yaw: c.yaw });
   });
-  const stars = [];
-  const star = (x, y, z) => stars.push({ x: x + 0.5, y, z: z + 0.5 });
-  for (const [x, z, rad] of [
-    [24, 74, 14],
-    [-30, 118, 18],
-    [40, 158, 18],
-    [-24, 214, 14],
-    [30, -92, 16],
-    [-26, -196, 14],
-    [-150, -40, 24],
-    [-104, -128, 24],
-    [-206, -96, 20],
-    [-92, 128, 20],
-    [-160, 92, 20],
-    [-118, 200, 22],
-    [96, -118, 20],
-    [180, -70, 24],
-    [186, 84, 24],
-    [90, 116, 20],
-  ]) {
-    const p = find(x, z, rad, 1);
-    if (p) star(p[0], p[1] + 1, p[2]);
-  }
-  star(-17, TOWN.y + 22, -46);
-  star(-40, TOWN.y + 13, 40);
-  star(LAKE.x, 63, LAKE.z);
-  star(-156, 67 + 23, 156);
-  MD.stars = stars;
-  return { chests: MD.chests.length, stars: stars.length };
+  return { chests: MD.chests.length };
 }

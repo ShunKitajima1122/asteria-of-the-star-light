@@ -8,7 +8,7 @@ import { WORDS, marked } from '../../generator/yomi.mjs';
 import { ROOT, walk } from '../lib/files.mjs';
 import { DATA, DG, MD, captions, heard, player, regionAt, stats } from '../docs/game.mjs';
 import { OPEN, begin, every, tour as screens } from '../lib/tour.mjs';
-const { YOMI, named, STEP, MAIN, SUBS, NPCS, CHATS, RETURNS, STAR_REWARDS } = DATA,
+const { YOMI, named, STEP, MAIN, SUBS, NPCS, CHATS, RETURNS, STARS, STAR_REWARDS, STAR_LATER } = DATA,
   { CLASSES, SKILLS, ITEMS, MATS, TIERS, ENEMIES, BOSSES, LIGHTS, DUNGEONS, REGIONS, CHEST_LOOT } = DATA,
   load = f => import(`../../src/scripts/${f}.js`),
   { LINE, plain, reach, ruby } = await load('core/ruby'),
@@ -122,6 +122,7 @@ for (const [at, v, step] of /** @type {[string, any, number?][]} */ ([
   ...Object.values(SUBS).map(s => [`頼みごと「${s.name}」`, { ...s, reward: null }, s.need]),
   ...[...CHATS, ...RETURNS].map(c => ['立ち話', [c.on ?? null, c.t]]),
   ...STAR_REWARDS.map(s => [`星のかけら${s.n}個のお礼`, s.text]),
+  ['星のかけらの手がかり', [STARS.map(s => s.hint), STAR_LATER]],
   ['遊び方', HELP],
   ...[CLASSES, SKILLS, ITEMS].map(o => ['説明', Object.values(o).map(x => [x.desc, x.how ?? ''])]),
   ['看板', signs],
