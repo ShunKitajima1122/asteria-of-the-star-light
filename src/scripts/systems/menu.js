@@ -249,8 +249,7 @@ const quests = p =>
     };
   });
 const objTrack = d => (d.track && !d.clear[d.track] ? d.track : LIGHT_IDS.find(k => !d.clear[k]));
-/** その人が、いまどこで何をしているか */
-/** 住人のいまいる所と、していること。short は、ボタンの1行に入る長さ:
+/** その人が、いまどこで何をしているか。short は、ボタンの1行に入る長さ:
  *  入らなければ「掃きそうじ」のように言い切り、それでも長ければ、いる所だけにする */
 const doing = (id, short = false) => {
   const n = residents.get(id),
