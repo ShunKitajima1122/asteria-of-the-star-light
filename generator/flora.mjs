@@ -16,6 +16,7 @@ import {
   PYRAMID,
 } from './layout.mjs';
 import { N, N2, N3, pickW } from './terrain.mjs';
+import { dam, stream } from './flow.mjs';
 const leaf = n => P(n, { persistent_bit: true });
 export function put(w, x, y, z, id) {
   if (w.isAir(x, y, z)) w.set(x, y, z, id);
@@ -561,6 +562,9 @@ export function buildFlora(w, T) {
               for (let k = 0; k < 2; k++) w.set(a + p, y + k, c + q, AIR);
             } else if (d < 2.9) w.set(a + p, y - 1, c + q, P(r.chance(0.5) ? 'magma' : 'sulfur'));
           }
+        const nine = [];
+        for (let p = -2; p <= 2; p++) for (let q = -2; q <= 2; q++) nine.push([a + p, y - 1, c + q]);
+        dam(w, nine);
       },
       1,
     ),
@@ -676,6 +680,7 @@ export function buildFlora(w, T) {
       let x = V.x + Math.cos(an) * 24,
         z = V.z + Math.sin(an) * 24,
         aa = an;
+      const path = [];
       for (let k = 0; k < 74; k++) {
         aa += (hash3(k, 1, (an * 10) | 0) - 0.5) * 0.3;
         aa = mix(aa, an, 0.08);
@@ -693,6 +698,8 @@ export function buildFlora(w, T) {
           hi(X, Z) < SEA + 2
         )
           break;
+        path.push([x, z]);
+        // 固まりかけた岩の帯。このまん中を、溶岩が流れる
         for (let p = -2; p <= 2; p++)
           for (let q = -2; q <= 2; q++) {
             const d = Math.hypot(p, q);
@@ -701,10 +708,12 @@ export function buildFlora(w, T) {
             if (y < lv && Math.hypot(X + p - V.x, Z + q - V.z) < 26) continue;
             /* 溶岩湖の中は削らない */ for (let j = 1; j < 12; j++)
               if (w.info(X + p, y + j, Z + q).solid || !w.isAir(X + p, y + j, Z + q)) w.set(X + p, y + j, Z + q, AIR);
-            w.set(X + p, y, Z + q, P(d < 1.3 ? 'lava' : hash3(X + p, 0, Z + q) < 0.6 ? 'magma' : 'blackstone'));
-            if (d < 1.3) w.set(X + p, y - 1, Z + q, P('magma'));
+            w.set(X + p, y, Z + q, P(hash3(X + p, 0, Z + q) < 0.6 ? 'magma' : 'blackstone'));
           }
       }
+      // 火口のふちのいちばん高い所で湧き、外の斜面を流れ下る
+      const tops = path.slice(0, 14).map(([a, c]) => hi(Math.round(a), Math.round(c)));
+      stream(w, path.slice(tops.lastIndexOf(Math.max(...tops))), hi);
     }
   }
   return { bridges: bridges.length };
