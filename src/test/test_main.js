@@ -599,8 +599,9 @@ const T = {
             .setType(id);
       },
       shut = await hit(() => box('minecraft:deepslate_bricks'));
+    // 体はすぐに外へ押し出されるので、傷は数回で止まる
     await wait(20);
-    ok(choked > 3 && !shut && !P(p).ko && hp(p) === 1, '閉まった扉にはさまれても、倒れない', choked);
+    ok(choked && !shut && !P(p).ko && hpR(p) === 1, '閉まった扉にはさまれても、傷つかない', [choked, hpR(p)]);
     box('minecraft:air');
     w.beforeEvents.entityHurt.unsubscribe(sub);
     await until(() => !P(p).ko, 100);
@@ -2778,7 +2779,12 @@ const T = {
       ['johan', 'done'],
     ]) {
       const s = SUBS[k],
-        t = /** @type {string[][]} */ (s[what])[1][1].split('\n').at(-1);
+        // 夜明けのあとの文 [出来事, 1つの文か、文の並び] の、1つめの文のおわり
+        t = /** @type {any[][]} */ (s[what])
+          .find(([when]) => when === 'dawn')
+          .flat()[1]
+          .split('\n')
+          .at(-1);
       if (what === 'done') Object.assign(d, { sub: { ...d.sub, [k]: 0 }, mats: { ...d.mats, [s.mat]: s.n } });
       read.length = 0;
       pf(new RegExp(s.name));
