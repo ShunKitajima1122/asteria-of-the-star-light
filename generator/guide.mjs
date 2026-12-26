@@ -3,7 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { CLASSES, SKILLS, skillsOf } from '../src/scripts/data/classes.js';
+import { CLASSES, FRAIL, SKILLS, skillsOf } from '../src/scripts/data/classes.js';
 import { TIERS, MATS, ITEMS, ACCS } from '../src/scripts/data/items.js';
 import { SUBS, STAR_REWARDS } from '../src/scripts/data/quests.js';
 import { LIGHTS, DUNGEONS } from '../src/scripts/data/world.js';
@@ -247,6 +247,8 @@ ${worldPins}</div>
 <ul><li>だれがどこで何をしているかは、手帳の「街の人」で見られます。「この人をさがす」を選ぶと、矢印が案内します。</li><li>店の人が留守でも、台の上の呼び鈴を鳴らせば、買い物や製作ができます。</li><li>眠っている人も、起こせば話せます。</li><li>街の時を進めたいときは、灯守の家か灯火亭で休みます。友だちと遊んでいるときは、全員が街にいる間だけ進みます。</li><li>灯火亭の飯どきには、街の人の話がたくさん聞けます。星灯が戻るたびに、街の様子も話も変わります。</li></ul>
 <h2 id="class">職業</h2><p>最初に、光る精霊トモリに話しかけて選びます。街の神殿で、いつでも転職できます。</p>
 <div class="cards">${classCards}</div>
+<h3>灯火モード</h3><p>腕だめしをしたい人のための遊び方です。職業を選んだあと、トモリにもう一度話しかけると選べます。</p>
+<ul>${FRAIL.map(t => `<li>${t.slice(1)}</li>`).join('')}<li>降りるときは、跳ばずに歩いて降りましょう。3段までの高さなら、傷つきません。</li><li>自分だけの設定です。いっしょに遊ぶ友だちには、かかわりません。</li></ul>
 <h2 id="story">物語の順番</h2><p>はじまりの祠から街へ向かい、長老・導師・ギルド・灯火亭の順に話すと、四つの星灯をめざす旅が始まります。星灯はどれから取りに行ってもかまいませんが、次の順がおすすめです。</p>
 <div class="scroll"><table><tr><th></th><th>場所</th><th>推奨</th><th>行き方</th><th>待ち受ける者</th></tr>${stepRows}</table></div>
 <p>迷宮の奥には「灯の泉」があります。触れると全回復し、その迷宮で倒れたときに戻る場所になります。ボスの前にかならず触れておきましょう。四つの迷宮では、泉のそばの「外への光」に触れると、いつでも外へ出られます。</p>

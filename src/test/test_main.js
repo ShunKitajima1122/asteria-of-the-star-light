@@ -26,6 +26,7 @@ import { basic, cast, cleave } from './systems/skills.js';
 import { consume } from './systems/player.js';
 import { gearSync } from './systems/gear.js';
 import { skillsOf, CLASSES, SKILLS } from './data/classes.js';
+import { ACCS } from './data/items.js';
 import { objective, main, subState, subFinish, markOf, awaited } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
 import { base, BOSSES } from './data/enemies.js';
@@ -477,6 +478,149 @@ const T = {
     await vis('inn');
     ok(P(p).d.main === STEP.LIGHTS, '灯火亭に席をもらう');
     ok(phase() === 2, 'ハンナの話が終わると、街は飯どきになる', PHASES[phase()].name);
+  },
+  /** 灯火モード(HPの上限が1)を、選んで、倒れて、やり直してやめるまで */
+  async frail() {
+    await area('t', -24, -24, 24, 24);
+    await area('s', -24, 184, 40, 240);
+    await wait(20);
+    const { hudText } = await import('./core/hud.js'),
+      { openMenu } = await import('./systems/menu.js'),
+      { hurtPlayer } = await import('./core/combat.js'),
+      { guard } = await import('./systems/skills.js'),
+      G = (await import('./data/glyph.js')).default,
+      p = await join('Tomoshi');
+    await begin(p);
+    const D = () => P(p).d,
+      vis = visit(p),
+      buttons = [],
+      f0 = auto.fn,
+      max = () => S(p).maxHp;
+    auto.fn = (q, s) => {
+      buttons.push(...(s.buttons ?? []));
+      return f0(q, s);
+    };
+    /** トモリに話しかけ、画面に出たボタンを返す */
+    const talk = async (...press) => {
+      buttons.length = 0;
+      P(p).invul = now() + 1e6; // 祠のまわりには、スライムがいる
+      pf(...press);
+      await vis('tomori');
+      return buttons.join();
+    };
+    const first = await talk(/剣士/, /この力/);
+    ok(D().main === STEP.FIRST && !first.includes('灯火モード'), '職業を選ぶ前は、灯火モードを選べない', D().main);
+    ok((await talk()).includes('灯火モードのこと'), '職業を選んだあと、トモリの画面に「灯火モードのこと」がある');
+    await talk(/灯火モードのこと/, /やめておく/);
+    ok(!D().flags.frail && max() === 100, 'やめておくと、何も変わらない', max());
+    await talk(/灯火モードのこと/, /灯火モードにする$/, /やめておく/);
+    ok(!D().flags.frail && max() === 100, '最後の確認でやめても、何も変わらない', max());
+
+    /** 高さ h から落として、倒れたかを返す */
+    const fall = async h => {
+      const c = MD.warps.town,
+        n = D().dead;
+      await until(() => !P(p).ko, 100);
+      full(p);
+      P(p).invul = 0;
+      p.teleport({ x: c.x, y: c.y + h, z: c.z });
+      await wait(30);
+      return D().dead > n;
+    };
+    ok(!(await fall(8)), 'ふつうの人は、8段落ちても倒れない', [hp(p), max()]);
+
+    read.length = 0;
+    await talk(/灯火モードのこと/, /灯火モードにする$/, /はい、/);
+    const said = read.map(plain).join();
+    ok(D().flags.frail === 1 && max() === 1 && hp(p) === 1, '灯火モードにすると、HPの上限が1になる', [hp(p), max()]);
+    ok(
+      said.includes('HPの上限が、ずっと1になります。') && said.includes('ちゃんと燃えてる'),
+      '決まりとトモリの言葉が出る',
+    );
+    ok(p.onScreenDisplay.isForcedHidden(mc.HudElement.Health), '本体のハートは出さない');
+    const line = () => hudText(p).split('\n')[0];
+    ok(line().startsWith(`${G.hp}${G.h4} §f1§7/1 `), 'HPの目盛りは1つだけで、「1/1」と出る', line());
+    ok(!(await talk()).includes('灯火モード'), '選んだあとは、トモリの画面からボタンがなくなる');
+    ok(JSON.parse(String(p.getDynamicProperty('aster:data'))).flags.frail === 1, '選んだことは、すぐに保存される');
+
+    gainExp(p, 1e5);
+    D().acc[0] = Object.keys(ACCS).find(k => ACCS[k].hp);
+    refresh(p);
+    pf(/能力/, /おまかせ/);
+    openMenu(p);
+    await until(() => !P(p).ui, 200);
+    ok(
+      D().lv > 5 && D().ap === 0 && D().st.vit === 0,
+      'おまかせで割りふっても、効かない「体」には点を使わない',
+      D().st,
+    );
+    ok(max() === 1, 'レベルが上がっても、HPの上がる装飾品を付けても、上限は1のまま', [D().lv, D().acc[0], max()]);
+
+    // 倒れ方
+    ok(!(await fall(3)), '3段の高さから落ちても、倒れない');
+    ok(await fall(5), '5段の高さから落ちると、倒れる');
+    const c = MD.warps.town;
+    /** 無敵でない、元気な姿に戻してから、そばにスライムを置いて f をし、倒れたかを返す */
+    const hit = async f => {
+      const n = D().dead;
+      await until(() => !P(p).ko, 100);
+      await tp(p, c);
+      full(p);
+      Object.assign(P(p), { invul: 0, mercy: 0, guard: 0 });
+      const slime = spawnFoe('slime', { x: c.x + 6, y: c.y, z: c.z });
+      f(slime);
+      await wait(4);
+      removeFoe(slime);
+      return D().dead > n;
+    };
+    const shield = f => s => {
+      P(p).cd.guard = 0;
+      guard(p);
+      f(s);
+    };
+    for (const [name, f] of /** @type {[string, (s: any) => void][]} */ ([
+      ['近接攻撃', s => p.applyDamage(1, { cause: mc.EntityDamageCause.entityAttack, damagingEntity: s.e })],
+      ['技', s => hurtPlayer(p, s, 0.1)],
+    ])) {
+      ok(!(await hit(shield(f))) && hpR(p) === 1, `受け流している間は、敵の${name}を受けても傷つかない`, hpR(p));
+      ok(await hit(f), `受け流さなければ、敵の${name}1回で倒れる`);
+    }
+    for (const cause of ['lava', 'magma', 'contact', 'drowning'])
+      ok(await hit(() => p.applyDamage(1, { cause: /** @type {any} */ (cause) })), `${cause} の傷で、倒れる`);
+    // 命令で与えた suffocation は、本体が無視する。閉まった扉と同じように、ブロックで体をふさぐ
+    let choked = 0;
+    const sub = w.beforeEvents.entityHurt.subscribe(ev => {
+        if (ev.hurtEntity.id === p.id && ev.damageSource.cause === 'suffocation') choked++;
+      }),
+      box = id => {
+        for (let y = 0; y < 3; y++)
+          d0()
+            .getBlock({ x: Math.floor(c.x), y: c.y + y, z: Math.floor(c.z) })
+            .setType(id);
+      },
+      shut = await hit(() => box('minecraft:deepslate_bricks'));
+    await wait(20);
+    ok(choked > 3 && !shut && !P(p).ko && hp(p) === 1, '閉まった扉にはさまれても、倒れない', choked);
+    box('minecraft:air');
+    w.beforeEvents.entityHurt.unsubscribe(sub);
+    await until(() => !P(p).ko, 100);
+    full(p);
+    ok(!consume(p, 'potion_s'), 'HPはいつも満タンなので、回復薬を使ってしまわない', count(p, 'potion_s'));
+
+    // やめるには、はじめからやり直すしかない
+    read.length = 0;
+    pf(/設定/, /はじめからやり直す/, /消してやり直す/, /はい、消します/);
+    openMenu(p);
+    await until(() => !P(p).ui, 200);
+    ok(
+      read.some(t => t.includes('灯火モードも、ここで終わります')),
+      'やり直す前の確かめに、灯火モードも終わると出る',
+    );
+    await until(() => P(p).scene, 100);
+    P(p).skip = true;
+    await until(() => !P(p).scene, 600);
+    ok(!D().flags.frail && max() === 100, 'はじめからやり直すと、灯火モードは終わる', max());
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   async town() {
     await area('t', -70, -70, 70, 70);
