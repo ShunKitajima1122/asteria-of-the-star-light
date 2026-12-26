@@ -135,6 +135,7 @@ export class World {
     this.biome = new Uint8Array(this.sx * this.sz);
     this.wet = new Map();
     this.be = new Map();
+    this.bright = []; // 明るくしておくマス [x, y, z]。audit.mjs が調べる
     this.wall = this.sz * this.sy;
   }
   idx(x, y, z) {

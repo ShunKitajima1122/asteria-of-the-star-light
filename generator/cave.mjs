@@ -193,18 +193,19 @@ export class Cave {
     }
     return this;
   }
-  /** 見えない光源を等間隔に置き、真っ暗な場所を無くす */
-  ambient(level = 9, step = 6) {
-    const id = P('light_block_' + level);
-    for (const [x, y, z, f] of this.cells.values())
-      if (
-        ((x % step) + step) % step === 2 &&
-        ((z % step) + step) % step === 3 &&
-        (y - f) % 5 === 3 &&
-        this.w.isAir(x, y, z)
-      )
-        this.w.set(x, y, z, id);
+  /** 見えない光源を等間隔に置き、真っ暗な場所を無くす。low = [強さ, 間隔] を渡すと、床にいちばん近い段だけを変えられる */
+  ambient(level = 9, step = 6, low = [level, step]) {
+    const on = (v, s) => ((v % s) + s) % s === 0;
+    for (const [x, y, z, f] of this.cells.values()) {
+      const [l, s] = y - f === 3 ? low : [level, step];
+      if ((y - f) % 5 === 3 && on(x - 2, s) && on(z - 3, s) && this.w.isAir(x, y, z))
+        this.w.set(x, y, z, P('light_block_' + l));
+    }
     return this;
+  }
+  /** 床のすぐ上のマス */
+  ground() {
+    return [...this.cells.values()].filter(([, y, , f]) => y === f + 1);
   }
   /** 部屋の床から、互いに離れた湧き位置を選ぶ */
   spots(i, n, { inner = 0, outer = 2.6, avoid = [], gap = 3.2 } = {}) {

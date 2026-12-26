@@ -5,8 +5,11 @@ import { P, PAL, info, AIR } from './lib/world.mjs';
 import { TOWN } from './layout.mjs';
 import { strand, leaks } from './walk.mjs';
 import { restless } from './flow.mjs';
+import { glow, spreadLight } from './lib/light.mjs';
 import { CHEST_FIXED } from '../src/scripts/data/world.js';
 
+/** 白い物が、茶色く見えない明かりの強さ */
+const PALE = 9;
 const FACE = { 0: [0, -1, 0], 1: [0, 1, 0], 2: [0, 0, -1], 3: [0, 0, 1], 4: [-1, 0, 0], 5: [1, 0, 0] };
 const VINE = [
   [1, 0, 1],
@@ -378,6 +381,16 @@ export function audit(w, MD) {
         hit('家の中の火がむき出し', x, y, z, `上まで${up}マス、空いた側${gaps.length}`);
     },
   );
+  // ---- 明るくしておくマス: 明かりが弱いと、白い雪も、淡い色の敵も、茶色く見える(docs/bedrock-notes.md の「明かりの色」) ----
+  {
+    const lamp = PAL.map(glow),
+      clear = PAL.map((_, i) => !info(i).opaque || lamp[i] > 0),
+      L = spreadLight(w.b, lamp, clear, w);
+    for (const [x, y, z] of w.bright) {
+      const l = L[w.idx(x, y, z)];
+      if (l < PALE && clear[w.get(x, y, z)]) hit('明るくしておく所が暗い', x, y, z, `明かり${l}(${PALE}以上にする)`);
+    }
+  }
   // ---- 人が立つ位置: 足もとの高さが合い、体(幅0.6・高さ1.8)がふさがれず、水や火の中でもないこと ----
   const stand = (k, o, { h = 1.8, r = 0.3 } = {}) => {
     const X = Math.floor(o.x),
