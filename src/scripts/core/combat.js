@@ -141,13 +141,13 @@ function hitFx(p, f, d, crit, o) {
     fx.burst('sparks', up(l, h * 0.6), 'gold', 8, 0.3);
   }
 }
-/** スキル・弾・範囲攻撃による直接ダメージ(無敵時間を受けない) */
 /** 戦う人数が変わったら最大HPを合わせる(残りの割合はそのまま) */
 export function setParty(f, n) {
   if (n < 1 || n === f.n) return;
   f.maxHp = Math.round((f.maxHp * (1 + 0.6 * (n - 1))) / (1 + 0.6 * (f.n - 1)));
   f.n = n;
 }
+/** スキル・弾・範囲攻撃による直接ダメージ(無敵時間を受けない) */
 export function strike(p, f, mult, o = {}) {
   if (!alive(f) || f.invul) return 0;
   const { d, crit } = calc(p, f, mult, o);
