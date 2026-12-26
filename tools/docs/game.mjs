@@ -101,7 +101,9 @@ const map = path.join(ROOT, 'build/mapdata.json');
 if (!fs.existsSync(map)) throw new Error('build/mapdata.json がありません。先に npm run build を動かしてください');
 /** 座標 */
 export const MD = JSON.parse(fs.readFileSync(map, 'utf8'));
-Object.assign(own, { mapdata: MD, glyph: new Proxy({}, { get: () => '' }) });
+/** 文に混ぜるアイコンの代わりに出す字。仕様書には出さない */
+export const icons = { w: '' };
+Object.assign(own, { mapdata: MD, glyph: new Proxy({}, { get: () => icons.w }) });
 stubGame({ '../data/mapdata.js': 'mapdata', '../data/glyph.js': 'glyph' });
 const load = f => import(pathToFileURL(path.join(ROOT, 'src/scripts', f)).href);
 /** データの表。src/scripts/data の全部 */

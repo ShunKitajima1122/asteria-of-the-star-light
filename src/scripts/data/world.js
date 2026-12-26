@@ -16,7 +16,8 @@ export const LIGHTS = {
     place: 'エルダの森・大樹の根',
     boss: 'boss_granbel',
     lv: 6,
-    tip: '西門から北西へ。隠者の庵の先、大樹の根もと。',
+    way: '西門から北西へ。隠者の庵の先、大樹の根もと。',
+    tip: '西門から北西へ',
   },
   desert: {
     name: '黄金の星灯',
@@ -24,7 +25,8 @@ export const LIGHTS = {
     place: 'サフラ砂漠・砂皇の墓',
     boss: 'boss_anubir',
     lv: 12,
-    tip: '西門から南西へ。オアシスの先、ピラミッドの北側。',
+    way: '西門から南西へ。オアシスの先、ピラミッドの北側。',
+    tip: '西門から南西へ',
   },
   snow: {
     name: '蒼の星灯',
@@ -32,7 +34,8 @@ export const LIGHTS = {
     place: '白銀山脈・氷晶洞',
     boss: 'boss_fenris',
     lv: 18,
-    tip: '東門から北東へ。山小屋の先、山腹の洞窟。',
+    way: '東門から北東へ。山小屋の先、山腹の洞窟。',
+    tip: '東門から北東へ',
   },
   volcano: {
     name: '紅の星灯',
@@ -40,7 +43,8 @@ export const LIGHTS = {
     place: 'ヴォルガ火山・灼熱洞',
     boss: 'boss_volga',
     lv: 24,
-    tip: '東門から南東へ。観測所の先、ふもとの洞窟から火口へ。',
+    way: '東門から南東へ。観測所の先、ふもとの洞窟から火口へ。',
+    tip: '東門から南東へ',
   },
 };
 export const LIGHT_IDS = Object.keys(LIGHTS);

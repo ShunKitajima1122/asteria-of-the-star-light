@@ -41,11 +41,25 @@ export const STATS = {
   str: { name: '力', desc: '攻撃力 +1.2' },
   vit: { name: '体', desc: '最大HP +5・守り +0.8' },
   dex: { name: '技', desc: '会心率 +0.4%・攻撃力 +0.4' },
-  int: { name: '魔', desc: '最大MP +2・スキル威力 +1%(魔導士は攻撃力 +1.2)' },
+  int: {
+    name: '魔',
+    desc: '最大MP +2・スキル威力 +1%(魔導士は攻撃力 +1.2)',
+    tip: '最大MP +2・スキル威力 +1%',
+    tipMage: '最大MP+2・威力+1%・攻撃+1.2',
+  },
 };
 // pow=威力(攻撃力の倍率) mp=消費MP cd=再使用(秒) lv=習得レベル
 export const SKILLS = {
-  spin: { cls: 'sword', name: '回転斬り', lv: 1, mp: 8, cd: 5, pow: 1.7, desc: '周囲4マスの敵をまとめて斬る。' },
+  spin: {
+    cls: 'sword',
+    name: '回転斬り',
+    lv: 1,
+    mp: 8,
+    cd: 5,
+    pow: 1.7,
+    desc: '周囲4マスの敵をまとめて斬る。',
+    tip: '周りの敵をまとめて斬る',
+  },
   dash: {
     cls: 'sword',
     name: '突進斬り',
@@ -54,6 +68,7 @@ export const SKILLS = {
     cd: 8,
     pow: 2.2,
     desc: '前方へ突進し、通り道の敵を斬る。突進中は無敵。',
+    tip: '無敵で突進し、敵を斬る',
   },
   oath: {
     cls: 'sword',
@@ -63,6 +78,7 @@ export const SKILLS = {
     cd: 25,
     pow: 0,
     desc: '自分と近くの仲間が受けるダメージを8秒間半減し、HPを15%回復する。',
+    tip: '仲間を守り、HPも回復',
   },
   starfall: {
     cls: 'sword',
@@ -72,6 +88,7 @@ export const SKILLS = {
     cd: 18,
     pow: 5.0,
     desc: '高く跳び、着地と同時に剣を叩きつける。広い範囲に大ダメージ。',
+    tip: '跳んで、周りに大打撃',
   },
   triple: {
     cls: 'bow',
@@ -81,6 +98,7 @@ export const SKILLS = {
     cd: 4,
     pow: 0.85,
     desc: '扇状に矢を3本放つ。近くの敵なら、1体にまとめて当てられる。',
+    tip: '扇状に、矢を3本放つ',
   },
   bind: {
     cls: 'bow',
@@ -90,6 +108,7 @@ export const SKILLS = {
     cd: 10,
     pow: 1.9,
     desc: '敵を貫き、4秒間足止めする矢を放つ。ボスには動きを鈍らせる効果。',
+    tip: '敵を貫き、足止めする',
   },
   gale: {
     cls: 'bow',
@@ -99,6 +118,7 @@ export const SKILLS = {
     cd: 25,
     pow: 0,
     desc: '10秒間、移動と射撃が速くなる。会心率も20%上がる。',
+    tip: '移動と射撃を速くする',
   },
   meteor: {
     cls: 'bow',
@@ -108,6 +128,7 @@ export const SKILLS = {
     cd: 20,
     pow: 0.95,
     desc: '狙った場所に、星の矢を8回降らせる。',
+    tip: '星の矢を、8回降らせる',
   },
   fireball: {
     cls: 'mage',
@@ -117,6 +138,7 @@ export const SKILLS = {
     cd: 3.5,
     pow: 1.9,
     desc: '火の玉を放ち、着弾点から半径3マスを焼く。',
+    tip: '火の玉で、周りごと焼く',
   },
   frost: {
     cls: 'mage',
@@ -126,6 +148,7 @@ export const SKILLS = {
     cd: 9,
     pow: 1.7,
     desc: '周囲5マスの敵を氷で包み、4秒間動きを鈍らせる。',
+    tip: '周りの敵を氷で鈍らせる',
   },
   heal: {
     cls: 'mage',
@@ -135,6 +158,7 @@ export const SKILLS = {
     cd: 14,
     pow: 0,
     desc: '自分と近くの仲間のHPを回復。初めは35%、スキルが1段階上がるごとに+3%。',
+    tip: '自分と仲間のHPを回復',
   },
   thunder: {
     cls: 'mage',
@@ -144,6 +168,7 @@ export const SKILLS = {
     cd: 16,
     pow: 2.6,
     desc: '近くの敵を最大6体まで雷で撃つ。敵が1体なら3連撃。',
+    tip: '敵を6体まで雷で撃つ',
   },
 };
 export const SKILL_MAX = 5;

@@ -75,18 +75,43 @@ export const ITEMS = {
     stack: 8,
     buff: 180,
     desc: 'HPを20%回復。3分間、攻撃力+10%・HPの自然回復量アップ',
+    tip: 'HP回復。3分間、攻撃力アップ',
   },
-  feather: { name: '帰還の羽', price: 30, stack: 16, desc: '街の星門へ戻る(ボス戦中は使えない)' },
+  feather: {
+    name: '帰還の羽',
+    price: 30,
+    stack: 16,
+    desc: '街の星門へ戻る(ボス戦中は使えない)',
+    tip: '街の星門へ戻る',
+  },
 };
 export const ACCS = {
   a_power: { name: '力の腕輪', desc: '攻撃力 +8%', atk: 0.08 },
   a_guard: { name: '守りの指輪', desc: '守り +12%', def: 0.12 },
   a_life: { name: '命の首飾り', desc: '最大HP +12%', hp: 0.12 },
   a_mind: { name: '魔力の耳飾り', desc: '最大MP +20%・MP回復 +50%', mp: 0.2, mpr: 0.5 },
-  a_wind: { name: '疾風の羽飾り', desc: '移動速度 +10%・スキルの待ち時間 -8%', spd: 0.1, cdr: 0.08 },
-  a_blood: { name: '吸命の牙', desc: '与えたダメージの2%だけHPを回復', leech: 0.02 },
-  a_luck: { name: '幸運のコイン', desc: '魔物から得るお金+30%・素材が出やすくなる', gold: 0.3, drop: 0.35 },
-  a_eye: { name: '星読みの瞳', desc: '会心率 +8%・会心ダメージ +20%', crit: 0.08, critd: 0.2 },
+  a_wind: {
+    name: '疾風の羽飾り',
+    desc: '移動速度 +10%・スキルの待ち時間 -8%',
+    tip: '移動速度 +10%・待ち時間 -8%',
+    spd: 0.1,
+    cdr: 0.08,
+  },
+  a_blood: { name: '吸命の牙', desc: '与えたダメージの2%だけHPを回復', tip: 'ダメージの2%だけHPを回復', leech: 0.02 },
+  a_luck: {
+    name: '幸運のコイン',
+    desc: '魔物から得るお金+30%・素材が出やすくなる',
+    tip: '魔物のお金+30%・素材も増える',
+    gold: 0.3,
+    drop: 0.35,
+  },
+  a_eye: {
+    name: '星読みの瞳',
+    desc: '会心率 +8%・会心ダメージ +20%',
+    tip: '会心率+8%・会心ダメージ+20%',
+    crit: 0.08,
+    critd: 0.2,
+  },
 };
 export const weaponName = (cls, t, p) => TIERS[t].w[cls] + (p ? ` +${p}` : '');
 export const armorName = (t, p) => TIERS[t].a + (p ? ` +${p}` : '');

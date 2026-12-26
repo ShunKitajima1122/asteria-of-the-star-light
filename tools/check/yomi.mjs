@@ -7,7 +7,8 @@ import path from 'path';
 import { WORDS, marked } from '../../generator/yomi.mjs';
 import { ROOT, walk } from '../lib/files.mjs';
 import { DATA, DG, MD, captions, heard, player, regionAt, stats } from '../docs/game.mjs';
-const { YOMI, named, STEP, MAIN, SUBS, NPCS, LIFE, CHATS, RETURNS, STAR_REWARDS } = DATA,
+import { OPEN, begin, every, tour as screens } from '../lib/tour.mjs';
+const { YOMI, named, STEP, MAIN, SUBS, NPCS, CHATS, RETURNS, STAR_REWARDS } = DATA,
   { CLASSES, SKILLS, ITEMS, MATS, TIERS, ENEMIES, BOSSES, LIGHTS, DUNGEONS, REGIONS, CHEST_LOOT } = DATA,
   load = f => import(`../../src/scripts/${f}.js`),
   { LINE, plain, reach, ruby } = await load('core/ruby'),
@@ -132,10 +133,7 @@ for (const [at, v, step] of /** @type {[string, any, number?][]} */ ([
 
 // ---- 3. 名前に添える読み ----
 const { errors } = await load('core/util'),
-  { P, fresh } = await load('core/store'),
-  { auto } = await load('core/ui'),
-  { residents } = await load('core/where'),
-  { MENUS } = await load('systems/shop'),
+  { P } = await load('core/store'),
   { placeLamp, tickDungeon } = await load('systems/dungeon'),
   { tickPlayer } = await load('systems/player'),
   { entOf, undefine } = await load('systems/entities'),
@@ -146,34 +144,18 @@ const { errors } = await load('core/util'),
   listed = Object.keys(YOMI).filter(w => named(w) !== w),
   /** 文 t に出ている、listed の読み */
   spelt = t => listed.filter(w => t.includes(`{${w}}`));
-/** 記録を d にして始める */
-const begin = d => (P(player).d = { ...fresh(), cls: kinds[0], ...structuredClone(d) });
-/** 画面 open を開き、ボタンを2つ先まで、あらゆる順に押す。目に入る文を、1つの順ごとにつなげて返す。どの順も、記録 d から始める */
-async function tour(open, d) {
-  const out = [],
-    todo = [[]];
-  for (const press of todo) {
-    const seen = [];
-    let i = 0;
-    begin(d);
-    auto.fn = (_, s) => {
-      // 画面の題と、2行あるボタンには、フリガナを出せない(core/ui.js)
-      const [title, body, ...buttons] = [s.title, s.body ?? '', ...(s.buttons ?? [])].map(marked);
-      late(`画面「${title}」`, body);
-      seen.push(body, ...buttons.filter(b => !b.includes('\n')));
-      if (s.kind === 'page') return { selection: 0 };
-      if (i < press.length) return { selection: press[i++] };
-      if (i++ === press.length && i < 3) todo.push(...(s.buttons ?? []).map((_, b) => [...press, b]));
-      return { canceled: true };
-    };
-    await open(player);
-    out.push(seen.join('\n'));
-  }
-  return out;
-}
-const OPEN = { 手帳: openMenu, ...Object.fromEntries(Object.values(MENUS).map(m => [m.t, m.f])) },
-  every = (o, v = 1) => Object.fromEntries(Object.keys(o).map(k => [k, v]));
-for (const id in LIFE) residents.set(id, { to: Object.keys(MD.spots)[0], act: 0, pose: 0 });
+/** 画面 open を開いてまわり、目に入る文を、1つの順ごとにつなげて返す */
+const tour = async (open, d) =>
+  (await screens(open, d)).map(l =>
+    l
+      .flatMap(s => {
+        // 画面の題と、2行あるボタンには、フリガナを出せない(core/ui.js)
+        const [title, body, ...buttons] = [s.title, s.body ?? '', ...(s.buttons ?? [])].map(marked);
+        late(`画面「${title}」`, body);
+        return [body, ...buttons.filter(b => !b.includes('\n'))];
+      })
+      .join('\n'),
+  );
 /** 受けている討伐依頼。名前に読みの付く敵を、すべて受けたことにする */
 const hunts = Object.keys(ENEMIES)
   .filter(k => named(ENEMIES[k].name).includes('{'))

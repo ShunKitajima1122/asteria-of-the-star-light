@@ -25,6 +25,8 @@ import { residents } from '../core/where.js';
 import { phase } from './life.js';
 import { holds } from './town.js';
 import G from '../data/glyph.js';
+/** ボタンに出す、短い説明(長さの決まりは core/ruby.js の BUTTON) */
+const brief = o => o.tip ?? o.desc;
 const pct = v => (v * 100).toFixed(1).replace('.0', '') + '%';
 const end = { t: 'もどる', i: 'm_exit', v: 'end' };
 export const openMenu = p =>
@@ -84,7 +86,7 @@ const growth = p =>
           },
         },
         ...Object.entries(STATS).map(([k, v]) => ({
-          t: `${v.name} ${d.st[k]}  §2+\n§8${v.desc}`,
+          t: `${v.name} ${d.st[k]}  §2+\n§8${(d.cls === 'mage' && v.tipMage) || brief(v)}`,
           i: 'st_' + k,
           f: async () => {
             if (!d.ap) return void tell(p, '§7能力点は残っていません。レベルを上げると3点もらえます。');
@@ -108,7 +110,7 @@ const growth = p =>
             read = named(K.name, d.sk[k]);
           return {
             t: ok
-              ? `${K.name} Lv${l}${l < SKILL_MAX ? `  §2${G.to} ${l + 1} (${c}点)` : ' §6最大'}\n§8MP${K.mp} ${K.desc.slice(0, 22)}${K.desc.length > 22 ? '…' : ''}`
+              ? `${K.name} Lv${l}${l < SKILL_MAX ? `  §2${G.to} ${l + 1} (${c}点)` : ' §6最大'}\n§8MP${K.mp} ${K.tip}`
               : `§8${named(K.name)}  (Lv${K.lv}で習得)`,
             i: 'sk_' + k,
             f: async () => {
@@ -157,7 +159,7 @@ const bag = p =>
       }`,
       buttons: [
         ...[0, 1].map(i => ({
-          t: `装飾品 ${i + 1}: ${d.acc[i] ? ACCS[d.acc[i]].name : 'なし'}\n§8${d.acc[i] ? ACCS[d.acc[i]].desc : 'えらんで付ける'}`,
+          t: `装飾品 ${i + 1}: ${d.acc[i] ? ACCS[d.acc[i]].name : 'なし'}\n§8${d.acc[i] ? brief(ACCS[d.acc[i]]) : 'えらんで付ける'}`,
           i: d.acc[i] ?? 'a_power',
           f: () => accs(p, i),
         })),
@@ -177,9 +179,10 @@ const bag = p =>
   });
 const accs = (p, i) => {
   const d = P(p).d;
-  return menu(p, '装飾品', d.accOwn.length ? 'どれを付けますか?' : '装飾品は、宝箱やクエストで手に入ります。', [
+  const list = d.accOwn.map(k => `§d${ACCS[k].name}§r\n ${ACCS[k].desc}`).join('\n');
+  return menu(p, '装飾品', list ? `どれを付けますか?\n\n${list}` : '装飾品は、宝箱やクエストで手に入ります。', [
     ...d.accOwn.map(k => ({
-      t: `${ACCS[k].name}${d.acc.includes(k) ? ' §2(装備中)' : ''}\n§8${ACCS[k].desc}`,
+      t: `${ACCS[k].name}${d.acc.includes(k) ? ' §2(装備中)' : ''}\n§8${brief(ACCS[k])}`,
       i: k,
       f: () => {
         const j = d.acc.indexOf(k);
@@ -215,11 +218,11 @@ const quests = p =>
       op = Object.keys(SUBS).filter(k => subState(d, k) === 'open');
     return {
       title: 'クエスト',
-      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${m.type === 'lights' ? LIGHT_IDS.map(k => ` ${G[d.clear[k] ? 'l_' + k : 'l_off']} ${named(LIGHTS[k].name, d.clear[k])} ${d.clear[k] ? '§a取り戻した§r' : `§7推奨Lv${LIGHTS[k].lv}§r`}`).join('\n') + '\n' : ''}\n§e${G.mark} 頼みごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r${left(d, k)}`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${named(ENEMIES[h.k].name, d.book[h.k])}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがある人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
+      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${m.type === 'lights' ? LIGHT_IDS.map(k => ` ${G[d.clear[k] ? 'l_' + k : 'l_off']} ${named(LIGHTS[k].name, d.clear[k])} ${d.clear[k] ? '§a取り戻した§r' : `§7推奨Lv${LIGHTS[k].lv}\n   ${LIGHTS[k].way}§r`}`).join('\n') + '\n' : ''}\n§e${G.mark} 頼みごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r${left(d, k)}`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${named(ENEMIES[h.k].name, d.book[h.k])}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがある人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
       buttons: [
         ...(m.type === 'lights'
           ? LIGHT_IDS.filter(k => !d.clear[k]).map(k => ({
-              t: `${LIGHTS[k].name}をめざす${objTrack(d) === k ? ' §2(いまの目的地)' : ''}\n§8${LIGHTS[k].tip}`,
+              t: `${LIGHTS[k].name}をめざす\n${objTrack(d) === k ? '§2いまの目的地' : `§8${LIGHTS[k].tip}`}`,
               i: 'light_' + k,
               f: () => {
                 d.track = k;
@@ -323,7 +326,7 @@ const help = p => pages(p, '遊び方', HELP);
 const options = p =>
   loop(p, () => ({
     title: '設定',
-    body: '',
+    body: '「動けなくなったとき」は、迷宮なら入口の外へ、それ以外は休んだ場所へ戻ります。失うものはありません。',
     buttons: [
       { t: '操作と表示', i: 'm_gear', f: () => prefs(p) },
       {
@@ -336,7 +339,7 @@ const options = p =>
         },
       },
       {
-        t: '動けなくなったとき\n§8迷宮なら入口の外へ、それ以外は休んだ場所へ。失うものはありません。',
+        t: '動けなくなったとき\n§8入口の外か、休んだ所へ戻る',
         i: 'm_warp',
         f: () => {
           if (P(p).ko || P(p).scene) return;

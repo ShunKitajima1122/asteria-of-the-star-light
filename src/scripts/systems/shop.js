@@ -159,7 +159,7 @@ const buy = (p, title, ids) =>
       body: `${wallet(d)}\n\n何にしますか?`,
       buttons: [
         ...ids(d).map(k => ({
-          t: `${ITEMS[k].name}  §2${ITEMS[k].price}G\n§8${ITEMS[k].desc}`,
+          t: `${ITEMS[k].name}  §2${ITEMS[k].price}G\n§8${ITEMS[k].tip ?? ITEMS[k].desc}`,
           i: k,
           f: async () => {
             const v = await menu(

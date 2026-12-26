@@ -43,7 +43,8 @@ for (const w in YOMI) {
 export const plain = t => t.replace(/\{(.+?)\}/g, '$1');
 /** 色の記号・印・1字ずつに分ける */
 const parts = t => t.matchAll(/§.|\{(.+?)\}|[^]/g);
-const size = (c, w) => (w ? w.length : c[0] === '§' ? 0 : c < '\x7f' ? 0.5 : c > '\ue000' && c < '\uf900' ? 1.5 : 1);
+const size = (c, w = undefined) =>
+  w ? w.length : c[0] === '§' ? 0 : c < '\x7f' ? 0.5 : c > '\ue000' && c < '\uf900' ? 1.5 : 1;
 /** ゲームが行を折る字数(半角は半分)。1.26.71の画面で、会話は20字、チャットは25字だった */
 export const LINE = 20;
 /** いちばん後ろの印までの字数。印がなければ0 */
@@ -56,6 +57,32 @@ export const reach = line => {
   }
   return end;
 };
+/** ボタンの1行に入る字数。1.26.71の画面では、14.4〜15.4字で折られた。枠の高さは2行ぶんで、はみ出した字は、黙って切れるか「…」になる */
+export const BUTTON = 14;
+/** 文が、ボタンの中で何行になるか。空白のあとの言葉は、次の1行に入るなら丸ごと送られ、入らなければ途中で折られる。点検と試験が使う */
+export const rows = t =>
+  t
+    .replace(/§./g, '')
+    .split('\n')
+    .reduce((sum, line) => {
+      const width = s =>
+        [...s].reduce((n, c) => {
+          const k = c.charCodeAt(0) - FIRST; // フリガナの行の、見えない字は、手本の字と同じ幅
+          return n + (k < 0 || k >= end ? size(c) : k < 95 ? 0.5 : k >= ICON && k < ICON + 80 ? 1.5 : 1);
+        }, 0);
+      let n = 1,
+        x = 0;
+      for (const word of line.split(/(?<= )(?! )/)) {
+        const w = width(word.trimEnd());
+        if (x + w > BUTTON && w <= BUTTON) {
+          n++;
+          x = 0;
+        }
+        for (x += w; x > BUTTON; x -= BUTTON) n++;
+        x += width(word) - w;
+      }
+      return sum + n;
+    }, 0);
 /** 行を分けて、印を LINE 字までに入れる。印の手前でゲームに折られると、読みと漢字が離れる */
 const fold = line => {
   const out = [''];
