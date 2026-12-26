@@ -13,6 +13,7 @@ import { page } from '../release/page.mjs';
 import { checkDay } from './day.mjs';
 import { checkBeat } from './beat.mjs';
 import { checkSky } from './sky.mjs';
+import { checkGifts } from './gifts.mjs';
 
 const opt = args(),
   BP = path.join(ROOT, 'build/BP'),
@@ -83,6 +84,7 @@ await Promise.all([
   item('住人の一日(居場所の重なり・立ち話・時間割り)', () => checkDay(readJson(path.join(ROOT, 'build/mapdata.json')))),
   item('仕事の音と、手の動きの拍', () => checkBeat()),
   item('夜が明けるまでの、空の明るさ', () => checkSky()),
+  item('もらえる回復薬とエーテルの数', () => checkGifts(readJson(path.join(ROOT, 'build/mapdata.json')))),
   item('仕様書とコードの食いちがい (直すには npm run docs)', async () => {
     const r = await node('tools/docs/index.mjs', '--check');
     return r.code ? r.out.split('\n') : [];
