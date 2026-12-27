@@ -41,8 +41,10 @@ export function page() {
       if (!log.some(l => l.startsWith(`v${version}（`)))
         bad.push(`${src}: 「更新履歴」に v${version} の行がありません`);
       for (const l of log)
-        if (!/^v[\d.]+（\d{4}\/\d\d\/\d\d \d\d:\d\d）\S/.test(l))
-          bad.push(`${src}: 「更新履歴」は「v1.0.0（2026/12/24 10:41）公開」の形で書いてください: ${l.slice(0, 30)}`);
+        if (!/^v[\d.]+（\d{4}\/\d\d\/\d\d \d\d:\d\d）\u3000\S/.test(l))
+          bad.push(
+            `${src}: 「更新履歴」は「v1.0.0（2026/12/24 10:41）　公開」の形（日時のあとは全角の空白）で書いてください: ${l.slice(0, 30)}`,
+          );
       // 先頭の印(BOM)は、Windowsで開いたときの文字化けを防ぐ
       data = Buffer.from('\ufeff' + text);
     }
