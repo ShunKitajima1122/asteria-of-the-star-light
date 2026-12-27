@@ -19,6 +19,7 @@ import { phase, turnTo, pass, stage, detain } from './systems/life.js';
 import { happened, mark, choose, flames } from './systems/town.js';
 import { LIFE, PHASES, STAGE, DAWN, BEAT, SNAP, HOLD, POSE, RELIEF, lag } from './data/life.js';
 import { ears } from './core/fx.js';
+import { raise } from './core/scenery.js';
 import { OVER, plain, rows, tinted } from './core/ruby.js';
 import { RETURNS, CHATS } from './data/chats.js';
 import { NPCS as PEOPLE } from './data/npcs.js';
@@ -438,6 +439,42 @@ const visit = p => async id => {
   return true;
 };
 const T = {
+  /** 技で舞台に出てくる物(core/scenery.js)の、当たり判定と片付け */
+  async props() {
+    await area('t', -24, -24, 24, 40);
+    await wait(20);
+    const p = await join('Prop', MD.warps.town);
+    await begin(p);
+    const o = { x: 0.5, y: MD.warps.town.y, z: 6.5 },
+      d = { x: 0, z: 1 },
+      all = () => d0().getEntities({ type: 'aster:scenery' });
+    log(
+      '広場',
+      o,
+      [0, 1, 2, 3, 4, 5, 6, 7, 8].map(q => [solid(add(o, d, q)), solid(add(up(o, -1), d, q))].join()),
+    );
+    for (const solid of [false, true]) {
+      await tp(p, o);
+      const s = raise('obelisk', add(o, d, 4), { at: 10, stay: Infinity, solid });
+      await wait(16);
+      log('柱', { solid: s.solid, 向き: s.e.getRotation(), 場所: s.e.location, 性質: s.e.getProperty('aster:v') });
+      p.moveToLocation(add(o, d, 9), { speed: 1 });
+      await wait(60);
+      const far = p.location.z - o.z;
+      ok(solid ? far < 4 : far > 6, solid ? '固い柱は、通りぬけられない' : '飾りの柱は、通りぬけられる', far);
+      s.drop();
+      await wait(24);
+      ok(!all().length, '引っこんだ柱は、消える', all().length);
+    }
+    // 中に人がいるうちは固くならず、はさまれない
+    await tp(p, o);
+    const s = raise('ice', o, { at: 10, stay: Infinity, solid: true });
+    await wait(30);
+    ok(!s.solid, '人が中にいる間は、固くならない');
+    p.moveToLocation(add(o, d, 6), { speed: 1 });
+    ok(await until(() => s.solid, 80), '人が出ると、固くなる', p.location);
+    s.remove();
+  },
   async diag() {
     const p = await join('Diag');
     await wait(20);

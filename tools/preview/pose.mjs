@@ -1,6 +1,8 @@
-// 住人の動きの式を計算して、ある時刻の姿勢を作る。gestures.mjs の書きまちがいを、ゲームを開かずに目で見つけるための物
-//   ゲームの式(Molang)のうち、gestures.mjs で使っている書き方だけが分かる
-import { INIT, SETUP, ANIMATE, GESTURES, SCALE } from '../../generator/art/gestures.mjs';
+// 動きの式を計算して、ある時刻の姿勢を作る。式の書きまちがいを、ゲームを開かずに目で見つけるための物
+//   ゲームの式(Molang)のうち、gestures.mjs と scenery.mjs で使っている書き方だけが分かる
+import * as FOLK from '../../generator/art/gestures.mjs';
+import * as STAGE from '../../generator/art/scenery.mjs';
+import { SCENERY } from '../../src/scripts/data/scenery.js';
 const RAD = Math.PI / 180;
 const math = {
   ...Object.fromEntries(['abs', 'min', 'max', 'sqrt', 'pow'].map(k => [k, Math[k]])),
@@ -24,16 +26,14 @@ const run = (l, q, v) => {
     cache.get(line)(math, q, v);
   }
 };
-/** 性質 props のまま seconds 秒たったときの、骨ごとの回転・位置・大きさ。every は、仕事の音が鳴る間(ティック)
- *  late は、画面の側の時計のずれ(秒) */
-export function poseOf({ every = 0, late = 0, ...props }, seconds = 3) {
-  const p = { v: 0, pose: 0, act: 0, hold: 0, look: 0, beat: 0, ...props },
-    q = { property: k => p[k.replace('aster:', '')], life_time: 0, delta_time: 0.05 },
+/** 式の組 set を、性質 p で ticks ティック動かしたときの、骨ごとの回転・位置・大きさ。each は、1ティックごとに p を変える関数 */
+function play({ INIT, SETUP, ANIMATE, SCALE }, animations, p, ticks, late = 0, each) {
+  const q = { property: k => p[k.replace('aster:', '')], life_time: 0, delta_time: 0.05 },
     v = {};
   run(INIT, q, v);
-  for (let t = 0; t <= Math.round(seconds * 20); t++) {
+  for (let t = 0; t <= ticks; t++) {
     q.life_time = t / 20 + late;
-    if (every) p.beat = Math.floor(t / every) % 2;
+    each?.(t);
     run(SETUP, q, v);
   }
   const out = {};
@@ -41,11 +41,27 @@ export function poseOf({ every = 0, late = 0, ...props }, seconds = 3) {
     const [id, when] = typeof e === 'string' ? [e, '1'] : Object.entries(e)[0],
       w = value(when, q, v);
     if (!w) continue;
-    for (const [b, o] of Object.entries(GESTURES.animations['animation.aster.' + id].bones)) {
+    for (const [b, o] of Object.entries(animations['animation.aster.' + id].bones)) {
       const t = (out[b] ??= { rotation: [0, 0, 0], position: [0, 0, 0], scale: [1, 1, 1] });
       for (const k of ['rotation', 'position']) o[k]?.forEach((x, i) => (t[k][i] += value(x, q, v) * w));
       o.scale?.forEach((x, i) => (t.scale[i] *= 1 + (value(x, q, v) - 1) * w));
     }
   }
   return { bones: out, size: value(SCALE, q, v) };
+}
+/** 住人が、性質 props のまま seconds 秒たったときの姿勢。every は、仕事の音が鳴る間(ティック)
+ *  late は、画面の側の時計のずれ(秒) */
+export function poseOf({ every = 0, late = 0, ...props }, seconds = 3) {
+  const p = { v: 0, pose: 0, act: 0, hold: 0, look: 0, beat: 0, ...props };
+  return play(FOLK, FOLK.GESTURES.animations, p, Math.round(seconds * 20), late, t => {
+    if (every) p.beat = Math.floor(t / every) % 2;
+  });
+}
+/** 技で出てくる物 kind が、現れてから ticks ティックたったときの姿勢。wait で動きだし、drop で引っこみ、fall で倒れ始める */
+export function stageOf(kind, ticks, { wait = 10, len = 0, size = 10, drop = Infinity, fall = Infinity } = {}) {
+  const p = { v: Object.keys(SCENERY).indexOf(kind), up: 1, wait, len, size };
+  return play(STAGE, STAGE.ANIMATIONS.animations, p, ticks, 0, t => {
+    if (t >= drop) p.up = 2;
+    if (t >= fall) p.up = 3;
+  });
 }

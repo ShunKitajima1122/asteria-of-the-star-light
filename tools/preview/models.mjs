@@ -65,9 +65,10 @@ function faces(model, pose = { lids: { scale: [1, 0, 1] }, cat_lids: { scale: [1
   return out;
 }
 
-/** 形 model を、背景が透明な size×size の絵にする。{ layers: [形…], pose, box: [小さい角, 大きい角] } も渡せる */
+/** 形 model を、背景が透明な size×size の絵にする。{ layers: [形…], pose, box: [小さい角, 大きい角], hidden } も渡せる。
+ *  hidden(x, y, z) が真になる所は描かない(床や壁の中) */
 export function drawModel(model, { size = 240, yaw = 32, pitch = 14 } = {}) {
-  const { layers = [model], pose, box } = model,
+  const { layers = [model], pose, box, hidden } = model,
     F = layers.flatMap(m => faces(m, pose)),
     all = F.flatMap(f => f.P),
     lo = box?.[0] ?? [0, 1, 2].map(i => Math.min(...all.map(p => p[i]))),
@@ -98,7 +99,7 @@ export function drawModel(model, { size = 240, yaw = 32, pitch = 14 } = {}) {
           z = S[0][2] + a[2] * s + b[2] * t;
         if (s < 0 || t < 0 || s >= 1 || t >= 1 || z >= depth[y * size + x]) continue;
         const c = canvas.get(uv[0] + Math.floor(s * uv[2]), uv[1] + Math.floor(t * uv[3]));
-        if (!c[3]) continue;
+        if (!c[3] || hidden?.(...P[0].map((v, i) => v + (P[1][i] - v) * s + (P[3][i] - v) * t))) continue;
         depth[y * size + x] = z;
         // 透明度が低い点は、自分で光る点
         const l = c[3] < 128 ? 1.12 : 0.96;

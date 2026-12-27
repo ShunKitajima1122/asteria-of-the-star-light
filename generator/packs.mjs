@@ -9,6 +9,7 @@ import './art/people.mjs';
 import { NPCS as NPC_ORDER } from './art/people.mjs';
 import { HANDS, GESTURES, ANIMATE, INIT, SETUP, SCALE } from './art/gestures.mjs';
 import { M as DV, DEVICES } from './art/devices.mjs';
+import * as STAGE from './art/scenery.mjs';
 import { ICONS, GLYPH, glyphSheet, PART, BLOCKS, LINE, ARMOR } from './art/icons.mjs';
 import { smoothPage, dotPage } from './art/furigana.mjs';
 import { ANIMATIONS, rigOf } from './art/anims.mjs';
@@ -16,6 +17,7 @@ import { PARTICLES } from './art/particles.mjs';
 import { Canvas, encodePng, shade, blend } from './art/canvas.mjs';
 import { Model, glow } from './art/model.mjs';
 import { ENEMIES, BOSSES } from '../src/scripts/data/enemies.js';
+import { SCENERY, SOLID } from '../src/scripts/data/scenery.js';
 import { TIERS, ITEMS, ARMOR_PARTS } from '../src/scripts/data/items.js';
 import { SKILLS, CLASSES } from '../src/scripts/data/classes.js';
 import { NPCS } from '../src/scripts/data/npcs.js';
@@ -84,6 +86,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     'tile.aster:field.name': '畑',
     'tile.aster:crop.name': '作物',
     'entity.aster:shot.name': '弾',
+    'entity.aster:scenery.name': '舞台の仕掛け',
   };
   // ---- manifest ----
   bp('manifest.json', {
@@ -159,6 +162,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
   for (const id in EN) model(id, EN[id], id.startsWith('npc_') ? 'npc' : 'mob');
   for (const m of HANDS) model(m.id, m, 'npc');
   for (const id in DV) model(id, DV[id], 'prop');
+  for (const id in STAGE.M) model(id, STAGE.M[id], 'scenery');
   for (const id in ARMOR) model('armor_' + id, ARMOR[id], 'armor');
   {
     const m = new Model('mark', { tex: 32, w: 1, h: 4, off: 2 });
@@ -192,11 +196,13 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
   }
   rp('animations/aster.animation.json', ANIMATIONS);
   rp('animations/gestures.animation.json', GESTURES);
+  rp('animations/scenery.animation.json', STAGE.ANIMATIONS);
   for (const id in PARTICLES) rp(`particles/${id}.json`, PARTICLES[id]);
   for (const id in PART) png(`textures/aster/particle/${id}`, PART[id]);
   const std = { materials: [{ '*': 'Material.default' }], geometry: 'Geometry.default', textures: ['Texture.default'] };
   const arr = (n, l) => ({ ['Array.' + n]: l });
-  const V = "q.property('aster:v')",
+  const KINDS = Object.keys(SCENERY),
+    V = "q.property('aster:v')",
     DI = `${V} * 2 + q.property('aster:lit')`;
   rp('render_controllers/aster.render_controllers.json', {
     format_version: '1.8.0',
@@ -256,6 +262,21 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
         geometry: `Array.geos[${DI}]`,
         textures: [`Array.texs[${DI}]`],
         part_visibility: [{ '*': "q.property('aster:hide') < 0.5" }],
+      },
+      'controller.render.aster.scenery': {
+        arrays: {
+          geometries: arr(
+            'geos',
+            KINDS.map((_, i) => 'Geometry.g' + i),
+          ),
+          textures: arr(
+            'texs',
+            KINDS.map((_, i) => 'Texture.t' + i),
+          ),
+        },
+        materials: std.materials,
+        geometry: `Array.geos[${V}]`,
+        textures: [`Array.texs[${V}]`],
       },
     },
   });
@@ -389,6 +410,45 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     ...anim(['spin', 'lid']),
     render_controllers: ['controller.render.aster.device'],
   });
+  // ---- 技で舞台に出てくる物 ----  出し入れは src/scripts/core/scenery.js
+  entity(
+    'scenery',
+    {
+      'aster:v': pInt(0, KINDS.length - 1),
+      'aster:up': pInt(0, 3), // 0 まだ見せない  1 出ている  2 引っこむところ  3 倒れるところ
+      'aster:wait': pInt(0, 200), // 現れてから動きだすまで(ティック)
+      'aster:len': pInt(0, 60), // 進む長さ(マス)。倒れるときは、その向き(6度単位)
+      'aster:size': pInt(0, 60), // 大きさ(0.1倍単位)
+    },
+    {
+      ...still,
+      // 攻撃やねらいのじゃまにならないように、小さくしておく
+      collision_box: { width: 0.1, height: 0.1 },
+      // 片付けそこねても、いつかは消える
+      timer: { looping: false, time: 120, time_down_event: { event: 'aster:gone', target: 'self' } },
+    },
+    {
+      ...gone,
+      'aster:solid': {
+        'minecraft:collision_box': { width: SOLID[0], height: SOLID[1] },
+        'minecraft:is_collidable': {},
+      },
+    },
+    {
+      ...goneE,
+      'aster:solid': { add: { component_groups: ['aster:solid'] } },
+      'aster:soft': { remove: { component_groups: ['aster:solid'] } },
+    },
+  );
+  client('scenery', {
+    textures: Object.fromEntries(KINDS.map((k, i) => ['t' + i, 'textures/aster/scenery/' + STAGE.shapeOf(k)])),
+    geometry: Object.fromEntries(KINDS.map((k, i) => ['g' + i, 'geometry.aster.' + STAGE.shapeOf(k)])),
+    animations: Object.fromEntries(
+      Object.keys(STAGE.ANIMATIONS.animations).map(k => [k.replace('animation.aster.', ''), k]),
+    ),
+    scripts: { initialize: STAGE.INIT, pre_animation: STAGE.SETUP, animate: STAGE.ANIMATE, scale: STAGE.SCALE },
+    render_controllers: ['controller.render.aster.scenery'],
+  });
   // ---- 敵 ----
   const foe = (id, e, boss) => {
     const [bw, bh] = e.box,
@@ -438,7 +498,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
             };
     entity(
       id,
-      { 'aster:pose': pInt(0, 3) },
+      { 'aster:pose': pInt(0, 4) }, // 1 浮く  2 ひざをつく  3 受けの構え  4 姿を消す
       {
         type_family: { family: ['aster_foe', ...(boss ? ['aster_boss'] : []), 'monster', 'mob'] },
         health: { value: 1000, max: 1000 },
@@ -490,8 +550,9 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     const l = rigOf(id),
       src = EN[id] ?? DV[id];
     if (!src) throw new Error('モデルなし ' + id);
-    const an = anim([...l, 'hover', 'kneel']);
-    an.scripts.animate = [...l, { hover: "q.property('aster:pose') == 1" }, { kneel: "q.property('aster:pose') == 2" }];
+    const POSES = ['hover', 'kneel', 'ward', 'gone'],
+      an = anim([...l, ...POSES]);
+    an.scripts.animate = [...l, ...POSES.map((k, i) => ({ [k]: `q.property('aster:pose') == ${i + 1}` }))];
     an.scripts.scale = String(e.scale ?? 1);
     client(id, {
       textures: { default: `textures/aster/${EN[id] ? 'mob' : 'prop'}/${id}` },

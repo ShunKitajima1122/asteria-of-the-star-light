@@ -4,21 +4,25 @@ import { ROOT, args, readJson } from '../lib/files.mjs';
 import { M as ENEMIES } from '../../generator/art/enemies.mjs';
 import '../../generator/art/bosses.mjs';
 import { M as DEVICES } from '../../generator/art/devices.mjs';
+import { M as SCENERY, shapeOf } from '../../generator/art/scenery.mjs';
+import { SCENERY as STAGE } from '../../src/scripts/data/scenery.js';
 import '../../generator/art/people.mjs';
 import { MAPS } from '../../generator/layout.mjs';
 import { ACT, LIFE } from '../../src/scripts/data/life.js';
 import { drawModels } from './models.mjs';
 import { person } from './people.mjs';
+import { stageOf } from './pose.mjs';
 import { drawIcons } from './icons.mjs';
 import { render } from './world.mjs';
 
 const HELP = `見たい物を選んでください(絵は build/preview/ にできます)
 
-  npm run preview -- models              敵・ボス・住人・仕掛けの形をすべて
+  npm run preview -- models              敵・ボス・住人・仕掛け・技で出てくる物の形をすべて
   npm run preview -- models wolf         名前に wolf を含む物だけを大きく
   npm run preview -- people              住人が、日課の姿勢としぐさをしている所
   npm run preview -- people smith        1人だけを大きく(名前は src/scripts/data/npcs.js の鍵)
   npm run preview -- acts                しぐさを、少しずつ時間をずらして全部
+  npm run preview -- stage               技で出てくる物が、突き出てから引っこむまで
   npm run preview -- icons               アイコンと、文字に混ぜる印と、粒子
   npm run preview -- map                 世界全体を真上から
   npm run preview -- town                街を真上から
@@ -93,8 +97,9 @@ const sheet = (all, test, f, o) => {
   return Object.keys(some).length;
 };
 if (what === 'models' && rest[0]) {
-  if (!sheet({ ...ENEMIES, ...DEVICES }, k => k.includes(rest[0]), 'models-' + rest[0], { cols: 4, size: 420 })) {
-    console.error('その名前の形はありません。あるのは:\n' + Object.keys({ ...ENEMIES, ...DEVICES }).join(' '));
+  const all = { ...ENEMIES, ...DEVICES, ...SCENERY };
+  if (!sheet(all, k => k.includes(rest[0]), 'models-' + rest[0], { cols: 4, size: 420 })) {
+    console.error('その名前の形はありません。あるのは:\n' + Object.keys(all).join(' '));
     process.exitCode = 1;
   }
 } else if (what === 'models') {
@@ -102,6 +107,7 @@ if (what === 'models' && rest[0]) {
   sheet(ENEMIES, k => k.startsWith('boss_'), 'models-bosses', { cols: 4, size: 360 });
   sheet(ENEMIES, k => k.startsWith('npc_'), 'models-people');
   sheet(DEVICES, k => !k.endsWith('_on'), 'models-devices');
+  sheet(SCENERY, () => true, 'models-scenery', { cols: 4, size: 360 });
 } else if (what === 'people') {
   const spots = readJson(path.join(ROOT, 'build/mapdata.json')).spots,
     all = {};
@@ -127,6 +133,28 @@ if (what === 'models' && rest[0]) {
   for (const a in ACT)
     for (const t of [2.2, 2.7, 3.1]) all[`${a} ${t}`] = person('guild', { act: a, hold: PROPS[a] ?? '' }, t);
   save(drawModels(all, { cols: 12, size: 150 }), 'acts');
+} else if (what === 'stage') {
+  // 予兆の間(8ティック)、突き出たあと、引っこむところ。根のように長さのある物は、4マス分だけ
+  const all = {};
+  for (const k in STAGE) {
+    if (rest[0] && rest[0] !== k) continue;
+    const { move, fall } = STAGE[k],
+      len = move === 'lance' ? 16 : /run|dash/.test(move) ? 4 : 0;
+    // 倒れる物は、引っこむ代わりに、右ななめ前へ倒す
+    const end = fall ? { fall: 25, len: 10 } : { drop: 25, len };
+    for (const t of fall ? [4, 9, 12, 24, 36, 41, 45, 47] : [4, 9, 10, 12, 16, 24, 27, 31])
+      all[`${k} ${t}`] = {
+        layers: [SCENERY[shapeOf(k)]],
+        pose: stageOf(k, t, { wait: 8, ...end }).bones,
+        // 床の下と、壁の中は見えない
+        hidden: move === 'lance' ? (x, y, z) => z > 0 : (x, y) => y < 0,
+        box: [
+          [-40, 0, move === 'lance' ? -250 : -70],
+          [40, 110, 40],
+        ],
+      };
+  }
+  save(drawModels(all, { cols: 8, size: rest[0] ? 260 : 170, yaw: 55 }), 'stage' + (rest[0] ? '-' + rest[0] : ''));
 } else if (what === 'icons') save(drawIcons(), 'icons');
 // 次の2つは、遊び方ガイドと仕様書の地図のもと
 else if (what === 'map') await see(above(MAPS.world, 1400), 'map');

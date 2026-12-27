@@ -96,6 +96,7 @@ npm run check -- --vanilla "本体のリソースパックのフォルダー"
 
 ```
 npm run preview -- models wolf
+npm run preview -- stage obelisk
 npm run preview -- people smith
 npm run preview -- icons
 npm run preview -- map
@@ -103,7 +104,7 @@ npm run preview -- room forest 2
 npm run preview -- look 30,90,60 0,72,0 --night
 ```
 
-地形の色は、ブロックの面ごとの平均の色です。形・位置・抜けを見るための物で、実際の画面の見え方とは違います。
+`stage` は、ボスの技で舞台に出る物が、出て、残って、引っこむまでを並べます。地形の色は、ブロックの面ごとの平均の色です。形・位置・抜けを見るための物で、実際の画面の見え方とは違います。
 
 ## npm run compare
 
