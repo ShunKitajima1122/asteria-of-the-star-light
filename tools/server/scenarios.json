@@ -2,14 +2,14 @@
   {
     "name": "boss-castle",
     "scenario": "dungeon:castle:sword:nox",
-    "sec": 196,
+    "sec": 230,
     "about": "最後のボスを、第一形態から続けて倒す(剣)"
   },
-  { "name": "boss-castle-1", "scenario": "dungeon:castle:mage:nox1", "sec": 73, "about": "最後のボスの第一形態(魔法)" },
+  { "name": "boss-castle-1", "scenario": "dungeon:castle:mage:nox1", "sec": 85, "about": "最後のボスの第一形態(魔法)" },
   {
     "name": "boss-castle-2",
     "scenario": "dungeon:castle:mage:nox2",
-    "sec": 114,
+    "sec": 120,
     "about": "最後のボスの第二形態(魔法)"
   },
   {

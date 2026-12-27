@@ -73,9 +73,13 @@ export function startBoss(type, D, i, ps, opt = {}) {
     B.busy = true;
     script(
       (function* () {
-        yield* g;
-        B.busy = false;
-        f.next = now() + gap;
+        try {
+          yield* g;
+        } finally {
+          // 技が途中で止まっても、動かないまま、攻撃の当たらないままにはしない
+          B.busy = B.quiet = f.invul = false;
+          f.next = now() + gap;
+        }
       })(),
       () => alive(f),
       'boss ' + type,
@@ -101,15 +105,25 @@ export function startBoss(type, D, i, ps, opt = {}) {
     () => alive(f),
     'intro',
   );
+  const far = new Map(); // 離れた所から攻撃してきた人と、その時刻
+  if (K.chase) f.onHit = p => K.chase.when(hd(p.location, f.e.location)) && far.set(p.id, now());
   const id = system.runInterval(
     () =>
       safe(() => {
         if (!alive(f)) return;
         f.last = f.e.location;
         const l = f.last;
-        if (!B.air && (hd(l, B.A) > B.A.r + 1.5 || l.y < B.y - 3 || l.y > B.y + 5 || (K.still && hd(l, c) > 0.6)))
-          f.e.teleport(c);
-        if (B.scene || B.busy) return;
+        const home = B.home ?? c; // 歩かないボスの、いまの居場所
+        if (!B.air && (hd(l, B.A) > B.A.r + 1.5 || l.y < B.y - 3 || l.y > B.y + 5 || (K.still && hd(l, home) > 0.6)))
+          f.e.teleport(home);
+        if (B.scene) return;
+        // 離れた所から攻撃してきた人には、技の間も撃ち返す
+        if (K.chase && !B.quiet && !f.invul && now() >= (B.chaseAt ?? 0)) {
+          const q = inA(B).filter(p => now() - far.get(p.id) < 60);
+          if (q.length) B.chaseAt = now() + K.chase.every(B);
+          for (const p of q) K.chase.run(B, p);
+        }
+        if (B.busy) return;
         if (B.phase < K.phases.length && foeR(f) <= K.phases[B.phase].at) {
           const p = K.phases[B.phase++];
           run(p.run(B), 20);

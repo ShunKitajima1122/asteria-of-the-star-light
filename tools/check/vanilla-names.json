@@ -20,6 +20,7 @@
     "ambient.weather.lightning.impact",
     "ambient.weather.thunder",
     "beacon.activate",
+    "beacon.ambient",
     "beacon.power",
     "block.barrel.open",
     "block.bell.hit",

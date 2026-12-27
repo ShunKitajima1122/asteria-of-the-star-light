@@ -97,11 +97,15 @@ const signals = id => {
 };
 /** 音ごとに、直前の合図から何ティックおくれて鳴ったか */
 const lateness = (sounds, beats) => sounds.map(s => s.t - Math.max(...beats.filter(t => t <= s.t)));
-const took = { skill: 0, melee: 0, n: 0, max: 0 };
-probe.hurt = (p, d, k) => {
+const took = { skill: 0, melee: 0, n: 0, max: 0, dark: 0, back: 0 };
+probe.hurt = (p, d, k, m) => {
   took[k] += d;
   took.n++;
   took.max = Math.max(took.max, d / S(p).maxHp);
+  if (m === 3.4) took.dark++; // ノクス真体の、世界を呑む闇
+};
+probe.shot = o => {
+  if (o.src?.type === 'boss_nox2' && o.target) took.back++; // 撃ち返す弾
 };
 const hist = [];
 w.afterEvents.entityHurt.subscribe(e => {
@@ -137,6 +141,24 @@ w.beforeEvents.entityHurt.subscribe(ev => {
 const zones = [];
 probe.hazard = (s, d, m) => {
   if (m) zones.push({ s, end: now() + d + 2, m });
+};
+/** 床をなぎ払う光。いちばん新しい1つ */
+let beam = null;
+probe.sweep = o => (beam = { ...o, t0: now() });
+/** 光が n ティックあとに l を通るなら、光の回る向きを返す */
+const swept = (l, n) => {
+  const b = beam,
+    k = b ? now() + n - b.t0 - b.warn : 0;
+  if (k <= 0 || k > b.life) return 0;
+  // 回りはじめの20ティックは、だんだん速くなる(core/combat.js の sweep)
+  const a = b.a0 + b.turn * (k < 20 ? (k * (k + 1)) / 40 : k - 9.5),
+    x = l.x - b.l.x,
+    z = l.z - b.l.z;
+  for (let i = 0; i < b.n; i++) {
+    const d = rotY({ x: 1, z: 0 }, a + (i * 360) / b.n);
+    if (x * d.x + z * d.z > 0 && Math.abs(x * d.z - z * d.x) < b.w + 0.4) return Math.sign(b.turn);
+  }
+  return 0;
 };
 const d0 = () => w.getDimension('overworld');
 const area = (id, x0, z0, x1, z1) =>
@@ -188,7 +210,7 @@ const tp = async (p, l) => {
   p.teleport({ x: l.x, y: l.y, z: l.z }, { rotation: { x: 0, y: l.yaw ?? 0 } });
   await wait(12);
 };
-/** 予兆をよける賢さ dodge(0〜1) をもつ戦闘ボット。1回=2tick */
+/** 予兆をよける賢さ dodge(0〜1) をもつ戦闘ボット。1回=2tick。stay: この場所のそばを離れない */
 function bot(p, o = {}) {
   const r = P(p);
   if (r.ko || r.scene || !p.isValid) return;
@@ -207,6 +229,20 @@ function bot(p, o = {}) {
   const f = [...foes.values()]
     .filter(f => alive(f) && !f.invul && d3(f.e.location, l) < (o.range ?? 30))
     .sort((a, b) => hd(a.e.location, l) - hd(b.e.location, l))[0];
+  const side = p.isOnGround && beam && (swept(l, 3) || swept(l, 5));
+  if (side) {
+    // 回る光は、向かってくるほうへ走りながら跳び越える。光1つに、気づくのは1回だけ
+    if (t - (B.hop ?? 0) > 14) {
+      B.hop = t;
+      B.leap = Math.random() < (o.dodge ?? 0.75);
+    }
+    if (B.leap) {
+      p.moveToLocation(add(l, rotY(dirTo(beam.l, l), -90 * side), 5), { speed: 1 });
+      p.jump();
+      B.walk = t;
+      return f;
+    }
+  }
   const z = zones.find(z => z.end > t && inside(z.s, l));
   if (z) {
     if (!B.seen.has(z)) {
@@ -235,6 +271,16 @@ function bot(p, o = {}) {
       B.walk = t;
       return f;
     }
+  }
+  if (o.stay) {
+    if (hd(l, o.stay) > 3) p.moveToLocation(o.stay, { speed: 1 });
+    else p.stopMoving();
+    B.walk = t;
+    if (f && r.d.cls !== 'sword') {
+      p.lookAtEntity(f.e);
+      basic(p);
+    }
+    return f;
   }
   if (!f) return null;
   const q = f.e.location,
@@ -1867,16 +1913,18 @@ const T = {
         n = B.type;
       await until(() => !D.boss?.scene, 400);
       if (mode === 'nox2') {
-        B.phase = 9;
+        B.phase = B.K.phases.length;
         setFoeR(B.f, 0.004);
       }
       const t1 = now();
       let dd = d.dead,
         tries = 1;
       const seen = new Set();
+      /** 世界を呑む闇が来る間は、画面の指示どおり、灯籠を1つともして、そのそばで待つ */
+      const shelter = () => (D.boss?.tipT ? R.lamps.find((_, j) => D.boss.lamps[j]) : null);
       const watch = sys.runInterval(() => {
         if (D.boss?.last) seen.add(D.boss.type + '.' + D.boss.last);
-        if (D.boss?.lamps?.some(v => !v) && now() % 40 < 2) {
+        if (D.boss?.lamps?.some(v => !v) && !shelter() && now() % 40 < 2) {
           const j = D.boss.lamps.findIndex(v => !v);
           const l = R.lamps[j];
           if (hd(p.location, l) > 2.6) p.teleport({ x: l.x + 0.8, y: l.y, z: l.z + 0.8 });
@@ -1885,12 +1933,13 @@ const T = {
         }
       }, 2);
       let nx = t1 + 300;
-      while (!D.beaten[i] && now() - t1 < 20 * (i === 5 ? 260 : 150)) {
+      // 最後のボスは、2つの形態を続けて倒すので長い(剣で3分ほど)
+      while (!D.beaten[i] && now() - t1 < 20 * (i === 5 ? 340 : 150)) {
         if (mode === 'nox1' && D.boss?.type === 'boss_nox2') {
           ok(true, '第一形態を倒す', { sec: (now() - t1) / 20, 挑戦: tries, 薬: P(p).B.pot });
           return;
         }
-        bot(p, { range: 60 });
+        bot(p, { range: 60, stay: shelter() });
         await wait(2);
         if (now() > nx) {
           nx += 300;
@@ -1940,6 +1989,8 @@ const T = {
         },
         使った技: [...seen].map(x => x.split('.')[1]),
       });
+      if (i === 5) ok(!took.dark, 'ともした灯籠のそばで待てば、世界を呑む闇を受けない', took.dark);
+      if (i === 5 && cls !== 'sword') ok(took.back, '離れた所から攻撃すると、真体が撃ち返してくる', took.back);
     };
     if (mode === 'walk') return;
     if (mode === 'nox1') return void (await boss(5));
