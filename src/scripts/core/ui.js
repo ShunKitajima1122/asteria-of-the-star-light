@@ -98,6 +98,7 @@ export async function modal(p, title, fields, submit = '決定') {
     const t = percent(x.t);
     if (x.k === 'toggle') f.toggle(t, { defaultValue: !!x.v });
     else if (x.k === 'slider') f.slider(t, x.min, x.max, { valueStep: x.step ?? 1, defaultValue: x.v ?? x.min });
+    else if (x.k === 'text') f.textField(t, '', { defaultValue: String(x.v ?? '') });
     else f.dropdown(t, x.list.map(percent), { defaultValueIndex: x.v ?? 0 });
   }
   f.submitButton(percent(submit));

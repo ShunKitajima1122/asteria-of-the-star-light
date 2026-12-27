@@ -124,14 +124,20 @@ say(...(spots.length ? many(spots, 25) : ['- 変わっていません']));
 // ---- パックの中身 ----
 say('', '### パックの中のファイル');
 const files = [],
-  // 識別番号は、確認用のワールドかどうかで変わるので、比べない
+  // 識別番号とデバッグの画面は、確認用のワールドかどうかで変わるので、比べない
   body = f =>
     f.endsWith('/manifest.json')
-      ? Buffer.from(fs.readFileSync(f, 'utf8').replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, ''))
-      : fs.readFileSync(f);
+      ? Buffer.from(
+          fs
+            .readFileSync(f, 'utf8')
+            .replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, '')
+            .replace('/debug_main.js', '/main.js'),
+        )
+      : fs.readFileSync(f),
+  list = d => new Set(walk(d).filter(f => !/^scripts\/debug/.test(f)));
 for (const pack of ['BP', 'RP']) {
-  const p = new Set(walk(`${OLD}/${pack}`)),
-    q = new Set(walk(`${NEW}/${pack}`));
+  const p = list(`${OLD}/${pack}`),
+    q = list(`${NEW}/${pack}`);
   for (const f of [...new Set([...p, ...q])].sort()) {
     const mark = !p.has(f)
       ? '追加'

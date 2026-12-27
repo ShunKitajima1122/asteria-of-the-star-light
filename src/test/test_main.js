@@ -10,7 +10,7 @@ import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, yawOf, loaded 
 import { foes, alive, foeR, setFoeR, strike, probe, inside, spawnFoe, removeFoe } from './core/combat.js';
 import { STEP, MAIN, SUBS, STAR_REWARDS } from './data/quests.js';
 import { STARS, STAR_LATER } from './data/stars.js';
-import { TIMES, NIGHT, LIGHT_IDS, CHEST_LOOT, CHEST_FIXED } from './data/world.js';
+import { TIMES, NIGHT, LIGHTS, LIGHT_IDS, CHEST_LOOT, CHEST_FIXED } from './data/world.js';
 import { S, hpR, hpC, full, refresh, give, count, gainExp, need, hp } from './core/stats.js';
 import { DG } from './systems/dungeon.js';
 import { entOf, touch, syncEntities, undefine, has } from './systems/entities.js';
@@ -27,7 +27,7 @@ import { consume } from './systems/player.js';
 import { gearSync } from './systems/gear.js';
 import { skillsOf, CLASSES, SKILLS } from './data/classes.js';
 import { ACCS } from './data/items.js';
-import { objective, main, subState, subFinish, markOf, awaited } from './systems/quest.js';
+import { objective, main, subState, subFinish, markOf, awaited, cleared } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
 import { base, BOSSES } from './data/enemies.js';
 const w = mc.world,
@@ -48,6 +48,8 @@ const until = async (f, max = 400, n = 2) => {
   return false;
 };
 let prefs = [];
+/** 数や段階を決める画面に入れる値を、書きこむ欄の並びから決める関数。なければ、はじめの値(つまみは最大) */
+let fill = null;
 /** 画面に出た文 */
 const read = [];
 /** 2行に収まらないか、色の付いたボタンの字 */
@@ -56,7 +58,8 @@ auto.fn = (p, s) => {
   read.push(s.body ?? '');
   for (const b of s.buttons ?? []) if (rows(b) > 2 || tinted(b)) long.add(b);
   if (s.kind === 'page') return { selection: 0 };
-  if (s.kind === 'modal') return { formValues: s.fields.map(f => (f.k === 'slider' ? f.max : (f.v ?? 0))) };
+  if (s.kind === 'modal')
+    return { formValues: fill?.(s.fields) ?? s.fields.map(f => (f.k === 'slider' ? f.max : (f.v ?? 0))) };
   // 眠っている人に用があるときは、起こす
   if (s.buttons[0] === '起こす') return { selection: 0 };
   for (const r of prefs) {
@@ -552,6 +555,254 @@ const T = {
       old(12),
     ]);
     ok(renew({ v: 2, main: 7 }).main === 7, 'いまの版の記録は、変えない');
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** デバッグの画面(確認用のワールドにだけ付く)で、物語の地点へ順に移る。part: 0=ヴォルガの手前まで 1=そのあと、前へ戻るまで */
+  async debug(part) {
+    await area('t', -24, -24, 24, 40);
+    await area('s', -8, 200, 8, 224);
+    await wait(20);
+    const { POINTS, start } = await import('./debug.js'),
+      { openMenu } = await import('./systems/menu.js'),
+      { placeOf } = await import('./systems/warp.js'),
+      p = await join('Debug'),
+      W = WD(),
+      r = () => P(p),
+      list = POINTS.filter(o => !o.again && !o.run),
+      cut = list.findIndex(o => o.dg === 'volcano'),
+      spot = o => (typeof (o.to ?? 'town') === 'string' ? placeOf(o.to ?? 'town') : o.to),
+      lit = () => LIGHT_IDS.filter(k => d0().getBlock(MD.beacons[k])?.typeId.includes(MD.beacons[k].glass)).length,
+      book = () => p.getComponent('minecraft:inventory').container.getItem(8)?.typeId;
+    let near = false;
+    /** 画面から、地点 o へ移る */
+    const jump = async (o, ...first) => {
+      const l = spot(o);
+      if (near) w.tickingAreaManager.removeTickingArea('p');
+      await area('p', l.x - 30, l.z - 30, l.x + 30, l.z + 30);
+      near = true;
+      pf(/デバッグ/, ...first, /物語の地点/, new RegExp('^' + o.t), /強さも合わせて/);
+      await openMenu(p);
+      return until(() => !r().warping && hd(p.location, l) < 2, 200);
+    };
+    await begin(p);
+    await wait(30);
+    ok(!book(), '配布用のワールドでは、職業を選ぶまで手帳がない', book());
+    start();
+    ok(await until(() => book() === 'aster:notebook', 60), '確認用のワールドでは、はじめから手帳がある', book());
+    for (const [i, o] of (+part ? list.slice(cut) : list.slice(0, cut)).entries()) {
+      const l = spot(o),
+        name = o.t.replace('\n', '・'),
+        had = o.dg && DG[o.dg];
+      r().invul = now() + 1e6;
+      const there = await jump(o, ...(i ? [] : [/剣士/, /この力/]));
+      r().invul = now() + 1e6;
+      await wait(50);
+      const d = r().d,
+        q = p.location,
+        sky = o.to === 'cape' || W.dawn ? null : o.dg === 'castle' || o.to === 'castle' ? NIGHT : TIMES[o.lit];
+      ok(
+        there && Math.abs(q.y - l.y) < 1.2 && hd(q, l) < 2 && d.main === o.main && !!objective(p).t,
+        `「${name}」へ移れる`,
+        [there, d.main, o.main, ...['x', 'y', 'z'].map(k => +(q[k] - l[k]).toFixed(1)), objective(p).t],
+      );
+      ok(
+        lit() === o.lit && Object.keys(W.lights).length === o.lit && (sky === null || w.getTimeOfDay() === sky),
+        '　星台の灯と空の明るさが、その地点の物になる',
+        [lit(), o.lit, w.getTimeOfDay(), sky],
+      );
+      ok(d.cls === 'sword' && d.lv === o.fit[0] && d.wT === o.fit[1] && d.aP === o.fit[4] && !d.ap, '　強さもそろう', [
+        d.lv,
+        d.wT,
+        d.wP,
+        d.aT,
+        d.aP,
+        d.ap,
+        d.sp,
+        d.st,
+        d.sk,
+      ]);
+      if (!had) continue;
+      // ボスの手前からは、戦わずにボスの部屋へ入れて、ボスが現れる
+      const R = had.R,
+        room = R[o.main > STEP.ZEPHYR ? 5 : 4],
+        type = o.main > STEP.ZEPHYR ? 'boss_nox' : o.dg === 'castle' ? 'boss_zephyr' : LIGHTS[o.dg].boss;
+      ok(
+        R.every((x, j) => ['boss', 'miniboss'].includes(x.kind) || had.open.has(j)),
+        '　ボスの部屋まで、扉が開いている',
+        [...had.open],
+      );
+      await area('b', room.x - 24, room.z - 24, room.x + 24, room.z + 24);
+      await tp(p, room.arrive ?? { x: room.x, y: room.boss.y, z: room.z });
+      ok(await until(() => had.boss?.type === type, 200), '　部屋へ入ると、ボスが現れる', had.boss?.type);
+      w.tickingAreaManager.removeTickingArea('b');
+    }
+    const by = main => list.find(o => o.main === main),
+      vis = visit(p);
+    ok(!Object.values(DG).some(D => D.boss), '移ると、前の戦いは終わる');
+    if (!+part) {
+      await jump(by(STEP.SMITH));
+      pf();
+      await vis('smith');
+      ok(r().d.main === STEP.FORGE, '移った先から、物語の続きを遊べる(ガンドに会う)', r().d.main);
+    } else {
+      ok(W.dawn && W.bridge && W.done.zephyr && W.done.sword && w.gameRules.doDayLightCycle, '物語のあとの世界になる');
+      await jump(by(STEP.DAWN));
+      await wait(40);
+      ok(residents.get('elder').call === DAWN.elder, '夜明けの朝は、街の人が広場に集まっている');
+      pf();
+      await vis('elder');
+      ok(r().d.main === STEP.FREE, '移った先から、物語の続きを遊べる(長老に知らせる)', r().d.main);
+      // 結末の場面
+      const o = POINTS.find(o => o.run);
+      await jump(o);
+      ok(await until(() => r().scene, 200), '結末の場面が始まる');
+      r().skip = true;
+      ok(
+        await until(() => r().d.main === STEP.DAWN && !r().scene, 1200),
+        '場面が終わると、夜明けの朝になる',
+        r().d.main,
+      );
+      // 前の地点へ戻る
+      await jump(by(STEP.FOREST));
+      await wait(100);
+      ok(
+        !W.dawn && !W.bridge && !W.done.zephyr && !W.done.sword && !lit() && !r().d.flags.end && !cleared(r().d),
+        '物語の前のほうへも戻れる',
+        [W.dawn, W.bridge, W.done, lit()],
+      );
+      ok(w.getTimeOfDay() === TIMES[0] && !w.gameRules.doDayLightCycle, '空も、はじめの夕暮れに戻る', w.getTimeOfDay());
+    }
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** デバッグの画面で、お金・強さ・持ち物・頼みごとなどを決める */
+  async debugSet() {
+    await area('t', -24, -24, 24, 40);
+    await wait(20);
+    const { start } = await import('./debug.js'),
+      { openMenu } = await import('./systems/menu.js'),
+      { hurtPlayer } = await import('./core/combat.js'),
+      p = await join('Debug', MD.warps.town);
+    await begin(p);
+    await tp(p, MD.warps.town);
+    setup(p, 'bow', 5, 1, 0, 1, 0);
+    const r = P(p),
+      d = r.d,
+      f0 = auto.fn;
+    let buttons = [];
+    auto.fn = (q, s) => {
+      buttons.push(...(s.buttons ?? []));
+      return f0(q, s);
+    };
+    d.main = STEP.LIGHTS;
+    /** 手帳を開いて、書かれた順にボタンを押す。v は、書きこむ値 */
+    const press = async (l, v = null) => {
+      fill = v && (() => v);
+      buttons = [];
+      pf(...l);
+      await openMenu(p);
+      fill = null;
+      await wait(4);
+    };
+    await press([]);
+    ok(!buttons.includes('デバッグ'), '配布用のワールドの手帳には、デバッグがない');
+    await import('./debug_main.js'); // 確認用のワールドの入口。始める合図(worldLoad)はもう過ぎているので、下で始める
+    start();
+    await press([/デバッグ/]);
+    ok(buttons.includes('デバッグ') && buttons.includes('お金と点'), '確認用のワールドの手帳から、デバッグを開ける');
+
+    await press([/デバッグ/, /お金と点/], ['１２,３４５', '7', '99999']);
+    ok(d.gold === 12345 && d.ap === 7 && d.sp === 999, 'お金と点を決められる。全角と「,」も読み、上限で止める', [
+      d.gold,
+      d.ap,
+      d.sp,
+    ]);
+    await press([/デバッグ/, /お金と点/], ['たくさん', '1', '1']);
+    ok(d.gold === 12345 && d.ap === 7, '数字でなければ、変えない', [d.gold, d.ap]);
+
+    await press([/デバッグ/, /強さと装備/], [20, 3, 5, 2, 1, 1]);
+    const eq = i => p.getComponent('minecraft:inventory').container.getItem(i)?.typeId,
+      chest = () => p.getComponent('minecraft:equippable').getEquipment(mc.EquipmentSlot.Chest)?.typeId;
+    ok(
+      [d.lv, d.wT, d.wP, d.aT, d.aP].join() === '20,4,5,3,1' && eq(0) === 'aster:bow_4' && chest() === 'aster:chest_3',
+      'レベルと装備を決めると、持ち物も変わる',
+      [d.lv, d.wT, d.wP, d.aT, d.aP, eq(0), chest(), p.level],
+    );
+    ok(
+      p.level === 20 &&
+        !d.ap &&
+        Object.values(d.st).reduce((a, b) => a + b) === 60 &&
+        Object.values(d.sk).some(l => l > 1),
+      '点は、レベルの分が割りふられる',
+      [p.level, d.ap, d.sp, d.st, d.sk],
+    );
+    await press([/デバッグ/, /強さと装備/], [10, 1, 0, 1, 0, 2]);
+    ok(d.lv === 10 && d.ap === 30 && !Object.keys(d.sk).length, '割りふらずに残すこともできる', [d.lv, d.ap, d.sp]);
+    await press([/デバッグ/, /強さと装備/], [30, 4, 0, 4, 0, 0]);
+    ok(d.lv === 30 && d.ap === 30, '点を変えないこともできる', [d.lv, d.ap]);
+
+    await press([/デバッグ/, /素材/, /すべての素材/], ['50']);
+    await press([/デバッグ/, /素材/, /狼の牙/], ['3']);
+    ok(d.mats.fang === 3 && d.mats.night === 50 && d.mats.gel === 50, '素材の数を決められる', d.mats);
+    await press([/デバッグ/, /道具/, /^上回復薬/], ['20']);
+    const many = count(p, 'potion_m');
+    await press([/デバッグ/, /道具/, /^上回復薬/], ['0']);
+    ok(many === 20 && !count(p, 'potion_m'), '道具の数を決められる。0にもできる', [many, count(p, 'potion_m')]);
+    await press([/デバッグ/, /道具/, /装飾品/]);
+    ok(d.accOwn.length === Object.keys(ACCS).length, '装飾品をすべて手に入れられる', d.accOwn.length);
+
+    // 戦い
+    const at = MD.warps.town,
+      golem = () => spawnFoe('lava_golem', { x: at.x + 3, y: at.y, z: at.z });
+    let g = golem();
+    ok(strike(p, g, 1) > 0 && alive(g), 'ふつうは、一撃では倒せない', foeR(g));
+    await press([/デバッグ/, /戦い/, /相手の体力/], [25]);
+    ok(Math.abs(foeR(g) - 0.25) < 0.01, '相手の体力を決められる', foeR(g));
+    r.invul = 0;
+    await press([/デバッグ/, /戦い/, /傷つかない/, /一撃で倒す/, /使い放題/]);
+    await wait(20);
+    r.d.mp = 1;
+    r.cd.gale = now() + 999;
+    r.mercy = 0;
+    const hurt = hurtPlayer(p, g, 5);
+    strike(p, g, 1);
+    await wait(12);
+    ok(!hurt && !alive(g), '「入」にすると、傷つかず、一撃で倒せる', [hurt, alive(g)]);
+    ok(r.d.mp > 1 && !r.cd.gale, 'MPと待ち時間も、もとに戻る', [r.d.mp, r.cd]);
+    await press([/デバッグ/, /戦い/, /傷つかない/, /一撃で倒す/, /使い放題/]);
+    r.invul = 0;
+    r.mercy = 0;
+    full(p);
+    g = golem();
+    const again = hurtPlayer(p, g, 0.1);
+    strike(p, g, 1);
+    ok(again > 0 && alive(g), '「切」にすると、もとの戦いに戻る', [again, foeR(g)]);
+    removeFoe(g);
+
+    // 頼みごと: 押すたびに、次の段階へ進む
+    const steps = [],
+      turn = () => press([/デバッグ/, /^頼みごと/, /トト/]);
+    for (let i = 0; i < 4; i++) {
+      if (!i) d.mats.gel = 0;
+      await turn();
+      steps.push(subState(d, 'toto') + (happened('gift_toto') ? '+' : ''));
+    }
+    ok(steps.join() === 'active,ready,done+,open', '頼みごとの段階を進め、はじめに戻せる', steps);
+    await press([/デバッグ/, /^頼みごと/, /すべて終える/]);
+    ok(
+      Object.keys(SUBS).every(k => d.sub[k] === 'done' && happened('gift_' + k)),
+      '頼みごとを、すべて終えられる',
+    );
+    d.chests = [1, 2];
+    await press([/デバッグ/, /宝箱/, /^星のかけら/]);
+    await press([/デバッグ/, /宝箱/, /^宝箱/]);
+    ok(d.stars.length === MD.stars.length && !d.chests.length, '星のかけらと宝箱の様子を決められる', [
+      d.stars.length,
+      d.chests,
+    ]);
+    await press([/デバッグ/, /街の時/, /休みどき/]);
+    ok(phase() === 3, '街の時を決められる', phase());
+    await press([/デバッグ/, /職業を変える/, /魔導士/, /この力/]);
+    ok(d.cls === 'mage' && eq(0) === 'aster:staff_5' && !d.ap, '職業を変えられる', [d.cls, eq(0), d.ap]);
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** 灯火モード(HPの上限が1)を、選んで、倒れて、やり直してやめるまで */

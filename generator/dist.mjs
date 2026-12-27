@@ -97,8 +97,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const stage = B('stage');
   assemble(stage);
   const files = walk(stage);
-  const bad = files.filter(([n]) => /test/i.test(path.basename(n)));
-  if (bad.length) throw new Error('テスト用ファイルが混ざっています: ' + bad.map(f => f[0]));
+  // デバッグの画面があってよいのは、確認用のワールドだけ
+  const bad = files.filter(([n]) => (TRIAL ? /test/i : /test|debug/i).test(path.basename(n)));
+  if (bad.length) throw new Error('配ってはいけないファイルが混ざっています: ' + bad.map(f => f[0]));
   const man = JSON.parse(fs.readFileSync(path.join(stage, 'behavior_packs/Asteria_BP/manifest.json'), 'utf8'));
   if (JSON.stringify(man).includes('beta')) throw new Error('ベータ版APIへの依存が残っています');
   if (!files.some(([n]) => n.endsWith('sounds/aster/town.ogg'))) throw new Error('曲が入っていません(assets/music)');

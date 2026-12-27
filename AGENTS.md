@@ -17,7 +17,7 @@
 | --- | --- |
 | `npm ci` | 開発用の部品を入れる（最初に1回） |
 | `npm run build` | 世界・パック・ガイドを作り直す（約30秒）。世界の検査で問題が見つかると、場所を出して止まる |
-| `npm run build -- --trial 印` | 実際のゲームで確かめるための `dist/Asteria-印.mcworld` を作る |
+| `npm run build -- --trial 印` | 実際のゲームで確かめるための `dist/Asteria-印.mcworld` を作る。手帳に[デバッグ機能](docs/testing.md#デバッグ機能)が付き、物語の好きな地点から試せる |
 | `npm run check` | パックを作り直し、書式・型・参照・粒子・画面の文字などを調べる（約5秒） |
 | `npm run docs` | 仕様書（`docs/spec.html`）を、いまのコードと文から作り直す |
 | `npm test` | 公式サーバーで自動プレイの試験をすべて動かす。`npm test -- town farm` で一部だけ、`-- --list` で一覧 |
@@ -61,6 +61,7 @@
 | `src/scripts/core/` | 戦闘、能力値、保存、画面、見た目と音、共通の部品 |
 | `src/scripts/systems/` | 迷宮の進行、敵のAI、住人の暮らし、会話、店、物語の場面、ワープなど |
 | `src/scripts/bosses/` | ボス戦の進行と技 |
+| `src/debug/` | 手帳の「デバッグ」の画面。確認用のワールドにだけ入り、配布物には入らない。`import` は `src/scripts` から見た場所で書く |
 | `src/test/test_main.js` | 自動プレイの台本。配布物には入らない |
 | `tools/` | 点検・試験・絵にする道具・比べる道具・仕様書を作る道具・配布ファイルのまとめ |
 | `docs/spec.html` | 仕様書。物語・住人・台詞・敵・迷宮・職業の一覧。人がブラウザーで読む物で、とても大きい。中身を調べるときは、もとの `tools/docs/pages/`（手で書いた文）と `src/scripts/data/`（表のもと）を読む |

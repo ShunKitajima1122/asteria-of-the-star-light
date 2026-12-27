@@ -30,10 +30,15 @@ import G from '../data/glyph.js';
 const brief = o => o.tip ?? o.desc;
 const pct = v => (v * 100).toFixed(1).replace('.0', '') + '%';
 const end = { t: 'もどる', i: 'm_exit', v: 'end' };
+/** 手帳に足すボタン。確認用のワールドに付く、デバッグの画面(src/debug)のための口で、配布用では、いつも空 */
+export const extra = [];
 export const openMenu = p =>
   session(p, () => {
     const d = P(p).d;
-    if (!d.cls) return pages(p, '灯守の手帳', ['最初のページは、まだ白紙だ。\n光る精霊トモリに話しかけよう。']);
+    if (!d.cls) {
+      const t = '最初のページは、まだ白紙だ。\n光る精霊トモリに話しかけよう。';
+      return extra.length ? menu(p, '灯守の手帳', t, [...extra.map(b => b(p)), end]) : pages(p, '灯守の手帳', [t]);
+    }
     return loop(p, () => {
       const o = objective(p),
         s = S(p);
@@ -57,6 +62,7 @@ export const openMenu = p =>
           { t: '魔物図鑑', i: 'm_book', f: () => book(p) },
           { t: '遊び方', i: 'm_help', f: () => help(p) },
           { t: '設定', i: 'm_gear', f: () => options(p) },
+          ...extra.map(b => b(p)),
           { t: 'とじる', i: 'm_exit', v: 'end' },
         ],
       };
@@ -64,6 +70,11 @@ export const openMenu = p =>
   });
 const upCost = l => l;
 const canUp = d => learned(d).some(k => (d.sk[k] ?? 1) < SKILL_MAX && d.sp >= upCost(d.sk[k] ?? 1));
+/** 残っている能力点を、職業に合わせて割りふる */
+export const spread = d => {
+  const a = CLASSES[d.cls].auto.filter(k => k !== 'vit' || !d.flags.frail);
+  for (let i = Object.values(d.st).reduce((x, y) => x + y, 0); d.ap > 0; d.ap--) d.st[a[i++ % a.length]]++;
+};
 const growth = p =>
   loop(p, () => {
     const d = P(p).d,
@@ -77,12 +88,7 @@ const growth = p =>
           i: 'm_star',
           f: () => {
             if (!d.ap) return void tell(p, '§7能力点は残っていません。レベルを上げると3点もらえます。');
-            const a = CLASSES[d.cls].auto.filter(k => k !== 'vit' || !d.flags.frail);
-            let i = Object.values(d.st).reduce((x, y) => x + y, 0);
-            while (d.ap > 0) {
-              d.st[a[i++ % a.length]]++;
-              d.ap--;
-            }
+            spread(d);
             applied(p, '能力点を割りふった。');
           },
         },

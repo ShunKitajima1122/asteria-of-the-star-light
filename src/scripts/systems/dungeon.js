@@ -507,6 +507,18 @@ export function placeExit(D, l, to) {
   });
   fx.beam(l, 'cyan', 5, 1.2, 1.5);
 }
+/** ボスの直前まで、部屋を開けておく。past を付けると、城は、ゼフィルを倒したあとになる */
+export function openUp(D, past) {
+  D.dirty = true;
+  D.R.forEach((r, i) => {
+    if (r.kind !== 'boss' && r.kind !== 'miniboss') D.open.add(i);
+  });
+  if (past) {
+    D.beaten[4] = true;
+    D.open.add(4);
+  }
+  syncGates(D, true);
+}
 /** 追憶の戦い: ボスの直前まで開いた状態で始める */
 export function rematch(p, k) {
   const D = DG[k];
@@ -516,15 +528,7 @@ export function rematch(p, k) {
   }
   reset(D);
   D.rematch = true;
-  D.dirty = true;
-  D.R.forEach((r, i) => {
-    if (r.kind !== 'boss' && r.kind !== 'miniboss') D.open.add(i);
-  });
-  if (k === 'castle') {
-    D.beaten[4] = true;
-    D.open.add(4);
-  }
-  syncGates(D, true);
+  openUp(D, k === 'castle');
   warpTo(p, k === 'castle' ? D.R[5].arrive : placeOf('d_' + k));
   tell(p, '§5あの日の戦いが、よみがえる……。');
 }

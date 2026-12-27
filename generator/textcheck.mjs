@@ -59,7 +59,8 @@ export function checkIcons(glyph, sheet) {
   if (bad.length) throw new Error('アイコンの幅の検査で問題が見つかりました\n' + bad.join('\n'));
   return used.size;
 }
-export function checkText(BP, RP, glyph) {
+/** scripts: スクリプトのフォルダー  packs: パックのフォルダー */
+export function checkText(scripts, packs, glyph) {
   const bad = [];
   let n = 0;
   const see = (t, at) => {
@@ -70,7 +71,7 @@ export function checkText(BP, RP, glyph) {
       if (OVERLAP.includes(c))
         bad.push(`${at}: 「${c}」は、画面では前の文字に重なります(別の漢字か、ひらがなにしてください)`);
   };
-  for (const f of walk(path.join(BP, 'scripts'))) {
+  for (const f of scripts.flatMap(walk)) {
     const at = path.basename(f);
     if (!f.endsWith('.js') || at === 'glyph.js') continue;
     const t = bare(fs.readFileSync(f, 'utf8'));
@@ -83,7 +84,7 @@ export function checkText(BP, RP, glyph) {
     if (at !== 'combat.js' && /\bG\.tag/.test(t)) bad.push(`${at}: 名札用の記号(tag…)は、画面には出せません`);
   }
   for (const [k, v] of Object.entries(glyph)) if (!k.startsWith('tag') && !isIcon(v)) see(v, 'glyph.' + k);
-  for (const d of [BP, RP])
+  for (const d of packs)
     for (const f of fs.existsSync(path.join(d, 'texts')) ? walk(path.join(d, 'texts')) : [])
       see(fs.readFileSync(f, 'utf8'), path.basename(f));
   if (bad.length)

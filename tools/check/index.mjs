@@ -4,7 +4,7 @@
 import fs from 'fs';
 import path from 'path';
 import { spawn } from 'child_process';
-import { ROOT, args, readJson } from '../lib/files.mjs';
+import { ROOT, args, readJson, walk } from '../lib/files.mjs';
 import { checkPacks } from './packs.mjs';
 import { checkParticles } from './particles.mjs';
 import { checkRepo, checkWorldAge } from './repo.mjs';
@@ -82,6 +82,13 @@ await Promise.all([
     return r.bad;
   }),
   item('粒子の書き方', () => checkParticles(RP).bad),
+  // デバッグの画面(src/debug)と試験の台本は、配る物に入れない
+  item('配布用のパックに、確認用の物が入っていないか', () => {
+    const { entry } = readJson(path.join(BP, 'manifest.json')).modules.find(m => m.type === 'script'),
+      bad = walk(BP).filter(f => /debug|test/i.test(f));
+    if (entry !== 'scripts/main.js') bad.push(`入口が ${entry}`);
+    return bad.map(t => `${t}(generator/packs.mjs)`);
+  }),
   item('住人の一日(居場所の重なり・立ち話・時間割り)', () => checkDay(readJson(path.join(ROOT, 'build/mapdata.json')))),
   item('仕事の音と、手の動きの拍', () => checkBeat()),
   item('夜が明けるまでの、空の明るさ', () => checkSky()),
