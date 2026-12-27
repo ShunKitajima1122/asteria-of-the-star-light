@@ -156,6 +156,8 @@ function watch(f) {
   Object.assign(combat.probe, {
     hazard: (s, delay, mult) => put({ ...s, delay, mult }),
     shock: (_, max, speed, mult) => put({ k: 'shock', max, speed, mult }),
+    sweep: ({ n, turn, warn, life }, mult) =>
+      put({ k: 'sweep', arms: n, turn: Math.abs(turn) * 20, life: life / 20, delay: warn, mult }),
     shot: o => o.src && put({ k: 'shot', speed: o.speed, homing: !!o.homing, mult: o.mult ?? 1 }),
     hurt: (p, d, k, mult) => put({ k: 'hit', mult }),
   });
@@ -219,7 +221,7 @@ export function perform(A, f, phase, d) {
   const { B, c, k } = A;
   for (const x of [...combat.foes.values()]) if (x !== B.f) combat.removeFoe(x);
   combat.clearShots();
-  Object.assign(B, { phase, air: false, tipT: null });
+  Object.assign(B, { phase, air: false, tipT: null, home: null });
   B.lampsOn();
   B.f.mod = 1;
   B.f.e.teleport(c);

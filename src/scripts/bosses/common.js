@@ -20,7 +20,7 @@ import {
   dim,
 } from '../core/util.js';
 import { tell } from '../core/screen.js';
-import { hazard, shock, shoot, alive, foeR, spawnFoe, foes, inside, hurtPlayer } from '../core/combat.js';
+import { hazard, shock, shoot, sweep, alive, foeR, spawnFoe, foes, inside, hurtPlayer } from '../core/combat.js';
 import { P } from '../core/store.js';
 import { fx, snd, VOICE } from '../core/fx.js';
 import { within } from '../systems/place.js';
@@ -63,6 +63,13 @@ export const clampA = (B, l, m = 2) => {
     r = B.A.r - m;
   return d <= r ? l : { x: B.A.x + ((l.x - B.A.x) / d) * r, y: l.y, z: B.A.z + ((l.z - B.A.z) / d) * r };
 };
+/** 場所 l から d の向きへ、ボスの間の端までの長さ */
+export const reach = (B, l, d) => {
+  const x = l.x - B.A.x,
+    z = l.z - B.A.z,
+    q = x * d.x + z * d.z;
+  return Math.sqrt(Math.max(0, q * q - x * x - z * z + (B.A.r + 1) ** 2)) - q;
+};
 /** 円の攻撃 */
 export const circle = (B, l, r, t, m, o = {}) =>
   hazard(B.f, { k: 'circle', l: fl(B, l), r }, t, m, {
@@ -102,14 +109,24 @@ export const cone = (B, d, r, ang, t, m, o = {}) =>
 export const ring = (B, l, r0, r1, t, m, o = {}) =>
   hazard(B.f, { k: 'ring', l: fl(B, l), r0, r1 }, t, m, {
     kb: 0.6,
+    area: q => within(B.D.k, B.i, q, (r1 - r0) / 2),
     ...o,
     then: s => {
       fx.wave(s.l, r1, o.fx ?? 'red', 0.5);
-      snd(o.snd ?? 'random.explode', s.l, 0.8, o.pitch2 ?? 0.8);
+      if (o.vol !== 0) snd(o.snd ?? 'random.explode', s.l, o.vol ?? 0.8, o.pitch2 ?? 0.8);
       o.then?.(s);
     },
   });
 export const wave = (B, l, max, m, o = {}) => shock(B.f, fl(B, l), max, o.sp ?? 0.5, m, o);
+/** 回る光の筋 */
+export const beams = (B, n, turn, warn, life, m, o = {}) => {
+  const l = fl(B, loc(B));
+  sweep(B.f, l, { n, len: 26, w: 0.5, a0: rnd(360 / n), turn, warn, life }, m, {
+    area: q => within(B.D.k, B.i, q, 0.5),
+    reach: d => Math.min(26, reach(B, l, d)),
+    ...o,
+  });
+};
 /** 弾 */
 export const muzzle = B => up(loc(B), B.f.def.box[1] * 0.62);
 export function fire(B, d, o = {}) {

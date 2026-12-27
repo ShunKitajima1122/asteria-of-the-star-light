@@ -67,7 +67,8 @@
 | --- | --- |
 | `P(player)` | プレイヤーごとの情報。`.d` が保存される部分 |
 | `WD()` | ワールド共通の保存される情報（ともした星灯、橋、夜明けなど） |
-| `spawnFoe` `strike` `hurtPlayer` `hazard` `shoot` | 敵を出す、敵にダメージ、プレイヤーにダメージ、予兆のある範囲攻撃、弾 |
+| `spawnFoe` `strike` `hurtPlayer` | 敵を出す、敵にダメージ、プレイヤーにダメージ |
+| `hazard` `shock` `sweep` `shoot` | 予兆のある範囲攻撃、広がる衝撃波、床を回る光、弾 |
 | `define` | 住人や仕掛けを置く。消えていれば出し直し、重複は消す |
 | `banner` `tell` `note` `footer` | 中央の見出し、チャット、画面の下の短い知らせ、画面の下の表示 |
 | `menu` `loop` `session` | 選ぶ画面 |

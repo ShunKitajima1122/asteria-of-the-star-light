@@ -1,5 +1,5 @@
 // 敵とボスの表。範囲・予兆・威力は、技を実際に動かした記録(game.mjs)から作る
-import { DATA, BOSS, SPECIAL, SHOT, REACH, arena, perform, special, foe } from './game.mjs';
+import { DATA, BOSS, SPECIAL, SHOT, REACH, arena, perform, player, special, foe } from './game.mjs';
 import * as NOTE from './notes.mjs';
 import { code, facts, h, join, link as goto, part, pic, row, table } from './html.mjs';
 import { dungeon, fix, foe as link, light, mat, num, pct, region } from './text.mjs';
@@ -16,11 +16,13 @@ const KEYS = {
     line: ['w'],
     cone: ['r', 'ang'],
     shock: ['max'],
+    sweep: ['arms'],
     shot: ['speed', 'homing'],
     hit: [],
     summon: ['id'],
   },
-  key = o => [o.k, ...KEYS[o.k].map(x => o[x]), o.delay, o.mult].join();
+  kind = o => [o.k, ...KEYS[o.k].map(x => o[x]), o.mult].join(),
+  key = o => [kind(o), o.delay].join();
 /** 1回の記録を、同じ攻撃ごとに数える */
 function tally(log) {
   const m = new Map(),
@@ -37,14 +39,16 @@ function tally(log) {
 }
 const range = ([a, b], f = 0) => (fix(a, f) === fix(b, f) ? `${fix(a, f)}` : `${fix(a, f)}〜${fix(b, f)}`),
   span = l => [Math.min(...l), Math.max(...l)];
-/** 段階ごとの回数。同じなら1つ、違えば → でつなぐ。はじめの段階で出ない物は「段階2から」 */
+/** 段階ごとの回数。同じなら1つ、違えば → でつなぐ。出ない段階がある物は「段階2から」「段階2まで」 */
 function times(by, unit) {
   const t = by.map(l => range(span(l))),
     from = t.findIndex(x => x !== '0'),
-    rest = t.slice(from),
+    to = t.findLastIndex(x => x !== '0') + 1,
+    rest = t.slice(from, to),
     same = rest.every(x => x === rest[0]);
   return [
     from > 0 && `段階${from + 1}から`,
+    to < t.length && `段階${to}まで`,
     same ? rest[0] !== '1' && `${rest[0]}${unit}` : `${rest.join('→')}${unit}`,
   ].filter(Boolean);
 }
@@ -54,6 +58,7 @@ function shape(g, who) {
   if (g.k === 'line') return `線 長さ${range(g.long)}・左右${g.w}`;
   if (g.k === 'cone') return `扇 ${g.ang}度・半径${g.r}`;
   if (g.k === 'shock') return `衝撃波 ${g.max}マスまで`;
+  if (g.k === 'sweep') return `回る光 ${g.arms}本・${fix(g.life, 1)}秒・1秒に${fix(g.turn)}度`;
   if (g.k === 'shot') return `${g.homing ? '追う弾' : '弾'} 速さ${g.speed}`;
   if (g.k === 'summon') return h`${link(g.id)}を呼ぶ`;
   if (!NOTE.TOUCH[who]) throw new Error(`tools/docs/notes.mjs の TOUCH に、${who} の当たり方の説明がありません`);
@@ -62,10 +67,22 @@ function shape(g, who) {
 /** 段階ごとの記録の並び(1段階につき何回分か)から、攻撃の一覧を作る */
 function attacks(phases, who, count = true) {
   const all = new Map(),
-    sums = phases.map(l => l.map(tally));
+    sums = phases.map(l => l.map(m => [...tally(m).values()])),
+    waits = g =>
+      sums.map(l => [
+        ...new Set(
+          l
+            .flat()
+            .filter(x => kind(x) === kind(g))
+            .map(x => x.delay),
+        ),
+      ]),
+    // 段階ごとに予兆だけが変わる物は、1つにまとめて「予兆25→24」と書く
+    id = g => (waits(g).every(d => d.length < 2) ? kind(g) : key(g));
   for (const m of sums.flat())
-    for (const [k, g] of m) {
-      const a = all.get(k);
+    for (const g of m) {
+      const k = id(g),
+        a = all.get(k);
       if (!a) all.set(k, { ...g, long: [...g.long] });
       else {
         a.t = Math.min(a.t, g.t);
@@ -78,13 +95,14 @@ function attacks(phases, who, count = true) {
       const n =
           count && g.k !== 'hit'
             ? times(
-                sums.map(l => l.map(m => m.get(k)?.n ?? 0)),
+                sums.map(l => l.map(m => m.filter(x => id(x) === k).reduce((n, x) => n + x.n, 0))),
                 UNIT[g.k] ?? '回',
               )
             : [],
+        wait = k === key(g) ? [g.delay] : [...new Set(waits(g).flat())],
         text = [
           shape(g, who),
-          g.delay > 0 && `予兆${g.delay}`,
+          g.delay > 0 && `予兆${wait.join('→')}`,
           g.mult ? `×${g.mult}` : g.k !== 'summon' && 'ダメージなし',
         ];
       return h`<span class="atk ${g.k}">${join([...text, ...n], '・')}</span>`;
@@ -267,7 +285,17 @@ function boss(type) {
     at = [1, ...K.phases.map(p => p.at), 0];
   if (N?.phases.length !== K.phases.length)
     throw new Error(`tools/docs/notes.mjs の BOSSES.${type}.phases の数が、段階の変わり目の数と合いません`);
-  const rows = Object.entries(K.moves).map(([k, m]) => {
+  // 技の間も、決まった間隔で出す物。技と同じ表にのせる
+  const moves = { ...K.moves };
+  if (K.chase)
+    moves.chase = {
+      w: [...new Set(Array.from({ length: stages }, (_, phase) => K.chase.every({ phase })))].join('→') + 'ごと',
+      when: K.chase.when,
+      *run(B) {
+        K.chase.run(B, player);
+      },
+    };
+  const rows = Object.entries(moves).map(([k, m]) => {
     const n = N.moves[k];
     if (!n) throw new Error(`tools/docs/notes.mjs の BOSSES.${type}.moves に、技 ${k} の説明がありません`);
     const by = Array.from({ length: stages }, (_, p) =>
@@ -288,7 +316,7 @@ function boss(type) {
     ];
   });
   for (const k in N.moves)
-    if (!K.moves[k]) throw new Error(`tools/docs/notes.mjs の BOSSES.${type}.moves.${k} は、もうない技です`);
+    if (!moves[k]) throw new Error(`tools/docs/notes.mjs の BOSSES.${type}.moves.${k} は、もうない技です`);
   const lamp = Object.keys(LIGHTS).find(l => LIGHTS[l].boss === type);
   return h`${facts([
     ['鍵', code(type)],

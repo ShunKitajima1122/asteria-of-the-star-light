@@ -124,6 +124,7 @@ function hitFx(p, f, d, crit, o) {
   f.hot = now();
   f.known = r.d.book[f.type];
   if (!f.e.isValid) return;
+  f.onHit?.(p);
   const l = f.e.location,
     h = f.def.box[1];
   if (r.d.opt.dmg)
@@ -502,15 +503,18 @@ export function inside(s, p) {
   if (s.k === 'cone') return d <= s.r && (d < 1 || u / d >= Math.cos(((s.ang / 2) * Math.PI) / 180));
   return false;
 }
-export function telegraph(s, t, c) {
+/** area(場所) が偽を返す所には、描かない */
+export function telegraph(s, t, c, area) {
   const f = (l, r) => fx.tele(l, r, t, c);
   if (s.k === 'circle') f(s.l, s.r);
   else if (s.k === 'ring') {
     const m = (s.r0 + s.r1) / 2,
       w = (s.r1 - s.r0) / 2,
       n = clamp(Math.ceil((m * 6.28) / Math.min(w * 1.7, 5.7)), 6, 64);
-    for (let i = 0; i < n; i++)
-      f({ x: s.l.x + Math.cos((i / n) * 6.283) * m, y: s.l.y, z: s.l.z + Math.sin((i / n) * 6.283) * m }, w);
+    for (let i = 0; i < n; i++) {
+      const q = { x: s.l.x + Math.cos((i / n) * 6.283) * m, y: s.l.y, z: s.l.z + Math.sin((i / n) * 6.283) * m };
+      if (!area || area(q)) f(q, w);
+    }
   } else if (s.k === 'line')
     for (let q = s.w * 0.7; q < s.len + s.w * 0.4; q += s.w * 1.5) f(add(s.l, s.d, Math.min(q, s.len)), s.w);
   else {
@@ -526,12 +530,12 @@ export function telegraph(s, t, c) {
   }
 }
 /** 攻撃の控え。自動プレイの試験(src/test)と、仕様書の表を作る道具(tools/docs)が、関数を入れて使う */
-export const probe = { hazard: null, shock: null, shot: null, hurt: null };
+export const probe = { hazard: null, shock: null, sweep: null, shot: null, hurt: null };
 /** src の攻撃を shape の範囲へ delay tick 後に当てる */
 export function hazard(src, shape, delay, mult, o = {}) {
   if (src.boss) shape.h ??= 5.5;
   /* 台座や根の上へ逃げても当たる高さ */ probe.hazard?.(shape, delay, mult);
-  if (!o.hidden) telegraph(shape, delay, o.color);
+  if (!o.hidden) telegraph(shape, delay, o.color, o.area);
   if (o.warn) snd(o.warn, shape.l, 1, o.pitch ?? 1);
   later(
     delay,
@@ -576,5 +580,51 @@ export function shock(src, l, max, speed, mult, o = {}) {
         }
       }
     }, 'shock');
+  }, 1);
+}
+/** 回る光の筋。l から len マスの n 本が、床をなぎ払う。低いので、ジャンプでもよけられる
+ *   a0: はじめの向き(度)  turn: 1ティックに回る角度  warn: 予兆の長さ  life: 回る長さ  w: 左右の幅
+ *   o.area: 光を出す所を選ぶ関数。ボスの間の外には出さない */
+export function sweep(src, l, { n, len, w, a0, turn, warn, life }, mult, o = {}) {
+  probe.sweep?.({ l, n, len, w, a0, turn, warn, life }, mult);
+  const arms = a => Array.from({ length: n }, (_, i) => rotY({ x: 1, z: 0 }, a + (i * 360) / n)),
+    hit = new Map(),
+    dots = (a, step, size, sec) => {
+      for (const d of arms(a))
+        for (let q = 1.8; q < len; q += step) {
+          const at = add(l, d, q);
+          if (!o.area || o.area(at)) fx.trail(up(at, 0.35), o.color ?? 'purple', size, sec);
+        }
+    };
+  for (const d of arms(a0)) telegraph({ k: 'line', l, d, len: o.reach?.(d) ?? len, w }, warn, o.color);
+  let a = a0,
+    t = 0;
+  const id = system.runInterval(() => {
+    if (++t > warn + life || (src.e && !alive(src))) {
+      system.clearRun(id);
+      return;
+    }
+    safe(() => {
+      // どちらへ回るかが分かるように、予兆の間は、光の粒を回るほうへ流す
+      if (t <= warn) {
+        if (t % 2 === 0) dots(a0 + turn * ((t * 1.5) % 24), 3.4, 0.4, 0.2);
+        return;
+      }
+      a += turn * Math.min(1, (t - warn) / 20); // 回りはじめは、遅い
+      if (t % 2 === 0) dots(a, 1.15, 0.6, 0.2);
+      for (const p of players()) {
+        const dx = p.location.x - l.x,
+          dz = p.location.z - l.z,
+          dy = p.location.y - l.y;
+        if (dy > 0.55 || dy < -2 || (hit.get(p.id) ?? 0) > now()) continue;
+        for (const d of arms(a)) {
+          const u = dx * d.x + dz * d.z;
+          if (u < 0 || u > len || Math.abs(dx * d.z - dz * d.x) > w + 0.25) continue;
+          hit.set(p.id, now() + 20);
+          hurtPlayer(p, src, mult, { from: l, kb: 0.4, ...o });
+          break;
+        }
+      }
+    }, 'sweep');
   }, 1);
 }
