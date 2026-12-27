@@ -6,7 +6,7 @@ import cfg from './test_cfg.js';
 import MD from './data/mapdata.js';
 import { auto } from './core/ui.js';
 import { P, WD, save, renew } from './core/store.js';
-import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, yawOf } from './core/util.js';
+import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, yawOf, loaded } from './core/util.js';
 import { foes, alive, foeR, setFoeR, strike, probe, inside, spawnFoe, removeFoe } from './core/combat.js';
 import { STEP, MAIN, SUBS, STAR_REWARDS } from './data/quests.js';
 import { STARS, STAR_LATER } from './data/stars.js';
@@ -3645,6 +3645,25 @@ const T = {
     await tp(p, MD.warps.town);
     await wait(10);
     ok(w.getTimeOfDay() === TIMES[4], '街へ帰ると、空も元の明るさに戻る', w.getTimeOfDay());
+    // 街で「はじめからやり直す」と、遠くて読みこまれていない橋は、その場では消せない
+    const built = () =>
+        cs.flatMap(c =>
+          Array.from({ length: MD.bridge.w * 2 + 1 }, (_, i) =>
+            d0().getBlock({ x: MD.bridge.x + i - MD.bridge.w, y: c.y, z: c.z }),
+          ).filter(b => b?.typeId === 'aster:bridge'),
+        ).length,
+      glow = () => LIGHT_IDS.filter(k => d0().getBlock(MD.beacons[k])?.typeId.includes(MD.beacons[k].glass));
+    ok(built() > 250 && glow().length === 4, 'やり直す前: 橋がかかり、4つの星台に灯がともっている', [built(), glow()]);
+    w.tickingAreaManager.removeTickingArea('c');
+    ok(await until(() => cs.every(c => !loaded({ x: 0, y: c.y, z: c.z })), 1200), '橋の所が、読みこまれていない');
+    (await import('./systems/player.js')).restart(p);
+    ok(!glow().length, 'やり直すと、星台の灯は消える', glow());
+    await begin(p);
+    await area('c', -20, -306, 20, -205);
+    await tp(p, { x: 0.5, y: MD.cape.y, z: MD.cape.z + 10 });
+    ok(await until(() => cs.every(c => loaded({ x: 0, y: c.y, z: c.z })), 400), 'もう一度、橋の所を読みこむ');
+    await wait(90);
+    ok(!built(), 'やり直したあとに岬へ行くと、光の橋はなくなっている', built());
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   async solve(p, D, i) {

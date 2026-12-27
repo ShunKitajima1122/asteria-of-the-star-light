@@ -140,7 +140,7 @@ export function syncWorld(force) {
       }
     }
   }
-  if (w.bridge) syncBridge();
+  syncBridge();
 }
 // ---- 光の橋 ----
 const cells = MD.bridge.steps.map(([z, S]) => ({ z, y: Math.ceil(S / 2) - 1, top: S % 2 === 0 }));
@@ -162,9 +162,18 @@ const SOFT =
   }
   return n;
 };
+/** はじめからやり直した世界に残っている、橋のマスを消す */
+const clearRow = c => {
+  if (!loaded({ x: MD.bridge.x, y: c.y, z: c.z })) return;
+  for (let x = -MD.bridge.w; x <= MD.bridge.w; x++) {
+    const b = dim().getBlock({ x: MD.bridge.x + x, y: c.y, z: c.z });
+    if (b?.typeId === 'aster:bridge') b.setType('minecraft:air');
+  }
+};
+/** 橋のマスを、かかっているかどうかに合わせる。遠くて読み込まれていないマスは、近づいたときに変える */
 export function syncBridge() {
   if (!players().some(p => Math.abs(p.location.x) < 60 && p.location.z < -170 && p.location.z > -350)) return;
-  for (const c of cells) row(c);
+  for (const c of cells) (WD().bridge ? row : clearRow)(c);
 }
 export function bridgeScene(p) {
   const w = WD(),
