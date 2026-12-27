@@ -8,7 +8,7 @@ import { named } from '../data/yomi.js';
 import { P, WD, wdirty, dirty, save, saveAll, drop, fresh } from '../core/store.js';
 import { S, hpC, hpR, heal, full, mp, refresh, syncXp, take, count, gold, inv, hooks } from '../core/stats.js';
 import { hurtPlayer } from '../core/combat.js';
-import { now, players, hd, d3, up, later, safe, fmt, loaded, dim } from '../core/util.js';
+import { now, players, hd, d3, up, later, safe, fmt } from '../core/util.js';
 import { banner, footer, tell } from '../core/screen.js';
 import { fx, snd, psnd } from '../core/fx.js';
 import { gearSync } from './gear.js';
@@ -89,17 +89,10 @@ export function restart(p) {
     w.bridge = false;
     w.dawn = false;
     w.first = {};
-    w.done = {}; // 街のブロックは、syncTown がもとに戻す
+    w.done = {}; // 街のブロックは syncTown が、光の橋は syncWorld が、もとに戻す
     resetLife();
     resetChatter();
     wdirty();
-    const b = MD.bridge;
-    for (const [z, S0] of b.steps)
-      for (let x = -b.w; x <= b.w; x++)
-        safe(() => {
-          const k = dim().getBlock({ x: b.x + x, y: Math.ceil(S0 / 2) - 1, z });
-          if (k?.typeId === 'aster:bridge') k.setType('minecraft:air');
-        });
     for (const k in DG) reset(DG[k]);
     syncWorld(true);
   }
