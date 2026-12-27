@@ -37,8 +37,12 @@ export function page() {
     if (f === 'description.txt') {
       const text = fill('page/' + f);
       for (const [m] of text.matchAll(/\{[^}\n]*\}/g)) bad.push(`${src}: 置きかえ方の分からない印があります ${m}`);
-      if (!text.split('\n').some(l => l === 'v' + version || l.startsWith(`v${version} `)))
+      const log = text.split('\n').filter(l => /^v\d/.test(l));
+      if (!log.some(l => l.startsWith(`v${version}（`)))
         bad.push(`${src}: 「更新履歴」に v${version} の行がありません`);
+      for (const l of log)
+        if (!/^v[\d.]+（\d{4}\/\d\d\/\d\d \d\d:\d\d）\S/.test(l))
+          bad.push(`${src}: 「更新履歴」は「v1.0.0（2026/12/24 10:41）公開」の形で書いてください: ${l.slice(0, 30)}`);
       // 先頭の印(BOM)は、Windowsで開いたときの文字化けを防ぐ
       data = Buffer.from('\ufeff' + text);
     }
