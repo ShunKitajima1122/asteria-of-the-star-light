@@ -1,14 +1,32 @@
 // 予兆の点検: node tools/check/tells.mjs  (npm run check の中でも動く)
 //   ボスと敵の技を代用品の世界で動かし、当たる所が、予兆の光で覆われているかを見る
 //   予兆は、円を並べて描いている(core/combat.js の telegraph)。並べ方があらいと、光っていないのに当たる所ができる
-import { BOSS, DATA, arena, perform, reseed, special } from '../docs/game.mjs';
+//   いっしょに、技が個体の性質に入れる値が、決めてある範囲に収まるかも見る。外れると、本体では例外になり、技が途中で止まる
+import path from 'path';
+import { BOSS, DATA, arena, live, perform, reseed, special } from '../docs/game.mjs';
+import { ROOT, readJson, walk } from '../lib/files.mjs';
 const { inside } = await import('../../src/scripts/core/combat.js'),
-  { inRoom } = await import('../../src/scripts/systems/place.js');
+  { inRoom } = await import('../../src/scripts/systems/place.js'),
+  { EAST, across } = await import('../../src/scripts/bosses/common.js'),
+  { rotY } = await import('../../src/scripts/core/util.js');
 /** 光から、これより離れた所で当たってはいけない(マス)。円と円の間の、小さな切れこみは見のがす */
 const FAR = 1.5,
   STEP = 0.5,
-  worst = new Map();
+  worst = new Map(),
+  bad = [];
 let n = 0;
+const dir = path.join(ROOT, 'build/BP/entities'),
+  PROPS = Object.fromEntries(
+    walk(dir)
+      .map(f => readJson(path.join(dir, f))['minecraft:entity'].description)
+      .map(d => [d.identifier, d.properties ?? {}]),
+  );
+live.prop = (id, key, v) => {
+  const p = PROPS[id]?.[key];
+  if (!p) throw new Error(`${id} に、性質 ${key} がない`);
+  if (p.type === 'int' && !(Number.isInteger(v) && v >= p.range[0] && v <= p.range[1]))
+    throw new Error(`${id} の ${key} に、${v} は入らない(${p.range.join('〜')})`);
+};
 /** 記録の中の範囲攻撃について、いちばん近い光から遠い所をさがす。room は、人が立てる範囲 */
 function look(who, log, room) {
   log.forEach((s, i) => {
@@ -34,13 +52,20 @@ for (const type in BOSS) {
     R = A.D.R[A.i],
     room = p => inRoom(R, { ...p, y: R.y0 + 1 }, -STEP),
     all = [...Object.entries(moves), ...phases.map((p, i) => [`${i + 1}つめの変わり目`, p])];
+  // 壁ぎわの人をねらった線が、壁をかすめるだけの、短い線にならないか
+  const edge = { x: A.B.A.x + A.B.A.r + 1, y: A.B.y, z: A.B.A.z },
+    least = Math.min(...Array.from({ length: 36 }, (_, i) => across(A.B, edge, rotY(EAST, i * 10)).len));
+  if (least < 10) bad.push(`${DATA.BOSSES[type].name}の舞台: 壁ぎわを通る線の長さが${least.toFixed(1)}マスしかない`);
   for (const [id, m] of all)
     for (let phase = 0; phase <= phases.length; phase++)
-      for (const d of [4, 11]) look(`${DATA.BOSSES[type].name}の ${id}`, perform(A, m.run, phase, d).log, room);
+      for (const d of [4, 11]) {
+        const before = m.needs && moves[m.needs[2]].run;
+        look(`${DATA.BOSSES[type].name}の ${id}`, perform(A, m.run, phase, d, { before, hit: true }).log, room);
+      }
 }
 for (const type in DATA.ENEMIES)
   if (DATA.ENEMIES[type].special) look(`${DATA.ENEMIES[type].name}の技`, special(type, 4), () => true);
-const bad = [...worst].map(([who, far]) => `${who}: 光から${far.toFixed(1)}マス離れた所でも当たる(${FAR}マスまで)`);
+for (const [who, far] of worst) bad.push(`${who}: 光から${far.toFixed(1)}マス離れた所でも当たる(${FAR}マスまで)`);
 if (n < 1000) bad.push(`範囲攻撃を${n}個しか見ていない(tools/check/tells.mjs の見方を直す)`);
 console.log(bad.join('\n') || `範囲攻撃${n}個は、どれも、当たる所が光っています`);
 process.exitCode = bad.length ? 1 : 0;

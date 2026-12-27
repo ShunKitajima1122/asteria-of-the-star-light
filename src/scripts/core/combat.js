@@ -254,7 +254,7 @@ export function initCombat() {
           return;
         }
         if (f) {
-          if (f.dead || !r.d.cls || r.mercy > now()) {
+          if (f.dead || f.away || !r.d.cls || r.mercy > now()) {
             ev.cancel = true;
             return;
           }

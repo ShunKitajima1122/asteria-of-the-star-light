@@ -211,7 +211,10 @@ const tp = async (p, l) => {
   p.teleport({ x: l.x, y: l.y, z: l.z }, { rotation: { x: 0, y: l.yaw ?? 0 } });
   await wait(12);
 };
-/** 予兆をよける賢さ dodge(0〜1) をもつ戦闘ボット。1回=2tick。stay: この場所のそばを離れない */
+/**
+ * 予兆をよける賢さ dodge(0〜1) をもつ戦闘ボット。1回=2tick
+ *   stay … この場所のそばを離れない  tight … stay だけが安全なので、予兆が見えてもそこへ行く  calm … 手を出さない
+ */
 function bot(p, o = {}) {
   const r = P(p);
   if (r.ko || r.scene || !p.isValid) return;
@@ -245,7 +248,7 @@ function bot(p, o = {}) {
     }
   }
   const z = zones.find(z => z.end > t && inside(z.s, l));
-  if (z) {
+  if (z && !o.tight) {
     if (!B.seen.has(z)) {
       B.seen.set(z, Math.random() < (o.dodge ?? 0.75) ? t + 5 + Math.random() * 4 : 1e9);
       if (B.seen.size > 60) B.seen.delete(B.seen.keys().next().value);
@@ -274,7 +277,7 @@ function bot(p, o = {}) {
     }
   }
   if (o.stay) {
-    if (hd(l, o.stay) > 3) p.moveToLocation(o.stay, { speed: 1 });
+    if (hd(l, o.stay) > (o.tight ? 0.6 : 3)) p.moveToLocation(o.stay, { speed: 1 });
     else p.stopMoving();
     B.walk = t;
     if (f && r.d.cls !== 'sword') {
@@ -284,6 +287,11 @@ function bot(p, o = {}) {
     return f;
   }
   if (!f) return null;
+  if (o.calm) {
+    p.stopMoving();
+    B.walk = -999;
+    return f;
+  }
   const q = f.e.location,
     dd = hd(q, l),
     mel = r.d.cls === 'sword',
@@ -335,6 +343,18 @@ function bot(p, o = {}) {
   }
   return f;
 }
+/** フェンリスの吹雪(bosses/fenris.js)をよける所。いちばん近い氷の柱の、外がわの陰。間に氷の柱があるときは、先に横へ回る */
+const shade = (B, p) => {
+  const l = p.location,
+    s = [...B.props].filter(s => s.solid && !s.over).sort((a, b) => hd(a.l, l) - hd(b.l, l))[0];
+  if (!s) return null;
+  const d = dirTo(B.A, s.l),
+    n = rotY(d, 90),
+    along = v => (l.x - s.l.x) * v.x + (l.z - s.l.z) * v.z;
+  return along(d) < 0.6 && Math.abs(along(n)) < 1.6
+    ? add(add(s.l, d, 0.8), n, along(n) < 0 ? -2.4 : 2.4)
+    : add(s.l, d, 2.2);
+};
 const kills = async (p, cond, max = 1200, o) => {
   const t0 = now();
   let nx = t0 + 240;
@@ -474,6 +494,37 @@ const T = {
     p.moveToLocation(add(o, d, 6), { speed: 1 });
     ok(await until(() => s.solid, 80), '人が出ると、固くなる', p.location);
     s.remove();
+  },
+  /** 押された人がどれだけ動くかを測る。bosses/common.js の pull と、tools/check/dodge.mjs の計算のもと */
+  async push() {
+    await area('t', -24, -24, 24, 40);
+    await wait(20);
+    const p = await join('Push', MD.warps.town);
+    await begin(p);
+    const o = { x: 0.5, y: MD.warps.town.y, z: 6.5 },
+      d = { x: 0, z: 1 };
+    for (const run of [false, true])
+      for (const [k, every] of [
+        [0, 5],
+        [0.22, 10],
+        [0.22, 7],
+        [0.5, 10],
+        [1, 20],
+      ]) {
+        await tp(p, o);
+        if (run) p.moveToLocation(add(o, d, 9), { speed: 1 });
+        await wait(6);
+        const z0 = p.location.z,
+          steps = [];
+        for (let t = 0; t < 20; t++) {
+          if (k && t % every === 0) p.applyKnockback({ x: 0, z: run ? -k : k }, 0);
+          await wait(1);
+          steps.push(+(p.location.z - z0).toFixed(2));
+        }
+        p.stopMoving();
+        log(run ? '走る人' : '立つ人', `強さ${k} ${every}ティックごと`, steps.join(' '));
+      }
+    ok(true, '測りおわり');
   },
   async diag() {
     const p = await join('Diag');
@@ -1949,6 +2000,7 @@ const T = {
       const B = D.boss,
         n = B.type;
       await until(() => !D.boss?.scene, 400);
+      if (mode === 'moves') return void (await T.moves(p, B, L));
       if (mode === 'nox2') {
         B.phase = B.K.phases.length;
         setFoeR(B.f, 0.004);
@@ -1957,11 +2009,23 @@ const T = {
       let dd = d.dead,
         tries = 1;
       const seen = new Set();
-      /** 世界を呑む闇が来る間は、画面の指示どおり、灯籠を1つともして、そのそばで待つ */
-      const shelter = () => (D.boss?.tipT ? R.lamps.find((_, j) => D.boss.lamps[j]) : null);
+      let told = null,
+        heed = false;
+      /** 大技の間は、画面の下に出る指示にしたがう。ときどきは、見のがす */
+      const orders = () => {
+        const b = D.boss,
+          t = b?.tipT ?? null;
+        if (t !== told) [told, heed] = [t, Math.random() < 0.75];
+        if (!t) return {};
+        // 世界を呑む闇が来る間は、灯籠を1つともして、そのそばで待つ
+        if (R.lamps) return { stay: R.lamps.find((_, j) => b.lamps[j]) };
+        if (!heed) return {};
+        if (/氷の柱の陰/.test(t)) return { stay: shade(b, p), tight: true };
+        return { calm: /手を出すな/.test(t) };
+      };
       const watch = sys.runInterval(() => {
         if (D.boss?.last) seen.add(D.boss.type + '.' + D.boss.last);
-        if (D.boss?.lamps?.some(v => !v) && !shelter() && now() % 40 < 2) {
+        if (D.boss?.lamps?.some(v => !v) && !orders().stay && now() % 40 < 2) {
           const j = D.boss.lamps.findIndex(v => !v);
           const l = R.lamps[j];
           if (hd(p.location, l) > 2.6) p.teleport({ x: l.x + 0.8, y: l.y, z: l.z + 0.8 });
@@ -1976,7 +2040,7 @@ const T = {
           ok(true, '第一形態を倒す', { sec: (now() - t1) / 20, 挑戦: tries, 薬: P(p).B.pot });
           return;
         }
-        bot(p, { range: 60, stay: shelter() });
+        bot(p, { range: 60, ...orders() });
         await wait(2);
         if (now() > nx) {
           nx += 300;
@@ -2032,6 +2096,7 @@ const T = {
     if (mode === 'walk') return;
     if (mode === 'nox1') return void (await boss(5));
     if (k === 'castle') {
+      if (mode === 'moves') return void (await boss(4));
       if (mode === 'boss') {
         await boss(4);
         await wait(140);
@@ -4004,6 +4069,174 @@ const T = {
     await wait(90);
     ok(!built(), 'やり直したあとに岬へ行くと、光の橋はなくなっている', built());
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** ボスの技と変わり目を、1つずつ使わせる。dungeon:<迷宮>:<職業>:moves から動く。L は setup に渡す強さ */
+  async moves(p, B, L) {
+    const { f, K, D, A } = B,
+      q = await join('Ban', B.R.spots[0]),
+      hits = new Map([p, q].map(x => [x.id, []])),
+      hurt = probe.hurt,
+      things = () => d0().getEntities({ type: 'aster:scenery' }),
+      last = K.phases.length;
+    await begin(q);
+    setup(q, 'bow', ...L);
+    probe.hurt = (x, d, k, m) => {
+      hurt(x, d, k, m);
+      if (k === 'skill') hits.get(x.id)?.push(m);
+    };
+    await tp(q, add(A, { x: 0, y: 0, z: -1 }, 9));
+    ok(await until(() => P(q).dg === D.k, 100), '2人目が加わる');
+    const heal = () => {
+      for (const x of [p, q]) {
+        P(x).ko = false;
+        full(x);
+      }
+    };
+    /** いまの技が終わるまで待つ。each は、待つ間に2ティックごとに呼ぶ */
+    const finish = async (what, each, max = 700) => {
+      await until(() => B.busy, 60, 1);
+      const t0 = now(),
+        done = await until(() => (heal(), each?.(now() - t0), !B.busy), max),
+        tick = now() - t0;
+      // 性質(姿勢)の変更は、次のティックに届く
+      await wait(2);
+      const l = f.e.location;
+      ok(
+        done &&
+          alive(f) &&
+          !f.invul &&
+          !f.away &&
+          !f.onHit &&
+          f.mod === 1 &&
+          !B.tipT &&
+          !f.e.getProperty('aster:pose') &&
+          hd(l, A) < A.r &&
+          // 城の舞台には、玉座へ上がる段がある
+          Math.abs(l.y - B.y) < 2.5,
+        what,
+        { tick, 距離: +hd(l, A).toFixed(1), 高さ: +(l.y - B.y).toFixed(1), 物: things().length },
+      );
+    };
+    const only = async (id, what, each, max) => {
+      B.K = { ...K, moves: { [id]: { ...K.moves[id], when: () => true, needs: null, fill: null } } };
+      B.last = null;
+      for (const l of hits.values()) l.length = 0;
+      f.next = 0;
+      await finish(what, each, max);
+      f.next = Infinity;
+    };
+    /** 段階 n+1 への変わり目 */
+    const turn = async (n, each) => {
+      f.next = Infinity;
+      for (const l of hits.values()) l.length = 0;
+      setFoeR(f, K.phases[n - 1].at - 0.02);
+      await finish(`${n}つめの変わり目`, each, 1200);
+      f.next = Infinity;
+      setFoeR(f, n < last ? K.phases[n].at + 0.05 : 0.2);
+      // 呼ばれた敵は、技の確かめのじゃまになる
+      for (const x of [...foes.values()]) if (x !== f) removeFoe(x);
+    };
+    const got = (x, m) => hits.get(x.id).includes(m);
+    f.next = Infinity;
+    await until(() => !B.busy, 400);
+    for (let n = 0; n <= last; n++) {
+      if (n) {
+        let hid = false;
+        await turn(n, () => {
+          // 吹雪: 1人は氷の柱の陰へ、1人は何もない所に立つ
+          if (!/氷の柱の陰/.test(B.tipT ?? '')) return;
+          hid = true;
+          p.moveToLocation(shade(B, p), { speed: 1 });
+          if (hd(q.location, A) > 6) q.teleport(add(A, { x: 0, y: 0, z: -1 }, 5));
+        });
+        if (hid) ok(!got(p, 2.8) && got(q, 2.8), '吹雪は、氷の柱の陰でだけしのげる', [...hits.values()]);
+      }
+      // 2つめの段階は、技の中身が3つめと同じで、回数だけが違う
+      if (n === 1) continue;
+      for (const id in K.moves) {
+        const m = K.moves[id];
+        if (![0, 20].some(d => m.when(d, B))) continue;
+        await tp(p, add(A, { x: 1, y: 0, z: 0.2 }, 5));
+        await tp(q, add(A, { x: -0.3, y: 0, z: -1 }, 9));
+        if (m.needs) await only(m.needs[2], `段階${n + 1} ${id} の前の ${m.needs[2]}`);
+        await only(id, `段階${n + 1} ${id}`);
+        await wait(16);
+      }
+    }
+    await T.traits(p, q, B, { only, got, hits });
+    // 倒すと、舞台の物はみな片付く
+    raise('root', add(A, { x: 1, z: 0 }, 6), { stay: 20 });
+    f.next = Infinity;
+    await until(() => !B.busy, 400);
+    B.props.add(raise('ice', add(A, { x: 0, z: 1 }, 6), { stay: Infinity, solid: true }));
+    await wait(10);
+    strike(p, f, 1e6);
+    ok(await until(() => !D.boss, 400), 'ボス撃破');
+    ok(await until(() => !things().length, 100), '舞台に出した物が、残らない', things().length);
+  },
+  /** ボスごとの、よけ方と反撃の決まり */
+  async traits(p, q, B, { only, got, hits }) {
+    const { f, A, type } = B,
+      run = (x, l) => x.moveToLocation(l, { speed: 1 }),
+      at = (x, z) => ({ x: A.x + x, y: A.y, z: A.z + z });
+    if (type === 'boss_anubir') {
+      // 流砂: 走り続けた人は逃げられ、立っていた人は噴き上げられる
+      await tp(p, at(5, 0));
+      await tp(q, at(-6, 0));
+      f.e.teleport(at(0, 8));
+      await only('quicksand', '流砂', t => t > 8 && run(p, at(16, 0)));
+      await wait(40);
+      ok(!got(p, 2.1) && got(q, 2.1), '流砂は、走り続ければ逃げられる', [...hits.values()]);
+    }
+    if (type === 'boss_fenris') {
+      f.e.teleport(at(-7, 0));
+      await tp(p, at(7, 0));
+      await tp(q, at(7, 1));
+      const s = raise('ice', at(0, 0), { stay: Infinity, solid: true });
+      B.props.add(s);
+      await until(() => s.solid, 60);
+      let down = false;
+      await only('dash', '氷の柱への突進', () => (down ||= f.mod > 1 && f.e.getProperty('aster:pose') === 2));
+      ok(down && s.over && f.e.isValid, '突進が氷の柱にぶつかると、氷の柱が砕け、ひるむ', [down, s.over]);
+    }
+    if (type === 'boss_volga') {
+      f.e.teleport(at(0, 0));
+      await tp(p, at(11, 0));
+      await tp(q, at(-10, 0));
+      let far = 0;
+      await only('gust', '翼の突風', t => {
+        if (t > 8) run(p, at(0, 0));
+        far = Math.max(far, hd(q.location, A));
+      });
+      ok(!got(p, 2.3) && got(q, 2.3), '突風は、まん中へ走れば耐えられ、立っていると燃えるふちへ運ばれる', [
+        ...hits.values(),
+        far,
+      ]);
+    }
+    if (type === 'boss_zephyr') {
+      for (const hit of [true, false]) {
+        f.e.teleport(at(0, 0));
+        await tp(p, at(2.5, 0));
+        await tp(q, at(-9, 0));
+        const mods = new Set(),
+          poses = new Set();
+        let struck = false;
+        await only('ward', hit ? '構えに斬りかかる' : '構えを見送る', t => {
+          mods.add(f.mod);
+          poses.add(f.e.getProperty('aster:pose'));
+          if (!hit || t <= 18 || struck) return;
+          struck = true;
+          strike(p, f, 1);
+        });
+        await wait(20);
+        ok(mods.has(0.1) && poses.has(3), '受けの構えの間は、ほとんど効かない', [...mods]);
+        ok(
+          hit ? got(p, 2.4) && !poses.has(2) : !got(p, 2.4) && mods.has(1.3) && poses.has(2),
+          hit ? '構えに斬りかかると、背後から斬り返される' : '手を出さなければ、構えがくずれて攻めどきになる',
+          [[...mods], [...poses], hits.get(p.id)],
+        );
+      }
+    }
   },
   async solve(p, D, i) {
     const R = D.R[i],

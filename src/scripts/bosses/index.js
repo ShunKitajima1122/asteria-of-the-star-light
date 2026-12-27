@@ -8,7 +8,10 @@ import { banner, note, tell } from '../core/screen.js';
 import { fx, snd, VOICE } from '../core/fx.js';
 import { setLit } from '../systems/entities.js';
 import { BOSS } from './moves.js';
-import { hold, go, pose, anim, inA, tgt, shake, voice, loc } from './common.js';
+import { hold, go, pose, anim, inA, tgt, shake, voice, loc, props } from './common.js';
+/** 舞台に出ている物の数が、技 m に合っているか */
+const ready = (B, { needs, fill }) =>
+  (!needs || props(B, needs[0]).length >= needs[1]) && (!fill || props(B, fill[0]).length < fill[1]);
 export function startBoss(type, D, i, ps, opt = {}) {
   const R = D.R[i],
     def = BOSSES[type],
@@ -42,6 +45,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
     scene: true,
     last: null,
     lamps: [1, 1, 1, 1],
+    props: new Set(), // 技で舞台に出した物(common.js の prop)
     track: type === 'boss_nox2' ? 'final' : 'boss',
   };
   B.lampsOff = () => {
@@ -77,7 +81,10 @@ export function startBoss(type, D, i, ps, opt = {}) {
           yield* g;
         } finally {
           // 技が途中で止まっても、動かないまま、攻撃の当たらないままにはしない
-          B.busy = B.quiet = f.invul = false;
+          B.busy = B.quiet = B.air = f.invul = f.away = false;
+          B.tipT = null;
+          f.mod = 1;
+          pose(B, 0);
           f.next = now() + gap;
         }
       })(),
@@ -117,6 +124,8 @@ export function startBoss(type, D, i, ps, opt = {}) {
         if (!B.air && (hd(l, B.A) > B.A.r + 1.5 || l.y < B.y - 3 || l.y > B.y + 5 || (K.still && hd(l, home) > 0.6)))
           f.e.teleport(home);
         if (B.scene) return;
+        // 立てた柱に引っかかって動けなくならないよう、歩いてぶつかったら、砕いて進む
+        if (!B.busy) for (const s of B.props) if (s.solid && hd(l, s.l) < f.def.box[0] / 2 + 1) s.shatter();
         // 離れた所から攻撃してきた人には、技の間も撃ち返す
         if (K.chase && !B.quiet && !f.invul && now() >= (B.chaseAt ?? 0)) {
           const q = inA(B).filter(p => now() - far.get(p.id) < 60);
@@ -136,8 +145,8 @@ export function startBoss(type, D, i, ps, opt = {}) {
           return;
         }
         const d = hd(t.location, l);
-        const o = Object.entries(K.moves)
-          .filter(([k, m]) => k !== B.last && m.when(d, B))
+        const o = Object.entries(B.K.moves)
+          .filter(([k, m]) => k !== B.last && m.when(d, B) && ready(B, m))
           .map(([k, m]) => [k, m.w]);
         if (!o.length) {
           f.next = now() + 10;
@@ -145,19 +154,21 @@ export function startBoss(type, D, i, ps, opt = {}) {
         }
         const k = wpick(o);
         B.last = k;
-        run(K.moves[k].run(B), K.gap[Math.min(B.phase, K.gap.length - 1)]);
+        run(B.K.moves[k].run(B), K.gap[Math.min(B.phase, K.gap.length - 1)]);
       }, 'bossloop'),
     2,
   );
   B.stop = () => {
     system.clearRun(id);
     clearShots();
+    for (const s of B.props) s.remove();
     if (foes.has(f.id)) removeFoe(f);
   };
   f.onZero = () => {
     system.clearRun(id);
     B.scene = true;
     clearShots();
+    for (const s of B.props) s.drop();
     for (const x of [...foes.values()]) if (x.room === D.k && x.ri === i && x !== f) removeFoe(x);
     hold(B);
     pose(B, 2);

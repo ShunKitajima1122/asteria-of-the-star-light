@@ -19,14 +19,24 @@ import {
   yawOf,
   dim,
 } from '../core/util.js';
-import { tell } from '../core/screen.js';
+import { banner, tell } from '../core/screen.js';
 import { hazard, shock, shoot, sweep, alive, foeR, spawnFoe, foes, inside, hurtPlayer } from '../core/combat.js';
 import { P } from '../core/store.js';
 import { fx, snd, VOICE } from '../core/fx.js';
+import { raise } from '../core/scenery.js';
 import { within } from '../systems/place.js';
 import { shake } from '../systems/skills.js';
+export const EAST = { x: 1, y: 0, z: 0 };
 export const loc = B => B.f.e.location;
 export const anim = (B, a) => safe(() => B.f.e.playAnimation('animation.aster.' + a, { blendOutTime: 0.2 }));
+/** 動きが始まってから、振りおろす・突き出すなどの瞬間までの長さ(ティック)。generator/art/anims.mjs に合わせる */
+const PEAK = { slam: 22, swing: 15, thrust: 17, lunge: 12, breath: 18 };
+/** 動きの、振りおろす瞬間などが t ティック後に来るように始める。予兆の長さと同じ数を渡す */
+export const act = (B, a, t) => {
+  const w = t - PEAK[a];
+  if (w > 0) later(w, () => alive(B.f) && anim(B, a));
+  else anim(B, a);
+};
 export const hold = B => safe(() => B.f.e.triggerEvent('aster:hold'));
 export const go = B =>
   safe(() => {
@@ -65,11 +75,31 @@ export const clampA = (B, l, m = 2) => {
 };
 /** 場所 l から d の向きへ、ボスの間の端までの長さ */
 export const reach = (B, l, d) => {
+  if (B.R.shape !== 'cyl')
+    return Math.min(
+      ...['x', 'z'].map(k => (Math.abs(d[k]) < 1e-6 ? Infinity : (B.R[k + (d[k] > 0 ? 1 : 0)] - l[k]) / d[k] + 1)),
+    );
   const x = l.x - B.A.x,
     z = l.z - B.A.z,
     q = x * d.x + z * d.z;
   return Math.sqrt(Math.max(0, q * q - x * x - z * z + (B.A.r + 1) ** 2)) - q;
 };
+/** 場所 l を通る、向き d の線が、舞台を横切る所 { o: 始まり, len: 長さ } */
+export function across(B, l, d) {
+  // 壁ぎわの人をねらうと、丸い壁をかすめるだけの線になるので、少し内がわを通す
+  const c = B.R.shape === 'cyl' ? clampA(B, l, 1) : l,
+    a = reach(B, c, { x: -d.x, y: 0, z: -d.z }) - 1.5;
+  return { o: add(fl(B, c), d, -a), len: a + reach(B, c, d) - 1.5 };
+}
+/** 舞台に物を出す(core/scenery.js の raise)。戦いが終わると、まとめて片付く */
+export function prop(B, kind, l, o) {
+  for (const s of B.props) if (s.over) B.props.delete(s);
+  const s = raise(kind, fl(B, l), o);
+  B.props.add(s);
+  return s;
+}
+/** いま舞台に立っている、種類 kind の物 */
+export const props = (B, kind) => [...B.props].filter(s => s.kind === kind && !s.over);
 /** 円の攻撃 */
 export const circle = (B, l, r, t, m, o = {}) =>
   hazard(B.f, { k: 'circle', l: fl(B, l), r }, t, m, {
@@ -79,30 +109,47 @@ export const circle = (B, l, r, t, m, o = {}) =>
       fx.wave(s.l, r + 0.8, o.fx ?? o.color ?? 'red', 0.4);
       if (o.boom !== 0) {
         fx.burst(o.dust ?? 'smoke', up(s.l, 0.4), o.fx ?? 'gray', 8, r * 0.4);
-        snd(o.snd ?? 'random.explode', s.l, o.vol ?? 0.6, o.pitch2 ?? 1);
+        if (o.vol !== 0) snd(o.snd ?? 'random.explode', s.l, o.vol ?? 0.6, o.pitch2 ?? 1);
       }
       o.then?.(s);
     },
   });
 export const line = (B, l, d, len, w, t, m, o = {}) =>
-  hazard(B.f, { k: 'line', l: fl(B, l), d, len, w }, t, m, {
+  hazard(B.f, { k: 'line', l: fl(B, l), d, len, w, ...o.run }, t, m, {
     kb: 0.8,
     ...o,
     then: s => {
       for (let q = 1; q < len; q += 1.6)
         fx.burst(o.dust ?? 'burst', up(add(s.l, d, q), 0.7), o.fx ?? o.color ?? 'red', 4, w * 0.5);
-      snd(o.snd ?? 'item.trident.riptide_1', s.l, o.vol ?? 0.8, o.pitch2 ?? 0.8);
+      if (o.vol !== 0) snd(o.snd ?? 'item.trident.riptide_1', s.l, o.vol ?? 0.8, o.pitch2 ?? 0.8);
       o.then?.(s);
     },
   });
+/** 手前から順に当たっていく線。走る物に合わせる。speed は1ティックに進むマス */
+export function track(B, o, d, whole, w, t, speed, m, opt = {}) {
+  const n = Math.max(1, Math.round(whole / 4)),
+    len = whole / n;
+  for (let i = 0; i < n; i++)
+    line(B, add(o, d, i * len), d, len, w, t + (i * len) / speed, m, {
+      ...opt,
+      vol: i % 3 ? 0 : (opt.vol ?? 0.5),
+      // 仕様書の表では、ひと続きの線として見せる
+      run: { whole, speed, part: i },
+    });
+}
+/** 扇の攻撃。o.at で、かなめの場所をボスから離せる。o.blow は、斬撃の代わりに、扇の中へ散らす粒 */
 export const cone = (B, d, r, ang, t, m, o = {}) =>
-  hazard(B.f, { k: 'cone', l: fl(B, loc(B)), d, r, ang }, t, m, {
+  hazard(B.f, { k: 'cone', l: fl(B, o.at ?? loc(B)), d, r, ang }, t, m, {
     kb: 1,
     ...o,
     then: s => {
-      for (let q = 1.5; q < r; q += 1.7)
-        for (const a of [-0.33, 0, 0.33]) fx.slash(up(add(s.l, rotY(d, a * ang), q), 1), o.fx ?? 'red', 1.2);
-      snd(o.snd ?? 'item.trident.throw', s.l, 1, o.pitch2 ?? 0.6);
+      for (let q = 1.5; q < r; q += o.blow ? 3 : 1.7)
+        for (const a of [-0.33, 0, 0.33]) {
+          const l = up(add(s.l, rotY(d, a * ang), q), 1);
+          if (o.blow) fx.burst(o.blow, l, o.fx ?? 'red', 5, 0.5 + q * 0.09);
+          else fx.slash(l, o.fx ?? 'red', 1.2);
+        }
+      if (o.vol !== 0) snd(o.snd ?? 'item.trident.throw', s.l, o.vol ?? 1, o.pitch2 ?? 0.6);
       o.then?.(s);
     },
   });
@@ -179,13 +226,51 @@ export function* slide(B, d, len, ticks, each) {
     yield 1;
   }
 }
-export function blink(B, l, c = 'purple') {
+/** 弧を描いて跳び、n ティックで場所 l に降りる。h は、いちばん高い所 */
+export function* leap(B, l, n, h = 4) {
+  const o = { ...loc(B) },
+    e = clampA(B, fl(B, l), 2.5),
+    rotation = { x: 0, y: yawOf(dirTo(o, e)) };
+  B.air = true;
+  for (let i = 1; i <= n; i++) {
+    const k = i / n;
+    B.f.e.teleport({ x: o.x + (e.x - o.x) * k, y: B.y + 4 * h * k * (1 - k), z: o.z + (e.z - o.z) * k }, { rotation });
+    yield 1;
+  }
+  B.air = false;
+}
+/** 姿を消す(on)・現す。消えている間は、攻撃が当たらず、なぐりもしない */
+export function vanish(B, on) {
+  B.f.invul = B.f.away = on;
+  pose(B, on ? 4 : 0);
+}
+/**
+ * 場所 l から r マスまでの人を、n ティックの間、引き寄せる。k がマイナスなら押しのける。
+ * 0.35なら、立っている人は10ティックで0.6マス流される。逆らって走れば、逃げきれる(tools/check/dodge.mjs が調べる)
+ */
+export function pull(B, l, r, n, k = 0.35) {
+  script(
+    (function* () {
+      for (let t = 0; t < n; t += 5) {
+        for (const p of inA(B)) {
+          const q = hd(p.location, l),
+            v = dirTo(p.location, l);
+          if (q < r && q > 0.7) safe(() => p.applyKnockback({ x: v.x * k, z: v.z * k }, 0));
+        }
+        yield 5;
+      }
+    })(),
+    () => alive(B.f),
+  );
+}
+/** 消えて、場所 l に現れる。h は、床からの高さ */
+export function blink(B, l, c = 'purple', h = 0) {
   const o = loc(B);
   fx.burst('gather', up(o, 1.4), c, 16, 1);
   fx.burst('smoke', up(o, 1), 'gray', 10, 0.8);
   const q = clampA(B, fl(B, l), 2);
-  B.f.e.teleport(q);
-  fx.burst('burst', up(q, 1.4), c, 18, 0.8);
+  B.f.e.teleport(up(q, h));
+  fx.burst('burst', up(q, h + 1.4), c, 18, 0.8);
   snd('mob.endermen.portal', q, 0.8, 0.8);
 }
 export function summon(B, type, n, o = {}) {
@@ -200,6 +285,21 @@ export function summon(B, type, n, o = {}) {
     });
   }
 }
+/** 大技のあとの攻めどき。ひざをつき、受けるダメージがふえる */
+export function* tired(B, n, mod = 1.3) {
+  hold(B);
+  pose(B, 2);
+  B.f.mod = mod;
+  B.tipT = '今だ! 一気に攻めこめ!';
+  yield n;
+  B.tipT = null;
+  B.f.mod = 1;
+  pose(B, 0);
+}
+/** 大技の前の、大きな知らせ。t は中央の見出し、sub はその下の文 */
+export const alarm = (B, t, sub) => {
+  for (const p of inA(B)) banner(p, `§6${t}`, `§e${sub}`, 46, 3, 8);
+};
 export const say = (B, t) => {
   for (const p of inA(B)) tell(p, `§5${B.f.def.name.replace('・真体', '')}§f「${t}」`);
 };

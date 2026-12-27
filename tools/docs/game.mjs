@@ -30,6 +30,13 @@ const system = {
   afterEvents: any(),
   beforeEvents: any(),
 };
+/** 動かしながら見るための口。点検が使う(tools/check) */
+export const live = {
+  /** @type {null | ((tick: number) => void)} 1ティックごとに呼ぶ。遊んでいる人を動かすのに使う */
+  step: null,
+  /** @type {null | ((id: string, key: string, value: any) => void)} 個体の性質を変えるたびに呼ぶ */
+  prop: null,
+};
 /** 位置と体力だけを持つ体 */
 function body(typeId, l, more) {
   const hp = {
@@ -48,6 +55,7 @@ function body(typeId, l, more) {
       getEffect: () => undefined,
       teleport: q => (e.location = { x: q.x, y: q.y, z: q.z }),
       remove: () => (e.isValid = false),
+      setProperty: (k, v) => live.prop?.(typeId, k, v),
       ...more,
     });
   return e;
@@ -71,7 +79,8 @@ const dimension = any({
   getBlockFromRay: () => undefined,
   getEntities: () => [],
   spawnEntity: (id, l) => {
-    seen({ k: 'summon', id: id.replace('aster:', '') });
+    // 技で舞台に出てくる物は、見た目だけなので数えない
+    if (id !== 'aster:scenery') seen({ k: 'summon', id: id.replace('aster:', '') });
     return body(id, l);
   },
 });
@@ -94,7 +103,7 @@ Math.random = () => {
   return (seed - 1) / 2147483646;
 };
 /** 乱数の並びを、はじめに戻す。表を1つ作るたびに呼び、ほかの表が増えても、結果が変わらないようにする */
-export const reseed = () => (seed = 1);
+export const reseed = (n = 1) => (seed = n);
 
 // ---- スクリプト ----
 const map = path.join(ROOT, 'build/mapdata.json');
@@ -135,6 +144,7 @@ export const { DG } = await load('systems/dungeon.js'),
 export function run(n, until = () => false) {
   for (; n > 0 && !until(); n--) {
     tick++;
+    live.step?.(tick);
     for (const [id, j] of [...jobs]) {
       if (j.at > tick || !jobs.has(id)) continue;
       if (j.every) j.at = tick + j.every;
@@ -147,10 +157,9 @@ export function run(n, until = () => false) {
   const bad = [...errors, ...muted.keys()];
   if (bad.length) throw new Error(`代用品の世界で動かせない(tools/docs/game.mjs): ${bad[0]}`);
 }
-/** 起きたことを、f の間だけ集める */
-function watch(f) {
-  const l = [],
-    t0 = tick,
+/** 起きたことを、f の間だけ、l に集める */
+function watch(f, l = []) {
+  const t0 = tick,
     put = o => l.push({ t: tick - t0, ...o });
   seen = put;
   Object.assign(combat.probe, {
@@ -216,30 +225,48 @@ export function arena(type) {
   B.busy = true; // 技は、こちらで選んで動かす
   return { B, c, k, D, i };
 }
-/** 舞台 A で、手順 f(段階の番号は phase)を、相手が d マス先に立ったまま受けたときの記録と、手順の長さ */
-export function perform(A, f, phase, d) {
+/**
+ * 舞台 A で、手順 f(段階の番号は phase)を、相手が d マス先に立ったまま受けたときの記録と、手順の長さ
+ *   before … 先に動かしておく手順(記録しない)  hit … 受けの構えを、斬ってしまったとき  book … 記録の書き先
+ */
+export function perform(A, f, phase, d, { before = null, hit = false, book = [] } = {}) {
   const { B, c, k } = A;
   for (const x of [...combat.foes.values()]) if (x !== B.f) combat.removeFoe(x);
   combat.clearShots();
+  for (const s of B.props) s.remove();
+  B.props.clear();
   Object.assign(B, { phase, air: false, tipT: null, home: null });
   B.lampsOn();
   B.f.mod = 1;
   B.f.e.teleport(c);
   place({ x: c.x + d, y: c.y, z: c.z }, k);
-  let len = null;
-  const t0 = tick,
-    log = watch(() => {
-      const g = f(B);
-      const step = () => {
+  /** 手順を終わりまで動かして、長さを返す */
+  const play = f => {
+    let len = null;
+    const t0 = tick,
+      g = f(B),
+      step = () => {
         const r = g.next();
         if (r.done) len = tick - t0;
         else at(step, Math.max(1, Math.round(r.value ?? 1)));
       };
-      step();
-      run(1400, () => len !== null);
-      // 遅れて当たる物(衝撃波・燃える床など)が、終わるまで
-      run(130);
+    step();
+    run(1400, () => {
+      if (hit) B.f.onHit?.(player);
+      return len !== null;
     });
+    return len;
+  };
+  if (before) {
+    play(before);
+    run(40);
+  }
+  let len = null;
+  const log = watch(() => {
+    len = play(f);
+    // 遅れて当たる物(衝撃波・燃える床など)が、終わるまで
+    run(130);
+  }, book);
   return { log, len };
 }
 

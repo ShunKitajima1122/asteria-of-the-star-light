@@ -6343,6 +6343,7 @@ mark {
 <tr><td>円</td><td>中心から、半径の中</td></tr>
 <tr><td>輪</td><td>内側の半径と外側の半径の間。中心に近い所は安全</td></tr>
 <tr><td>線</td><td>使った所から前へ、長さの分。「左右」は、線のまん中から片側への幅</td></tr>
+<tr><td>走る線</td><td>手前から奥へ、順に当たる線。表の予兆は、手前の長さ</td></tr>
 <tr><td>扇</td><td>使った所から前へ、角度の中。角度は、左右を合わせた広さ</td></tr>
 <tr><td>衝撃波</td><td>中心から外へ広がる輪。通りすぎる瞬間に地面にいると当たるので、跳んでよける</td></tr>
 <tr><td>回る光</td><td>中心から舞台の端までの光の筋が、床の上を回る。低いので、跳んでもよけられる。続けて当たるまでは、1秒あく</td></tr>
@@ -6478,11 +6479,11 @@ mark {
 <div class="scroll"><table class="foes">
 <thead><tr><th class="s">ボス</th><th>鍵</th><th class="n">Lv</th><th class="n">体力</th><th class="n">攻撃</th><th class="n">守り</th><th class="n">段階</th><th class="s">場所</th></tr></thead>
 <tbody>
-<tr><td class="s"><i class="pic b-granbel" aria-hidden="true"></i><b><a href="#boss-granbel">樹王グランベル</a></b></td><td><code>boss_granbel</code></td><td class="n">8</td><td class="n">5,300</td><td class="n">40.9</td><td class="n">16</td><td class="n">3</td><td class="s"><a href="#dungeon-forest">大樹の根</a></td></tr>
-<tr><td class="s"><i class="pic b-anubir" aria-hidden="true"></i><b><a href="#boss-anubir">砂皇アヌビル</a></b></td><td><code>boss_anubir</code></td><td class="n">14</td><td class="n">12,400</td><td class="n">63</td><td class="n">25</td><td class="n">3</td><td class="s"><a href="#dungeon-desert">砂皇の墓</a></td></tr>
-<tr><td class="s"><i class="pic b-fenris" aria-hidden="true"></i><b><a href="#boss-fenris">氷狼フェンリス</a></b></td><td><code>boss_fenris</code></td><td class="n">20</td><td class="n">18,000</td><td class="n">85.1</td><td class="n">34</td><td class="n">3</td><td class="s"><a href="#dungeon-snow">氷晶洞</a></td></tr>
-<tr><td class="s"><i class="pic b-volga" aria-hidden="true"></i><b><a href="#boss-volga">炎竜ヴォルガ</a></b></td><td><code>boss_volga</code></td><td class="n">26</td><td class="n">34,000</td><td class="n">107.2</td><td class="n">43</td><td class="n">3</td><td class="s"><a href="#dungeon-volcano">灼熱洞</a></td></tr>
-<tr><td class="s"><i class="pic b-zephyr" aria-hidden="true"></i><b><a href="#boss-zephyr">常夜の騎士ゼフィル</a></b></td><td><code>boss_zephyr</code></td><td class="n">28</td><td class="n">25,500</td><td class="n">114.5</td><td class="n">46</td><td class="n">3</td><td class="s"><a href="#dungeon-castle">常夜の城</a></td></tr>
+<tr><td class="s"><i class="pic b-granbel" aria-hidden="true"></i><b><a href="#boss-granbel">樹王グランベル</a></b></td><td><code>boss_granbel</code></td><td class="n">8</td><td class="n">4,300</td><td class="n">40.9</td><td class="n">16</td><td class="n">3</td><td class="s"><a href="#dungeon-forest">大樹の根</a></td></tr>
+<tr><td class="s"><i class="pic b-anubir" aria-hidden="true"></i><b><a href="#boss-anubir">砂皇アヌビル</a></b></td><td><code>boss_anubir</code></td><td class="n">14</td><td class="n">9,500</td><td class="n">63</td><td class="n">25</td><td class="n">3</td><td class="s"><a href="#dungeon-desert">砂皇の墓</a></td></tr>
+<tr><td class="s"><i class="pic b-fenris" aria-hidden="true"></i><b><a href="#boss-fenris">氷狼フェンリス</a></b></td><td><code>boss_fenris</code></td><td class="n">20</td><td class="n">13,500</td><td class="n">85.1</td><td class="n">34</td><td class="n">3</td><td class="s"><a href="#dungeon-snow">氷晶洞</a></td></tr>
+<tr><td class="s"><i class="pic b-volga" aria-hidden="true"></i><b><a href="#boss-volga">炎竜ヴォルガ</a></b></td><td><code>boss_volga</code></td><td class="n">26</td><td class="n">22,000</td><td class="n">107.2</td><td class="n">43</td><td class="n">3</td><td class="s"><a href="#dungeon-volcano">灼熱洞</a></td></tr>
+<tr><td class="s"><i class="pic b-zephyr" aria-hidden="true"></i><b><a href="#boss-zephyr">常夜の騎士ゼフィル</a></b></td><td><code>boss_zephyr</code></td><td class="n">28</td><td class="n">22,000</td><td class="n">114.5</td><td class="n">46</td><td class="n">3</td><td class="s"><a href="#dungeon-castle">常夜の城</a></td></tr>
 <tr><td class="s"><i class="pic b-nox" aria-hidden="true"></i><b><a href="#boss-nox">夜喰いノクス</a></b></td><td><code>boss_nox</code></td><td class="n">30</td><td class="n">23,500</td><td class="n">121.9</td><td class="n">49</td><td class="n">3</td><td class="s"><a href="#dungeon-castle">常夜の城</a></td></tr>
 <tr><td class="s"><i class="pic b-nox2" aria-hidden="true"></i><b><a href="#boss-nox2">夜喰いノクス・真体</a></b></td><td><code>boss_nox2</code></td><td class="n">30</td><td class="n">29,000</td><td class="n">121.9</td><td class="n">49</td><td class="n">4</td><td class="s"><a href="#dungeon-castle">常夜の城</a></td></tr>
 </tbody></table></div>
@@ -6495,6 +6496,8 @@ mark {
 </ol>
 <p>技は「使うとき」に合う物から、「選ばれやすさ」の数に比べて選びます。同じ技を続けては使いません。ねらうのは、72%がいちばん近い人、残りはでたらめに選んだ人です（<code>bosses/index.js</code> と <code>bosses/common.js</code>）。</p>
 <ul>
+<li>大技のあと、ボスはひざをつきます。その間は、受けるダメージが増え、画面の下に「今だ! 一気に攻めこめ!」と出ます。ノクスは、別の決まりで守りがくずれます。</li>
+<li>アヌビルの石柱とフェンリスの氷の柱は、しばらく舞台に残り、通りぬけられません。ボスが歩いてぶつかると、砕けます。</li>
 <li>舞台から落ちた人は、×0.7のダメージを受けて、舞台に引き戻されます。</li>
 <li>遅れて来た仲間や、倒れて戻った人は、閉じた扉に近づくか、光のゲートに触れると、中へ入れます。</li>
 <li>途中で人数が変わると、体力も変わります。残りの割合はそのままです。</li>
@@ -6513,7 +6516,7 @@ mark {
 <ul>
 <li><b>敵</b>: <code>data/enemies.js</code> の <code>ENEMIES</code> に足し、湧く地方は <code>SPAWNS</code>、迷宮の部屋は <code>data/world.js</code> の <code>waves</code> に書きます。姿は <code>generator/art/enemies.mjs</code> で描きます。</li>
 <li><b>敵の技</b>: <code>systems/ai.js</code> の <code>SPECIAL</code> に足し、<code>tools/docs/notes.mjs</code> の <code>SPECIALS</code> に名前と説明を書きます。予兆は <code>hazard</code> を通すと、範囲と威力が表に出ます。</li>
-<li><b>ボスの技</b>: <code>bosses/</code> の、ボスごとのファイル（<code>granbel.js</code> など）の <code>moves</code> に足し、<code>notes.mjs</code> の <code>BOSSES</code> に名前と説明を書きます。技の間も出し続ける物は、<code>moves</code> ではなく <code>chase</code> に書きます。</li>
+<li><b>ボスの技</b>: <code>bosses/</code> の、ボスごとのファイル（<code>granbel.js</code> など）の <code>moves</code> に足し、<code>notes.mjs</code> の <code>BOSSES</code> に名前と説明を書きます。技の間も出し続ける物は、<code>moves</code> ではなく <code>chase</code> に書きます。石柱のように舞台に残る物の数で決めるときは、<code>when</code> ではなく <code>needs</code> と <code>fill</code> に書きます。</li>
 <li><b>強さの式</b>: <code>core/combat.js</code> と <code>core/stats.js</code> を変えると、すべての戦いの難しさが変わります。この文書の式も、いっしょに直してください。</li>
 </ul>
 </section>
@@ -6526,7 +6529,7 @@ mark {
 <div><dt>鍵</dt><dd><code>boss_granbel</code></dd></div>
 <div><dt>場所</dt><dd><a href="#dungeon-forest">大樹の根</a></dd></div>
 <div><dt>Lv</dt><dd>8</dd></div>
-<div><dt>体力</dt><dd>5,300</dd></div>
+<div><dt>体力</dt><dd>4,300</dd></div>
 <div><dt>攻撃</dt><dd>40.9</dd></div>
 <div><dt>守り</dt><dd>16</dd></div>
 <div><dt>経験値</dt><dd>900</dd></div>
@@ -6538,21 +6541,24 @@ mark {
 </dl>
 <h2>段階</h2>
 <div class="scroll"><table>
-<thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th>変わり目にすること</th><th>変わり目の攻撃</th></tr></thead>
+<thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th class="l">変わり目にすること</th><th class="l">変わり目の攻撃</th></tr></thead>
 <tbody>
-<tr><td class="n">1</td><td class="s">100%〜60%</td><td class="n">36</td><td>（はじまり）</td><td></td></tr>
-<tr><td class="n">2</td><td class="s">60%〜30%</td><td class="n">24</td><td>歩きキノコを呼び（3体まで）、舞台いっぱいに衝撃波を広げる</td><td><span class="atk shock">衝撃波 17マスまで・×1.1</span><span class="atk summon"><a href="#foe-mushroom">歩きキノコ</a>を呼ぶ・2体</span></td></tr>
-<tr><td class="n">3</td><td class="s">30%〜0%</td><td class="n">18</td><td>衝撃波を続けて広げる</td><td><span class="atk shock">衝撃波 17マスまで・×1・3回</span></td></tr>
+<tr><td class="n">1</td><td class="s">100%〜60%</td><td class="n">22</td><td class="l">（はじまり）</td><td class="l"></td></tr>
+<tr><td class="n">2</td><td class="s">60%〜30%</td><td class="n">14</td><td class="l">歩きキノコを呼び（3体まで）、根の格子を2度。そのあと2.2秒ひざをつき、受けるダメージが1.3倍になる</td><td class="l"><span class="atk line">線 長さ24〜33・左右1.2・予兆34・×1.7・5本</span><span class="atk summon"><a href="#foe-mushroom">歩きキノコ</a>を呼ぶ・2体</span><span class="atk line">線 長さ24〜33・左右1.2・予兆28・×1.7・5本</span></td></tr>
+<tr><td class="n">3</td><td class="s">30%〜0%</td><td class="n">8</td><td class="l">根の格子を3度。3度目は、2度の間を通る。そのあと3秒ひざをつき、受けるダメージが1.3倍になる</td><td class="l"><span class="atk line">線 長さ24〜33・左右1.2・予兆34・×1.7・5本</span><span class="atk line">線 長さ17〜33・左右1.2・予兆28・×1.7・10本</span></td></tr>
 </tbody></table></div>
 <h2>技</h2>
 <div class="scroll"><table>
 <thead><tr><th class="s">技</th><th class="n">選ばれやすさ</th><th class="s">使うとき</th><th class="l">攻撃</th><th class="s">技の長さ</th><th class="l">説明</th></tr></thead>
 <tbody>
-<tr><td class="s"><b>振り下ろし</b> <code>slam</code></td><td class="n">4</td><td class="s">7マスより近い</td><td class="l"><span class="atk circle">円 半径4・予兆22・×1.55</span><span class="atk shock">衝撃波 9マスまで・×0.8・段階2から</span></td><td class="s">34</td><td class="l">相手のいるほうの3マス先を叩く。大きく打ち上げる</td></tr>
-<tr><td class="s"><b>なぎ払い</b> <code>sweep</code></td><td class="n">3</td><td class="s">6マスより近い</td><td class="l"><span class="atk cone">扇 130度・半径7・予兆18・×1.3</span></td><td class="s">28</td><td class="l">前を広く払う。遠くまで吹き飛ばす</td></tr>
-<tr><td class="s"><b>根の槍</b> <code>roots</code></td><td class="n">4</td><td class="s">3マスより遠い</td><td class="l"><span class="atk circle">円 半径2.1・予兆18・×1.15・3→4→5回</span></td><td class="s">51→64→77</td><td class="l">全員の足もとから、続けて根が突き出す</td></tr>
-<tr><td class="s"><b>種とばし</b> <code>seeds</code></td><td class="n">2</td><td class="s">5マスより遠い</td><td class="l"><span class="atk shot">弾 速さ0.5・×0.75・10→15→20発</span></td><td class="s">36→50→64</td><td class="l">いちばん遠い人へ、扇形に5発ずつ</td></tr>
-<tr><td class="s"><b>いばら</b> <code>thorns</code></td><td class="n">2</td><td class="s">段階2から</td><td class="l"><span class="atk circle">円 半径4.5・予兆24・×1.3</span><span class="atk ring">輪 5〜9マス・予兆24・×1.3</span></td><td class="s">50</td><td class="l">自分のまわりの円と、その外側の輪。円が出ているうちに、輪の予兆が始まる</td></tr>
+<tr><td class="s"><b>振り下ろし</b> <code>slam</code></td><td class="n">4</td><td class="s">7マスより近い</td><td class="l"><span class="atk circle">円 半径4・予兆22・×1.9</span><span class="atk circle">円 半径1.6・予兆18〜26・×1.3・段階2から・15回</span></td><td class="s">34</td><td class="l">相手のいるほうの3マス先を叩く。段階2からは、叩いた所から3つの向きへ、根が走る</td></tr>
+<tr><td class="s"><b>なぎ払い</b> <code>sweep</code></td><td class="n">3</td><td class="s">6マスより近い</td><td class="l"><span class="atk cone">扇 130度・半径7・予兆23・×1.7</span></td><td class="s">31</td><td class="l">前を広く払い、根の先もいっしょに突き出る。遠くまで吹き飛ばす</td></tr>
+<tr><td class="s"><b>根の槍</b> <code>roots</code></td><td class="n">3</td><td class="s">3マスより遠い</td><td class="l"><span class="atk circle">円 半径2.1・予兆18・×1.3・3→4→5回</span></td><td class="s">51→64→77</td><td class="l">全員の足もとから、続けて根が突き出す</td></tr>
+<tr><td class="s"><b>根の疾走</b> <code>crawl</code></td><td class="n">3</td><td class="s">4マスより遠い</td><td class="l"><span class="atk circle">円 半径1.6・予兆22〜32・×1.6・6→18→36回</span></td><td class="s">42→42→72</td><td class="l">床の下を走る根が、手前から順に突き出る。段階2からは3列、段階3では2度</td></tr>
+<tr><td class="s"><b>壁の根</b> <code>wall</code></td><td class="n">4</td><td class="s">いつでも</td><td class="l"><span class="atk line">線 長さ24〜33・左右1.2・予兆24・×1.6・2→6→8本</span></td><td class="s">50→70→90</td><td class="l">壁から太い根が伸びて、相手のいる所をつらぬく。段階2からは、2本ずつ交わる</td></tr>
+<tr><td class="s"><b>根の檻</b> <code>cage</code></td><td class="n">2</td><td class="s">2マスより遠い</td><td class="l"><span class="atk ring">輪 3.6〜5.6マス・予兆20・×1.5</span><span class="atk circle">円 半径3.6・予兆28・×2.1</span></td><td class="s">60</td><td class="l">相手を根の輪で囲み、そのあと、囲んだ中が破裂する。根のすき間から外へ出られる</td></tr>
+<tr><td class="s"><b>種まき</b> <code>seeds</code></td><td class="n">2</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径2.5・予兆44・×1.6・6→8→10回</span></td><td class="s">34</td><td class="l">足もとと、間をあけた場所へ種を投げる。芽が育つ間に次の技へ移り、あとから一斉に突き出る</td></tr>
+<tr><td class="s"><b>根の格子</b> <code>grid</code></td><td class="n">3</td><td class="s">段階3から</td><td class="l"><span class="atk line">線 長さ24〜33・左右1.2・予兆34・×1.7・5本</span><span class="atk line">線 長さ24〜33・左右1.2・予兆28・×1.7・5本</span></td><td class="s">106</td><td class="l">壁から壁へ、6マスおきに根が走る。次は、90度回した向き。そのあと1.7秒、ひざをつく</td></tr>
 </tbody></table></div>
 <h2>台詞</h2>
 <div class="scroll"><table class="talk">
@@ -6564,7 +6570,7 @@ mark {
 <tr><td class="s">段階3になるとき</td><td>アア……ソノ灯ハ……。</td></tr>
 <tr><td class="s">倒したあと</td><td>……聞コエル。森ノ歌ダ。</td></tr>
 <tr><td class="s"></td><td>オマエモ……歌ッテクレタノカ。ありがとう、小さな灯守よ。</td></tr>
-<tr><td class="s">画面の下に出る助言</td><td>赤い円が光ったら、すぐ外へ</td></tr>
+<tr><td class="s">画面の下に出る助言</td><td>根は床と壁から来る。光のすき間に立とう</td></tr>
 </tbody></table></div>
 <nav class="turn"><span></span><a href="#boss-anubir">砂皇アヌビル →</a></nav>
 </section>
@@ -6577,7 +6583,7 @@ mark {
 <div><dt>鍵</dt><dd><code>boss_anubir</code></dd></div>
 <div><dt>場所</dt><dd><a href="#dungeon-desert">砂皇の墓</a></dd></div>
 <div><dt>Lv</dt><dd>14</dd></div>
-<div><dt>体力</dt><dd>12,400</dd></div>
+<div><dt>体力</dt><dd>9,500</dd></div>
 <div><dt>攻撃</dt><dd>63</dd></div>
 <div><dt>守り</dt><dd>25</dd></div>
 <div><dt>経験値</dt><dd>2,300</dd></div>
@@ -6589,21 +6595,23 @@ mark {
 </dl>
 <h2>段階</h2>
 <div class="scroll"><table>
-<thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th>変わり目にすること</th><th class="l">変わり目の攻撃</th></tr></thead>
+<thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th class="l">変わり目にすること</th><th class="l">変わり目の攻撃</th></tr></thead>
 <tbody>
-<tr><td class="n">1</td><td class="s">100%〜60%</td><td class="n">32</td><td>（はじまり）</td><td class="l"></td></tr>
-<tr><td class="n">2</td><td class="s">60%〜30%</td><td class="n">22</td><td>ミイラ兵を呼ぶ（3体まで）</td><td class="l"><span class="atk summon"><a href="#foe-mummy">ミイラ兵</a>を呼ぶ・2体</span></td></tr>
-<tr><td class="n">3</td><td class="s">30%〜0%</td><td class="n">16</td><td>自分のまわりの円と、外側の輪を、2度くり返す</td><td class="l"><span class="atk circle">円 半径5・予兆22・×1.5・2回</span><span class="atk ring">輪 5〜11マス・予兆22・×1.4・2回</span></td></tr>
+<tr><td class="n">1</td><td class="s">100%〜60%</td><td class="n">22</td><td class="l">（はじまり）</td><td class="l"></td></tr>
+<tr><td class="n">2</td><td class="s">60%〜30%</td><td class="n">14</td><td class="l">ミイラ兵を呼び（3体まで）、砂の軍勢を2度走らせる。そのあと2秒ひざをつき、受けるダメージが1.3倍になる</td><td class="l"><span class="atk line">走る線 長さ34〜36・左右1.3・予兆26・×1.5・14本</span><span class="atk summon"><a href="#foe-mummy">ミイラ兵</a>を呼ぶ・2体</span></td></tr>
+<tr><td class="n">3</td><td class="s">30%〜0%</td><td class="n">8</td><td class="l">石柱を6本、輪に立てて、まん中へ移る。石柱の裁きを2度。そのあと3秒ひざをつき、受けるダメージが1.3倍になる</td><td class="l"><span class="atk circle">円 半径2.2・予兆26・×1.5・6回</span><span class="atk line">線 長さ8・左右1.1・予兆26・×1.5・48本</span><span class="atk line">線 長さ5・左右1.3・予兆22・×1.7・6本</span></td></tr>
 </tbody></table></div>
 <h2>技</h2>
 <div class="scroll"><table>
-<thead><tr><th class="s">技</th><th class="n">選ばれやすさ</th><th>使うとき</th><th>攻撃</th><th class="s">技の長さ</th><th>説明</th></tr></thead>
+<thead><tr><th>技</th><th class="n">選ばれやすさ</th><th>使うとき</th><th class="l">攻撃</th><th class="s">技の長さ</th><th class="l">説明</th></tr></thead>
 <tbody>
-<tr><td class="s"><b>長槍</b> <code>thrust</code></td><td class="n">4</td><td>12マスより近い</td><td><span class="atk line">線 長さ13・左右1.3・予兆16・×1.3・2→3→4本</span></td><td class="s">40→60→80</td><td>相手をねらい直しながら、続けて突く</td></tr>
-<tr><td class="s"><b>砂の十字</b> <code>cross</code></td><td class="n">3</td><td>いつでも</td><td><span class="atk line">線 長さ16・左右1.5・予兆24・×1.35・8→8→12本</span></td><td class="s">58→58→82</td><td>自分を中心に十字の線。次は45度回した向きに出る</td></tr>
-<tr><td class="s"><b>砂の呪い</b> <code>curse</code></td><td class="n">3</td><td>いつでも</td><td><span class="atk circle">円 半径2.5・予兆22・×1.25・9→12→15回</span></td><td class="s">57</td><td>全員の足もとと、でたらめな場所に円が出る。これを3度</td></tr>
-<tr><td class="s"><b>金の弾</b> <code>orbs</code></td><td class="n">3</td><td>4マスより遠い</td><td><span class="atk shot">弾 速さ0.6・×0.8・11→16→22発</span></td><td class="s">34→47→60</td><td>扇形に5発か6発。近い人と遠い人を、代わるがわるねらう</td></tr>
-<tr><td class="s"><b>砂もぐり</b> <code>dive</code></td><td class="n">3</td><td>6マスより遠い（段階2からはいつでも）</td><td><span class="atk circle">円 半径4・予兆20・×1.6</span></td><td class="s">39</td><td>いちばん遠い人の所へ、もぐって現れる。ボスの間の端までは来ない</td></tr>
+<tr><td><b>長槍</b> <code>thrust</code></td><td class="n">4</td><td>12マスより近い</td><td class="l"><span class="atk line">線 長さ13・左右1.3・予兆19・×1.5・2→2→3本</span><span class="atk line">線 長さ13・左右1.3・予兆24・×1.5・段階2から・3本</span></td><td class="s">44→71→93</td><td class="l">相手をねらい直しながら、続けて突く。段階2からは、さいごの一突きが3つに分かれる</td></tr>
+<tr><td><b>王の石柱</b> <code>pillars</code></td><td class="n">4</td><td>石柱が5本になるまで</td><td class="l"><span class="atk circle">円 半径2.2・予兆20・×1.3・2→3→4回</span></td><td class="s">40→55→70</td><td class="l">全員の足もとから、続けて石柱が立つ。石柱は23秒残り、通りぬけられない</td></tr>
+<tr><td><b>石柱の裁き</b> <code>verdict</code></td><td class="n">6</td><td>石柱が2本以上</td><td class="l"><span class="atk line">線 長さ7〜8・左右1.1・予兆26・×1.5・4→8→8本</span><span class="atk line">線 長さ5・左右1.3・予兆22・×1.7</span></td><td class="s">56→84→84</td><td class="l">立っている石柱から、十字に光の筋が走る。段階2からは、45度回してもう1度。そのあと石柱が、近い人のほうへ倒れる</td></tr>
+<tr><td><b>流砂</b> <code>quicksand</code></td><td class="n">3</td><td>いつでも</td><td class="l"><span class="atk circle">円 半径5.5・予兆56・×2.1</span><span class="atk shot">弾 速さ0.5・×0.9・3発</span></td><td class="s">30</td><td class="l">2人までの足もとに流砂が開き、まん中へ引き寄せる。走り続ければ逃げられる。閉じるときに噴き上がる</td></tr>
+<tr><td><b>砂の軍勢</b> <code>march</code></td><td class="n">2</td><td>いつでも</td><td class="l"><span class="atk line">走る線 長さ34〜36・左右1.3・予兆26・×1.5・7→14→14本</span></td><td class="s">48→82→82</td><td class="l">砂の兵が、5マスおきの列で、壁から壁へ走りぬける。段階2からは、横からも来る</td></tr>
+<tr><td><b>金の弾</b> <code>orbs</code></td><td class="n">3</td><td>4マスより遠い</td><td class="l"><span class="atk shot">弾 速さ0.6・×1・11→16→22発</span></td><td class="s">34→47→60</td><td class="l">扇形に5発か6発。立っている石柱からも、1発ずつ飛ぶ。近い人と遠い人を、代わるがわるねらう</td></tr>
+<tr><td><b>砂もぐり</b> <code>dive</code></td><td class="n">3</td><td>6マスより遠い（段階2からはいつでも）</td><td class="l"><span class="atk circle">円 半径2.4・予兆20・×1.3・2→3→3回</span><span class="atk circle">円 半径4・予兆27・×1.9</span></td><td class="s">92→107→107</td><td class="l">砂の下を追いかけて突き上げ、さいごに躍り出る。もぐっている間は、攻撃が当たらない</td></tr>
 </tbody></table></div>
 <h2>台詞</h2>
 <div class="scroll"><table class="talk">
@@ -6615,7 +6623,7 @@ mark {
 <tr><td class="s">段階3になるとき</td><td>わが都は、まだ滅びておらぬ!</td></tr>
 <tr><td class="s">倒したあと</td><td>……そなたの灯に、わが都の朝が見えた。黄金の屋根が、どこまでも……。</td></tr>
 <tr><td class="s"></td><td>見事な灯だ。ゆけ、灯守よ。砂はもう、そなたの道をふさがぬ。</td></tr>
-<tr><td class="s">画面の下に出る助言</td><td>砂の柱が立つ場所から離れよう</td></tr>
+<tr><td class="s">画面の下に出る助言</td><td>石柱は足もとに立つ。光の筋の外へ逃げよう</td></tr>
 </tbody></table></div>
 <nav class="turn"><a href="#boss-granbel">← 樹王グランベル</a><a href="#boss-fenris">氷狼フェンリス →</a></nav>
 </section>
@@ -6628,7 +6636,7 @@ mark {
 <div><dt>鍵</dt><dd><code>boss_fenris</code></dd></div>
 <div><dt>場所</dt><dd><a href="#dungeon-snow">氷晶洞</a></dd></div>
 <div><dt>Lv</dt><dd>20</dd></div>
-<div><dt>体力</dt><dd>18,000</dd></div>
+<div><dt>体力</dt><dd>13,500</dd></div>
 <div><dt>攻撃</dt><dd>85.1</dd></div>
 <div><dt>守り</dt><dd>34</dd></div>
 <div><dt>経験値</dt><dd>4,600</dd></div>
@@ -6640,21 +6648,23 @@ mark {
 </dl>
 <h2>段階</h2>
 <div class="scroll"><table>
-<thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th>変わり目にすること</th><th>変わり目の攻撃</th></tr></thead>
+<thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th class="l">変わり目にすること</th><th class="l">変わり目の攻撃</th></tr></thead>
 <tbody>
-<tr><td class="n">1</td><td class="s">100%〜60%</td><td class="n">26</td><td>（はじまり）</td><td></td></tr>
-<tr><td class="n">2</td><td class="s">60%〜30%</td><td class="n">18</td><td>雪オオカミを呼ぶ（3体まで）</td><td><span class="atk summon"><a href="#foe-frost_wolf">雪オオカミ</a>を呼ぶ・2体</span></td></tr>
-<tr><td class="n">3</td><td class="s">30%〜0%</td><td class="n">12</td><td>吹雪。3つに1つは、相手の足もとに落ちる</td><td><span class="atk circle">円 半径2.2・予兆20・×1.2・14回</span></td></tr>
+<tr><td class="n">1</td><td class="s">100%〜60%</td><td class="n">18</td><td class="l">（はじまり）</td><td class="l"></td></tr>
+<tr><td class="n">2</td><td class="s">60%〜30%</td><td class="n">12</td><td class="l">雪オオカミを呼び（3体まで）、群れの幻を6頭走らせる。そのあと1.8秒ひざをつき、受けるダメージが1.3倍になる</td><td class="l"><span class="atk summon"><a href="#foe-frost_wolf">雪オオカミ</a>を呼ぶ・2体</span><span class="atk line">走る線 長さ24〜33・左右1.2・予兆21・×1.3・6本</span></td></tr>
+<tr><td class="n">3</td><td class="s">30%〜0%</td><td class="n">6</td><td class="l">吹雪。まん中へ跳び、4本の氷の柱を落とす。3.6秒後、氷の柱の陰にいない人へ大きなダメージ。そのあと3.5秒ひざをつき、受けるダメージが1.3倍になる</td><td class="l"><span class="atk circle">円 半径2・予兆22・×1.4・4回</span><span class="atk circle">円 半径8.4・予兆72・×2.8</span><span class="atk cone">扇 70度・半径18.5・予兆72・×2.8・4回</span></td></tr>
 </tbody></table></div>
 <h2>技</h2>
 <div class="scroll"><table>
-<thead><tr><th class="s">技</th><th class="n">選ばれやすさ</th><th class="s">使うとき</th><th class="l">攻撃</th><th class="s">技の長さ</th><th class="l">説明</th></tr></thead>
+<thead><tr><th>技</th><th class="n">選ばれやすさ</th><th class="s">使うとき</th><th class="l">攻撃</th><th class="s">技の長さ</th><th class="l">説明</th></tr></thead>
 <tbody>
-<tr><td class="s"><b>駆けぬけ</b> <code>dash</code></td><td class="n">5</td><td class="s">いつでも</td><td class="l"><span class="atk line">線 長さ8〜15・左右1.7・予兆14・×1.35・2→3→4本</span></td><td class="s">46→69→92</td><td class="l">相手を通りすぎる所まで、線の上を走る。近い人と遠い人を、代わるがわるねらう</td></tr>
-<tr><td class="s"><b>遠吠え</b> <code>howl</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk ring">輪 4〜14マス・予兆28・×1.6・0〜1回</span><span class="atk circle">円 半径7・予兆28・×1.6・0〜1回</span><span class="atk circle">円 半径5・予兆22・×1.5・段階2から・0〜1回</span><span class="atk ring">輪 7〜14マス・予兆22・×1.5・段階2から・0〜1回</span></td><td class="s">38→60→60</td><td class="l">内側の円か、外側の輪のどちらか。段階2からは、続けて反対の側も光る</td></tr>
-<tr><td class="s"><b>つらら</b> <code>icicle</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径1.9・予兆19・×1.1・8→11→14回</span></td><td class="s">52→67→82</td><td class="l">半分は相手の足もと、半分はでたらめな場所に落ちる</td></tr>
-<tr><td class="s"><b>氷の息</b> <code>breath</code></td><td class="n">3</td><td class="s">10マスより近い</td><td class="l"><span class="atk cone">扇 60度・半径10・予兆20・×1.2</span></td><td class="s">36</td><td class="l">前を凍らせる。当たると2.5秒、足がにぶる</td></tr>
-<tr><td class="s"><b>爪</b> <code>claw</code></td><td class="n">4</td><td class="s">5マスより近い</td><td class="l"><span class="atk cone">扇 100度・半径5.5・予兆11・×0.95・3回</span></td><td class="s">39</td><td class="l">向きを変えながら、3度ひっかく</td></tr>
+<tr><td><b>駆けぬけ</b> <code>dash</code></td><td class="n">5</td><td class="s">いつでも</td><td class="l"><span class="atk line">線 長さ8〜16・左右1.6・予兆19・×1.8・2→3→4本</span><span class="atk line">線 長さ8〜16・左右1.3・予兆22・×1.3・段階2から・3→4本</span></td><td class="s">72→100→128</td><td class="l">相手を通りすぎる所まで走る。間に氷の柱があるとぶつかり、2.5秒ひるんで、受けるダメージが1.25倍になる。段階2からは、走った跡にとげが突き出る</td></tr>
+<tr><td><b>つらら</b> <code>icicle</code></td><td class="n">4</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径1.9・予兆19・×1.15・8→11→14回</span></td><td class="s">52→67→82</td><td class="l">半分は相手の足もと、半分はでたらめな場所に落ちる。足もとの分は、4本まで氷の柱になって20秒残る</td></tr>
+<tr><td><b>遠吠え</b> <code>howl</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk ring">輪 4〜14マス・予兆32・×2・0〜1回</span><span class="atk circle">円 半径6・予兆32・×2・0〜1回</span><span class="atk ring">輪 6〜14マス・予兆26・×1.9・段階2から・0〜1回</span><span class="atk circle">円 半径5・予兆26・×1.9・段階2から・0〜1回</span></td><td class="s">38→63→63</td><td class="l">内側の円か、外側の輪のどちらか。段階2からは、続けて反対の側も光る。立っている氷の柱も砕ける</td></tr>
+<tr><td><b>飛びかかり</b> <code>pounce</code></td><td class="n">3</td><td class="s">5マスより遠い</td><td class="l"><span class="atk circle">円 半径3.4・予兆26・×1.9・1→2→3回</span><span class="atk ring">輪 3.6〜6.2マス・予兆18・×1.3・段階2から・2→3回</span></td><td class="s">60→100→140</td><td class="l">跳び上がって、相手の所へ降りる。段階2からは、降りたまわりに、とげの輪が突き出る</td></tr>
+<tr><td><b>氷の息</b> <code>breath</code></td><td class="n">3</td><td class="s">10マスより近い</td><td class="l"><span class="atk cone">扇 60度・半径10・予兆24〜44・×1.6・1→3→3回</span></td><td class="s">38→58→58</td><td class="l">前を凍らせる。段階2からは、首を振って横へ吹きわたす。当たると2.5秒、足がにぶる</td></tr>
+<tr><td><b>爪</b> <code>claw</code></td><td class="n">4</td><td class="s">5マスより近い</td><td class="l"><span class="atk cone">扇 100度・半径5.2・予兆16・×1.2・3回</span></td><td class="s">51→61→61</td><td class="l">向きを変えながら3度ひっかく。段階2からは、そのあと後ろへ跳びのく</td></tr>
+<tr><td><b>群れの幻</b> <code>pack</code></td><td class="n">3</td><td class="s">段階2から</td><td class="l"><span class="atk line">走る線 長さ22〜33・左右1.2・予兆21・×1.3・7→9本</span></td><td class="s">86→106</td><td class="l">幻のオオカミが、いろいろな向きから1頭ずつ走りぬける。相手のいる所の近くを通る</td></tr>
 </tbody></table></div>
 <h2>台詞</h2>
 <div class="scroll"><table class="talk">
@@ -6666,7 +6676,7 @@ mark {
 <tr><td class="s">段階3になるとき</td><td>吹雪ヨ……スベテヲ隠セ!</td></tr>
 <tr><td class="s">倒したあと</td><td>……アタタカイ。もう、寒くない……。</td></tr>
 <tr><td class="s"></td><td>ユキを……ふもとの、あの子を頼む……。</td></tr>
-<tr><td class="s">画面の下に出る助言</td><td>突進は横へ。遠吠えは光る範囲の外へ</td></tr>
+<tr><td class="s">画面の下に出る助言</td><td>突進は氷の柱にぶつけよう。吹雪は柱の陰でしのげる</td></tr>
 </tbody></table></div>
 <nav class="turn"><a href="#boss-anubir">← 砂皇アヌビル</a><a href="#boss-volga">炎竜ヴォルガ →</a></nav>
 </section>
@@ -6679,7 +6689,7 @@ mark {
 <div><dt>鍵</dt><dd><code>boss_volga</code></dd></div>
 <div><dt>場所</dt><dd><a href="#dungeon-volcano">灼熱洞</a></dd></div>
 <div><dt>Lv</dt><dd>26</dd></div>
-<div><dt>体力</dt><dd>34,000</dd></div>
+<div><dt>体力</dt><dd>22,000</dd></div>
 <div><dt>攻撃</dt><dd>107.2</dd></div>
 <div><dt>守り</dt><dd>43</dd></div>
 <div><dt>経験値</dt><dd>7,600</dd></div>
@@ -6691,21 +6701,24 @@ mark {
 </dl>
 <h2>段階</h2>
 <div class="scroll"><table>
-<thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th>変わり目にすること</th><th>変わり目の攻撃</th></tr></thead>
+<thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th class="l">変わり目にすること</th><th class="l">変わり目の攻撃</th></tr></thead>
 <tbody>
-<tr><td class="n">1</td><td class="s">100%〜60%</td><td class="n">34</td><td>（はじまり）</td><td></td></tr>
-<tr><td class="n">2</td><td class="s">60%〜30%</td><td class="n">24</td><td>火口が、市松もように続けて噴き上がる</td><td><span class="atk circle">円 半径2.5・予兆26・×1.4・42回</span></td></tr>
-<tr><td class="n">3</td><td class="s">30%〜0%</td><td class="n">16</td><td>サラマンダーを呼び（2体まで）、さらに噴き上がる</td><td><span class="atk circle">円 半径2.5・予兆26・×1.4・58回</span><span class="atk summon"><a href="#foe-salamander">サラマンダー</a>を呼ぶ・2体</span></td></tr>
+<tr><td class="n">1</td><td class="s">100%〜60%</td><td class="n">24</td><td class="l">（はじまり）</td><td class="l"></td></tr>
+<tr><td class="n">2</td><td class="s">60%〜30%</td><td class="n">16</td><td class="l">床のひび割れを4度。そのあと2.2秒ひざをつき、受けるダメージが1.3倍になる</td><td class="l"><span class="atk cone">扇 45度・半径18・予兆36・×2.1・4回</span><span class="atk cone">扇 45度・半径18・予兆32・×2.1・12回</span></td></tr>
+<tr><td class="n">3</td><td class="s">30%〜0%</td><td class="n">9</td><td class="l">サラマンダーを呼び（2体まで）、空からの火を2度、床のひび割れを4度。そのあと3秒ひざをつき、受けるダメージが1.3倍になる</td><td class="l"><span class="atk summon"><a href="#foe-salamander">サラマンダー</a>を呼ぶ・2体</span><span class="atk line">走る線 長さ24〜33・左右2.2・予兆36・×2.2・2本</span><span class="atk hit">燃える床の上にいる間、0.5秒ごとに・×0.32</span><span class="atk cone">扇 45度・半径18・予兆36・×2.1・4回</span><span class="atk cone">扇 45度・半径18・予兆32・×2.1・12回</span></td></tr>
 </tbody></table></div>
 <h2>技</h2>
 <div class="scroll"><table>
-<thead><tr><th>技</th><th class="n">選ばれやすさ</th><th class="s">使うとき</th><th class="l">攻撃</th><th class="s">技の長さ</th><th>説明</th></tr></thead>
+<thead><tr><th>技</th><th class="n">選ばれやすさ</th><th class="s">使うとき</th><th class="l">攻撃</th><th>技の長さ</th><th class="l">説明</th></tr></thead>
 <tbody>
-<tr><td><b>炎の息</b> <code>breath</code></td><td class="n">4</td><td class="s">15マスより近い</td><td class="l"><span class="atk cone">扇 55度・半径14・予兆24・×1.3</span><span class="atk hit">燃える床の上にいる間、0.5秒ごとに・×0.32</span></td><td class="s">44</td><td>前を焼き、そのあと床が燃える。段階が進むほど、燃える所が増える</td></tr>
-<tr><td><b>火の玉</b> <code>fireball</code></td><td class="n">4</td><td class="s">4マスより遠い</td><td class="l"><span class="atk shot">追う弾 速さ0.62・×1.1・3→4→5発</span><span class="atk hit">燃える床の上にいる間、0.5秒ごとに・×0.32</span></td><td class="s">45→58→71</td><td>相手をゆるく追う。段階2からは、落ちた所が燃える</td></tr>
-<tr><td><b>尾の一払い</b> <code>tail</code></td><td class="n">4</td><td class="s">7マスより近い</td><td class="l"><span class="atk circle">円 半径6・予兆20・×1.45</span><span class="atk shock">衝撃波 17マスまで・×1・段階2から</span></td><td class="s">34</td><td>自分のまわり。段階2からは、続けて衝撃波が広がる</td></tr>
-<tr><td><b>空からの突撃</b> <code>dive</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径6.5・予兆26・×1.9</span><span class="atk shock">衝撃波 21マスまで・×1.1・1→1→2回</span></td><td class="s">68→68→82</td><td>飛び上がり、いちばん遠い人の所へ落ちる。落ちた所から衝撃波が広がる</td></tr>
-<tr><td><b>噴火</b> <code>erupt</code></td><td class="n">2</td><td class="s">段階2から</td><td class="l"><span class="atk circle">円 半径2.5・予兆26・×1.4・29回</span></td><td class="s">60</td><td>火口が、市松もように噴き上がる</td></tr>
+<tr><td><b>炎の息</b> <code>breath</code></td><td class="n">4</td><td class="s">15マスより近い</td><td class="l"><span class="atk cone">扇 55度・半径14・予兆28・×2・段階1まで</span><span class="atk cone">扇 34度・半径14・予兆28〜60・×2・段階2から・5回</span><span class="atk hit">燃える床の上にいる間、0.5秒ごとに・×0.32</span></td><td>44→68→68</td><td class="l">前を焼き、そのあと床が燃える。段階2からは、首を振って、端から端まで焼きはらう。段階が進むほど、燃える所が増える</td></tr>
+<tr><td><b>火の玉</b> <code>fireball</code></td><td class="n">3</td><td class="s">4マスより遠い</td><td class="l"><span class="atk shot">追う弾 速さ0.62・×1.6・3→4→5発</span><span class="atk hit">燃える床の上にいる間、0.5秒ごとに・×0.32</span></td><td>45→58→71</td><td class="l">相手をゆるく追う。段階2からは、落ちた所が燃える</td></tr>
+<tr><td><b>火山弾</b> <code>meteors</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径2.4・予兆28・×1.5・7→10→13回</span><span class="atk circle">円 半径3.4・予兆44・×2・段階2から・3回</span></td><td>53→68→83</td><td class="l">半分は相手の足もと、半分はでたらめな場所に落ちる。段階2からは、床に残った岩が、2.2秒後に破裂する</td></tr>
+<tr><td><b>尾の一払い</b> <code>tail</code></td><td class="n">4</td><td class="s">7マスより近い</td><td class="l"><span class="atk circle">円 半径6・予兆25・×2.2</span><span class="atk shock">衝撃波 19マスまで・×1.5・1→2→3回</span></td><td>42→55→68</td><td class="l">自分のまわり。そのあと衝撃波が広がる。段階が進むほど、回数が増える</td></tr>
+<tr><td><b>空からの火</b> <code>strafe</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk line">走る線 長さ24〜33・左右2.2・予兆36・×2.2・1→1→2本</span><span class="atk hit">燃える床の上にいる間、0.5秒ごとに・×0.32</span></td><td>122〜131→122〜132→190〜205</td><td class="l">飛び上がり、いちばん遠い人の上を通って、端から端まで焼く。通った跡は3.5秒燃える</td></tr>
+<tr><td><b>空からの突撃</b> <code>dive</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径5.6・予兆34・×2.6</span><span class="atk shock">衝撃波 21マスまで・×1.6・1→1→2回</span></td><td>96→96→110</td><td class="l">飛び上がり、いちばん遠い人の所へ落ちる。落ちた所から衝撃波が広がる。そのあと1.8秒ひざをつき、受けるダメージが1.2倍になる</td></tr>
+<tr><td><b>翼の突風</b> <code>gust</code></td><td class="n">2</td><td class="s">いつでも</td><td class="l"><span class="atk ring">輪 12〜18.5マス・予兆60・×2.3</span></td><td>94</td><td class="l">まん中で羽ばたき、燃えるふちへ押しのける。まん中へ走り続ければ耐えられる</td></tr>
+<tr><td><b>噴火</b> <code>erupt</code></td><td class="n">2</td><td class="s">段階2から</td><td class="l"><span class="atk circle">円 半径2.5・予兆26・×2.1・29回</span></td><td>60</td><td class="l">火口が、市松もように噴き上がる</td></tr>
 </tbody></table></div>
 <h2>台詞</h2>
 <div class="scroll"><table class="talk">
@@ -6717,7 +6730,7 @@ mark {
 <tr><td class="s">段階3になるとき</td><td>星灯ニ……触レルナ!</td></tr>
 <tr><td class="s">倒したあと</td><td>長イ……夢ヲ見テイタ。</td></tr>
 <tr><td class="s"></td><td>……そうだ。わが炎は、凍えた者を暖めるためにあったのだ。</td></tr>
-<tr><td class="s">画面の下に出る助言</td><td>炎を避け、衝撃波は跳び越そう</td></tr>
+<tr><td class="s">画面の下に出る助言</td><td>衝撃波は跳び越し、炎はすき間へ走ろう</td></tr>
 </tbody></table></div>
 <nav class="turn"><a href="#boss-fenris">← 氷狼フェンリス</a><a href="#boss-zephyr">常夜の騎士ゼフィル →</a></nav>
 </section>
@@ -6730,7 +6743,7 @@ mark {
 <div><dt>鍵</dt><dd><code>boss_zephyr</code></dd></div>
 <div><dt>場所</dt><dd><a href="#dungeon-castle">常夜の城</a></dd></div>
 <div><dt>Lv</dt><dd>28</dd></div>
-<div><dt>体力</dt><dd>25,500</dd></div>
+<div><dt>体力</dt><dd>22,000</dd></div>
 <div><dt>攻撃</dt><dd>114.5</dd></div>
 <div><dt>守り</dt><dd>46</dd></div>
 <div><dt>経験値</dt><dd>5,200</dd></div>
@@ -6741,21 +6754,23 @@ mark {
 </dl>
 <h2>段階</h2>
 <div class="scroll"><table>
-<thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th>変わり目にすること</th><th>変わり目の攻撃</th></tr></thead>
+<thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th class="l">変わり目にすること</th><th class="l">変わり目の攻撃</th></tr></thead>
 <tbody>
-<tr><td class="n">1</td><td class="s">100%〜60%</td><td class="n">24</td><td>（はじまり）</td><td></td></tr>
-<tr><td class="n">2</td><td class="s">60%〜30%</td><td class="n">16</td><td>自分を中心に、6本の線を2度</td><td><span class="atk line">線 長さ18・左右1.1・予兆22・×1.3・12本</span></td></tr>
-<tr><td class="n">3</td><td class="s">30%〜0%</td><td class="n">11</td><td>全部の向きへ、弾を2度</td><td><span class="atk shot">弾 速さ0.45・×0.85・32発</span></td></tr>
+<tr><td class="n">1</td><td class="s">100%〜60%</td><td class="n">16</td><td class="l">（はじまり）</td><td class="l"></td></tr>
+<tr><td class="n">2</td><td class="s">60%〜30%</td><td class="n">10</td><td class="l">剣の陣を2度。そのあと2秒ひざをつき、受けるダメージが1.3倍になる</td><td class="l"><span class="atk circle">円 半径1.5・予兆20・×1.5・10回</span><span class="atk line">線 長さ9〜15・左右1・予兆28・×1.8・20本</span></td></tr>
+<tr><td class="n">3</td><td class="s">30%〜0%</td><td class="n">6</td><td class="l">姿を消し、残影が7度、代わるがわる斬りぬける。さいごに4方から一度に斬り、本人もまん中へ現れる。そのあと3秒ひざをつき、受けるダメージが1.3倍になる</td><td class="l"><span class="atk line">線 長さ12〜14・左右1.3・予兆19・×1.5・7本</span><span class="atk line">線 長さ9・左右1.3・予兆30・×1.9・4本</span><span class="atk circle">円 半径3.6・予兆30・×2.3</span></td></tr>
 </tbody></table></div>
 <h2>技</h2>
 <div class="scroll"><table>
-<thead><tr><th>技</th><th class="n">選ばれやすさ</th><th class="s">使うとき</th><th class="l">攻撃</th><th class="s">技の長さ</th><th>説明</th></tr></thead>
+<thead><tr><th>技</th><th class="n">選ばれやすさ</th><th class="s">使うとき</th><th class="l">攻撃</th><th>技の長さ</th><th class="l">説明</th></tr></thead>
 <tbody>
-<tr><td><b>三段斬り</b> <code>combo</code></td><td class="n">5</td><td class="s">7マスより近い</td><td class="l"><span class="atk cone">扇 110度・半径5.5・予兆12・×1・2回</span><span class="atk circle">円 半径4・予兆21・×1.6</span></td><td class="s">68</td><td>2度斬りつけ、3度目は相手のほうを叩く。そのあと1秒、動けない</td></tr>
-<tr><td><b>踏みこみ</b> <code>rush</code></td><td class="n">4</td><td class="s">4マスより遠い</td><td class="l"><span class="atk line">線 長さ8〜17・左右1.3・予兆14・×1.5・1→2→3本</span></td><td class="s">25→50→75</td><td>いちばん遠い人を通りすぎる所まで、線の上を走る</td></tr>
-<tr><td><b>斬撃とばし</b> <code>blades</code></td><td class="n">3</td><td class="s">3マスより遠い</td><td class="l"><span class="atk shot">弾 速さ0.8・×0.85・13発</span></td><td class="s">39</td><td>3発、3発、7発の順。最後だけ広がる</td></tr>
-<tr><td><b>星落とし</b> <code>fall</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径5・予兆21・×1.8</span><span class="atk shock">衝撃波 12マスまで・×0.9</span></td><td class="s">53</td><td>いちばん遠い人の所へ現れて叩く。そこから衝撃波が広がる</td></tr>
-<tr><td><b>影わたり</b> <code>step</code></td><td class="n">2</td><td class="s">段階2から</td><td class="l"><span class="atk cone">扇 90度・半径5・予兆12・×1.1・3回</span></td><td class="s">54</td><td>相手のすぐそばに現れて斬る。これを3度</td></tr>
+<tr><td><b>三段斬り</b> <code>combo</code></td><td class="n">5</td><td class="s">7マスより近い</td><td class="l"><span class="atk cone">扇 110度・半径5.5・予兆16・×1.5・2回</span><span class="atk circle">円 半径4・予兆25・×2.2・1→0〜1→0〜1回</span><span class="atk circle">円 半径4・予兆38・×2.2・段階2から・0〜1回</span></td><td>80→80〜93→80〜93</td><td class="l">2度斬りつけ、3度目は相手のほうを叩く。段階2からは、3度目をためることがある。そのあと1秒、動けない</td></tr>
+<tr><td><b>踏みこみ</b> <code>rush</code></td><td class="n">4</td><td class="s">4マスより遠い</td><td class="l"><span class="atk line">線 長さ8〜17・左右1.3・予兆17・×2・1→2→3本</span><span class="atk line">線 長さ8〜17・左右1.3・予兆15・×1.6・段階2から・2→3本</span></td><td>30→60→90</td><td class="l">いちばん遠い人を通りすぎる所まで走る。段階2からは、残影が同じ線をもう一度斬る</td></tr>
+<tr><td><b>斬撃とばし</b> <code>blades</code></td><td class="n">3</td><td class="s">3マスより遠い</td><td class="l"><span class="atk shot">弾 速さ0.8・×1.1・13発</span></td><td>39</td><td class="l">3発、3発、7発の順。最後だけ広がる</td></tr>
+<tr><td><b>星落とし</b> <code>fall</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径4.6・予兆30・×2.4</span><span class="atk shock">衝撃波 12マスまで・×1.3</span></td><td>55</td><td class="l">いちばん遠い人の所へ剣を降らせ、自分も頭の上から落ちてくる。そこから衝撃波が広がる</td></tr>
+<tr><td><b>影わたり</b> <code>step</code></td><td class="n">4</td><td class="s">段階2から</td><td class="l"><span class="atk cone">扇 90度・半径5・予兆18・×1.7・3回</span></td><td>66</td><td class="l">相手のすぐそばに現れて斬る。これを3度</td></tr>
+<tr><td><b>受けの構え</b> <code>ward</code></td><td class="n">3</td><td class="s">9マスより近い</td><td class="l"><span class="atk cone">扇 120度・半径5・予兆19・×2.4・0〜1回</span></td><td>43〜82</td><td class="l">1.9秒、剣を立てて待つ。受けるダメージは0.1倍。0.6秒たってから攻撃すると、背後へ回って斬り返す。攻撃しなければ構えがくずれ、2.2秒、受けるダメージが1.3倍になる</td></tr>
+<tr><td><b>剣の陣</b> <code>array</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径1.5・予兆20・×1.5・5回</span><span class="atk line">線 長さ9〜15・左右1・予兆28・×1.8・5→10→10本</span></td><td>52→74→74</td><td class="l">まわりに5本の剣が落ち、光の線が星の形に結ぶ。段階2からは、続けて、となりどうしも結ぶ</td></tr>
 </tbody></table></div>
 <h2>台詞</h2>
 <div class="scroll"><table class="talk">
@@ -6769,7 +6784,7 @@ mark {
 <tr><td class="s">倒したあと</td><td class="l">……強いな。あの夜の私より、ずっと。</td></tr>
 <tr><td class="s"></td><td class="l">ノクスはこの上だ。消された灯籠は、四つともつけ直せ。<br>闇をまとった奴には、刃もろくに通らぬ。</td></tr>
 <tr><td class="s"></td><td class="l">……セイランに、伝えてくれ。<br>私も、覚えていた。約束を守れず、すまなかったと。</td></tr>
-<tr><td class="s">画面の下に出る助言</td><td class="l">三段斬りの直後が反撃のチャンス</td></tr>
+<tr><td class="s">画面の下に出る助言</td><td class="l">構えには手を出すな。大振りのあとが反撃のチャンス</td></tr>
 </tbody></table></div>
 <nav class="turn"><a href="#boss-volga">← 炎竜ヴォルガ</a><a href="#boss-nox">夜喰いノクス →</a></nav>
 </section>

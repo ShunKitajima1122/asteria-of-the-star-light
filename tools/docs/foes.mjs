@@ -13,7 +13,7 @@ const tag = k => h`${pic(`e-${k}`)}<b>${ENEMIES[k].name}</b>`;
 const KEYS = {
     circle: ['r'],
     ring: ['r0', 'r1'],
-    line: ['w'],
+    line: ['w', 'speed'],
     cone: ['r', 'ang'],
     shock: ['max'],
     sweep: ['arms'],
@@ -29,10 +29,12 @@ function tally(log) {
     // 予兆や弾が当たった分は、もう数えてある
     known = new Set(log.filter(o => o.k !== 'hit').map(o => o.mult));
   for (const o of log) {
-    if (!KEYS[o.k] || (o.k === 'hit' && known.has(o.mult))) continue;
-    const g = m.get(key(o)) ?? { ...o, n: 0, long: [Infinity, 0] };
+    // 走る線(bosses/common.js の track)は、短い線に分けて出している。1本として数える
+    if (!KEYS[o.k] || (o.k === 'hit' && known.has(o.mult)) || o.part) continue;
+    const g = m.get(key(o)) ?? { ...o, n: 0, long: [Infinity, 0] },
+      len = o.whole ?? o.len;
     g.n++;
-    g.long = [Math.min(g.long[0], o.len), Math.max(g.long[1], o.len)];
+    g.long = [Math.min(g.long[0], len), Math.max(g.long[1], len)];
     m.set(key(o), g);
   }
   return m;
@@ -55,7 +57,7 @@ function times(by, unit) {
 function shape(g, who) {
   if (g.k === 'circle') return `円 半径${g.r}`;
   if (g.k === 'ring') return `輪 ${g.r0}〜${g.r1}マス`;
-  if (g.k === 'line') return `線 長さ${range(g.long)}・左右${g.w}`;
+  if (g.k === 'line') return `${g.speed ? '走る線' : '線'} 長さ${range(g.long)}・左右${g.w}`;
   if (g.k === 'cone') return `扇 ${g.ang}度・半径${g.r}`;
   if (g.k === 'shock') return `衝撃波 ${g.max}マスまで`;
   if (g.k === 'sweep') return `回る光 ${g.arms}本・${fix(g.life, 1)}秒・1秒に${fix(g.turn)}度`;
@@ -77,8 +79,10 @@ function attacks(phases, who, count = true) {
             .map(x => x.delay),
         ),
       ]),
+    // 手前から順に当たるなど、予兆の長さがいくつもある物は、1つにまとめて「予兆22〜34」と書く
+    many = g => waits(g).some(d => d.length > 2),
     // 段階ごとに予兆だけが変わる物は、1つにまとめて「予兆25→24」と書く
-    id = g => (waits(g).every(d => d.length < 2) ? kind(g) : key(g));
+    id = g => (many(g) || waits(g).every(d => d.length < 2) ? kind(g) : key(g));
   for (const m of sums.flat())
     for (const g of m) {
       const k = id(g),
@@ -102,7 +106,7 @@ function attacks(phases, who, count = true) {
         wait = k === key(g) ? [g.delay] : [...new Set(waits(g).flat())],
         text = [
           shape(g, who),
-          g.delay > 0 && `予兆${wait.join('→')}`,
+          g.delay > 0 && `予兆${many(g) ? range(span(wait)) : wait.join('→')}`,
           g.mult ? `×${g.mult}` : g.k !== 'summon' && 'ダメージなし',
         ];
       return h`<span class="atk ${g.k}">${join([...text, ...n], '・')}</span>`;
@@ -253,6 +257,11 @@ const bosses = () =>
   );
 
 // ---- ボス ----
+/** 舞台に出ている物の数の条件を、文にする */
+const stock = ({ needs, fill }) => [
+  needs && `${NOTE.THINGS[needs[0]]}が${needs[1]}本以上`,
+  fill && `${NOTE.THINGS[fill[0]]}が${fill[1]}本になるまで`,
+];
 /** 使うときの条件を、距離と段階を変えて確かめて、文にする */
 function when(m, n) {
   const one = phase => {
@@ -274,7 +283,7 @@ function when(m, n) {
 /** 相手までの距離を変えて、同じ技を何度か動かす。でたらめに選ぶ所があるため */
 const DIST = [3, 6, 9, 12],
   TRIES = 3;
-const repeat = f => DIST.flatMap(d => Array.from({ length: TRIES }, () => f(d)));
+const repeat = f => DIST.flatMap(d => Array.from({ length: TRIES }, (_, i) => f(d, i)));
 function boss(type) {
   const b = BOSSES[type],
     K = BOSS[type],
@@ -299,14 +308,18 @@ function boss(type) {
     const n = N.moves[k];
     if (!n) throw new Error(`tools/docs/notes.mjs の BOSSES.${type}.moves に、技 ${k} の説明がありません`);
     const by = Array.from({ length: stages }, (_, p) =>
-        m.when(0, { phase: p }) || m.when(20, { phase: p }) ? repeat(d => perform(A, m.run, p, d)) : [],
+        m.when(0, { phase: p }) || m.when(20, { phase: p })
+          ? repeat((d, i) =>
+              perform(A, m.run, p, d, { before: m.needs && moves[m.needs[2]].run, hit: i > 1 && !K.chase }),
+            )
+          : [],
       ),
       on = by.filter(l => l.length),
       len = on.map(l => range(span(l.map(r => r.len))));
     return [
       h`<b>${n[0]}</b> ${code(k)}`,
       m.w,
-      when(m, stages),
+      use(m, stages),
       attacks(
         on.map(l => l.map(r => r.log)),
         type,
@@ -356,4 +369,10 @@ export default {
   湧く敵の割合: spawns,
   ボスの一覧: bosses,
   ...Object.fromEntries(Object.keys(BOSSES).map(k => [`ボス ${k}`, () => boss(k)])),
+};
+/** 「使うとき」の列 */
+const use = (m, stages) => {
+  const w = when(m, stages),
+    l = stock(m).filter(Boolean);
+  return (l.length && w === 'いつでも' ? l : [w, ...l]).join('、');
 };

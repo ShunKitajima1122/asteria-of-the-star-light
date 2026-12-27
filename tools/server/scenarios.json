@@ -21,6 +21,37 @@
   { "name": "boss-desert", "scenario": "dungeon:desert:bow:boss", "sec": 109, "about": "砂漠のボス(弓)" },
   { "name": "boss-snow", "scenario": "dungeon:snow:mage:boss", "sec": 82, "about": "雪山のボス(魔法)" },
   { "name": "boss-volcano", "scenario": "dungeon:volcano:sword:boss", "sec": 138, "about": "火山のボス(剣)" },
+  { "name": "boss-zephyr", "scenario": "dungeon:castle:sword:boss", "sec": 110, "about": "城のゼフィル(剣)" },
+  {
+    "name": "moves-granbel",
+    "scenario": "dungeon:forest:mage:moves",
+    "sec": 120,
+    "about": "グランベルの技と変わり目を1つずつ使わせる。終わると元に戻り、舞台の物が残らない"
+  },
+  {
+    "name": "moves-anubir",
+    "scenario": "dungeon:desert:mage:moves",
+    "sec": 120,
+    "about": "アヌビルの技。流砂からは、走れば逃げられる"
+  },
+  {
+    "name": "moves-fenris",
+    "scenario": "dungeon:snow:mage:moves",
+    "sec": 120,
+    "about": "フェンリスの技。突進は氷の柱にぶつかると止まり、吹雪は柱の陰でしのげる"
+  },
+  {
+    "name": "moves-volga",
+    "scenario": "dungeon:volcano:mage:moves",
+    "sec": 120,
+    "about": "ヴォルガの技。突風は、まん中へ走れば耐えられる"
+  },
+  {
+    "name": "moves-zephyr",
+    "scenario": "dungeon:castle:mage:moves",
+    "sec": 120,
+    "about": "ゼフィルの技。受けの構えは、手を出すと斬り返され、待つとくずれる"
+  },
   {
     "name": "dungeon-forest",
     "scenario": "dungeon:forest:bow:walk",
@@ -209,6 +240,12 @@
     "scenario": "diag",
     "sec": 18,
     "about": "まわりの地形や住人が読み込まれる早さを測る(同じく確かめ用)"
+  },
+  {
+    "name": "measure-push",
+    "scenario": "push",
+    "sec": 25,
+    "about": "押された人がどれだけ動くかを測る(同じく確かめ用)"
   },
   { "name": "props", "scenario": "props", "sec": 25, "about": "技で出てくる柱を通りぬけられず、引っこむと消える" }
 ]
