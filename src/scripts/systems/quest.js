@@ -1,6 +1,6 @@
 // 本編・サブクエスト・討伐依頼の進行と、画面に出す目的地
 import MD from '../data/mapdata.js';
-import { MAIN, STEP, SUBS, RANKS, STAR_REWARDS, huntReward } from '../data/quests.js';
+import { MAIN, STEP, SUBS, RANKS, STAR_REWARDS, huntReward, tasks } from '../data/quests.js';
 import { LIGHTS, LIGHT_IDS, REGIONS } from '../data/world.js';
 import { ENEMIES } from '../data/enemies.js';
 import { NPCS } from '../data/npcs.js';
@@ -14,6 +14,11 @@ import { psnd, fx } from '../core/fx.js';
 import G from '../data/glyph.js';
 export const cleared = d => LIGHT_IDS.filter(k => d.clear[k]).length;
 export const main = d => MAIN[d.main];
+/** 本編が、いま会うようにすすめている人 */
+export const hosts = d => {
+  const m = main(d);
+  return m.type === 'talk' ? [m.npc] : m.type === 'forge' ? tasks(d).flatMap(w => w.who) : [];
+};
 /** ほかの仕組みへの知らせ。step(p, 進んだ先の段階)  gift(p, 終えた頼みごとの鍵) */
 export const evt = { step: [], gift: [] };
 const next = p => {
@@ -22,8 +27,8 @@ const next = p => {
   if (!m) return;
   tell(p, `§6${G.quest} 次の目的 §e${m.title}\n§7   ${m.goal}`);
 };
-/** 本編を1つ進める */
-export function advance(p, from) {
+/** 本編を1つ進める。by は、終わりの言葉(after)が人によって違うときに、だれの物か */
+export function advance(p, from, by) {
   const r = P(p),
     d = r.d;
   if (d.main !== from) return false;
@@ -33,7 +38,8 @@ export function advance(p, from) {
   dirty(p);
   banner(p, '§6クエスト達成', `§e${m.title}`, 40, 5, 10);
   psnd(p, 'random.levelup', 0.7, 1.3);
-  if (m.after) tell(p, `§f${m.after}`);
+  const after = typeof m.after === 'object' ? m.after[by] : m.after;
+  if (after) tell(p, `§f${after}`);
   reward(p, m.reward, 'クエスト報酬');
   save(p);
   for (const f of evt.step) f(p, d.main);
@@ -182,8 +188,7 @@ export const starOpen = (d, i) => !d.stars.includes(i) && (!STARS[i].sub || d.su
 export const starReady = d => STAR_REWARDS.findIndex((s, i) => i >= d.starR && d.stars.length >= s.n);
 /** 頭上の印: 0なし 1=「!」 2=「?」 */
 export function markOf(d, id) {
-  const m = main(d);
-  if (m.type === 'talk' && m.npc === id) return 1;
+  if (hosts(d).includes(id)) return 1;
   if (!d.cls) return 0;
   let o = 0;
   for (const k in SUBS)
@@ -205,6 +210,13 @@ export function objective(p) {
     m = main(d);
   if (r.find) return { t: `${NPCS[r.find].name}をさがす`, l: whereIs(r.find) };
   if (m.type === 'talk') return { t: m.goal, l: whereIs(m.npc) };
+  if (m.type === 'forge') {
+    const w = tasks(d)[0];
+    // 2人のどちらでもよいことは、近いほうを指す
+    return w
+      ? { t: w.t, l: w.who.map(whereIs).sort((a, b) => hd(p.location, a) - hd(p.location, b))[0] }
+      : { t: m.goal };
+  }
   if (m.type === 'kill')
     return { t: `${m.goal} (${d.cnt}/${m.n})`, l: hd(p.location, MD.start) > 60 ? MD.start : null };
   if (m.type === 'lights') {
@@ -226,10 +238,16 @@ export function objective(p) {
     };
   return { t: '自由に冒険しよう' };
 }
+/** いまの様子だけで終わる段階を、進める。目的地に着いたときは、場面を見せてから進めるので、true を返すだけ */
 export function reachCheck(p) {
-  const d = P(p).d,
+  const r = P(p),
+    d = r.d,
     m = main(d);
   if (m.type === 'reach' && d3(p.location, MD[m.at]) <= m.r) return true;
-  if (m.type === 'lights' && cleared(d) === 4) advance(p, d.main);
+  if (m.type === 'lights' && m.of.every(k => d.clear[k])) advance(p, d.main);
+  if (m.type === 'forge' && !tasks(d).length) {
+    advance(p, d.main, r.maker ?? 'made');
+    r.maker = null;
+  }
   return false;
 }

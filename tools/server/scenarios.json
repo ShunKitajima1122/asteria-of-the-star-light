@@ -89,6 +89,12 @@
     "sec": 45,
     "about": "灯火モード。トモリに話して選ぶと、傷1つで倒れ、受け流しだけが防ぐ。やり直すと終わる"
   },
+  {
+    "name": "forge",
+    "scenario": "forge",
+    "sec": 80,
+    "about": "森の星灯のあとの、武器と防具を作るクエスト。前の版の保存データも、同じ所から続けられる"
+  },
   { "name": "town", "scenario": "town", "sec": 40, "about": "店・鍛冶・宿・依頼" },
   { "name": "field", "scenario": "field", "sec": 42, "about": "星門・宝箱・星のかけら・帰還の羽・倒れたとき" },
   { "name": "party", "scenario": "party", "sec": 77, "about": "3人で一緒に遊び、全員に報酬と進行が付く" },

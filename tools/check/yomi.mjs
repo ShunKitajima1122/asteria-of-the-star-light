@@ -92,7 +92,10 @@ follow(
   captions()['はじまり'].flatMap(o => [o.t, o.sub]),
   {},
 );
-MAIN.forEach((m, i) => follow(i, `本編「${m.title}」`, [m.title, m.goal, ...(m.pages ?? []), m.after], told));
+MAIN.forEach((m, i) => {
+  const after = typeof m.after === 'object' ? Object.values(m.after) : [m.after];
+  follow(i, `本編「${m.title}」`, [m.title, m.goal, ...(m.pages ?? []), ...after], told);
+});
 told.星門 = 0; // 始まりの祠の、星門の名札(systems/entities.js)
 
 /** 条件 c が成り立つのは、早くて本編のどの段階か。職業を選ぶまでは、だれも話さない */
@@ -102,7 +105,7 @@ const since = c =>
     : c?.startsWith('gift_')
       ? SUBS[c.slice(5)].need
       : ({ zephyr: STEP.NOX, dawn: STEP.DAWN, sword: STEP.DAWN, pm: STEP.DAWN }[c] ??
-        (/^(forest|desert|snow|volcano|lamp\d|back_\w+)$/.test(c) ? STEP.LIGHTS : 1));
+        (/^(forest|desert|snow|volcano|lamp\d|back_\w+)$/.test(c) ? STEP.FOREST : 1));
 /** 表 v の中の文 [早くて出る段階, 文]。[条件, 文] の形は、条件の段階から出る */
 function* texts(v, step = 1) {
   if (typeof v === 'string') yield /** @type {[number, string]} */ ([step, v]);

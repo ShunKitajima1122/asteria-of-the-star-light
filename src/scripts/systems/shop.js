@@ -17,7 +17,7 @@ import {
 import { CLASSES, FRAIL } from '../data/classes.js';
 import { named } from '../data/yomi.js';
 import { ENEMIES, BOSSES } from '../data/enemies.js';
-import { RANKS, STAR_REWARDS, STEP } from '../data/quests.js';
+import { RANKS, STAR_REWARDS, STEP, tasks } from '../data/quests.js';
 import { LIGHTS, LIGHT_IDS } from '../data/world.js';
 import { STARS, STAR_LATER } from '../data/stars.js';
 import { NPCS } from '../data/npcs.js';
@@ -46,12 +46,21 @@ const need = (d, m) =>
 const cost = (d, g) => `${d.gold >= g ? '§a' : '§c'}${fmt(g)}G§r`;
 export const statLine = (a, b, k, t, f = Math.round) =>
   f(a[k]) === f(b[k]) ? '' : `${t} ${f(a[k])} ${G.to} §a${f(b[k])}§r`;
+/** 本編で装備を作っている人への手引き。この店で、いま選ぶボタンを示す */
+const lesson = (d, w) =>
+  !tasks(d).some(x => x.who.includes(w ? 'smith' : 'armorer'))
+    ? `次は、となりの${w ? '防具屋' : '鍛冶屋'}へ`
+    : (w ? d.wT : d.aT) < 2
+      ? `「新しく作る」で、新しい${w ? '武器' : '防具'}を作ろう`
+      : `「強化する」で、${w ? '武器' : '防具'}を鍛えよう`;
 function forge(p, w) {
   const T = w ? 'wT' : 'aT',
     L = w ? 'wP' : 'aP';
   return loop(p, () => {
     const d = D(p),
-      t = d[T],
+      lead = d.main === STEP.FORGE;
+    if (lead && !tasks(d).length) return; // 本編が進む。知らせが見えるように、画面をとじる
+    const t = d[T],
       n = d[L],
       nm = w ? weaponName(CLASSES[d.cls].weapon, t, n) : armorName(t, n),
       s = S(p),
@@ -62,6 +71,7 @@ function forge(p, w) {
     const a = c && derive({ ...d, [L]: n + 1 }),
       b = u && derive({ ...d, [T]: t + 1, [L]: Math.floor(n / 2) });
     const body =
+      (lead ? `§6${G.quest} ${lesson(d, w)}§r\n\n` : '') +
       `${wallet(d)}\n\n§f装備中: §b${nm}§r\n\n` +
       (c
         ? `§e${G.mark} 強化 +${n + 1}§r  ${statLine(s, a, k, kn)}\n  ${cost(d, c.gold)}\n  ${need(d, { [c.mat]: c.count })}\n\n`
@@ -85,7 +95,7 @@ function forge(p, w) {
             gold(p, -c.gold);
             mat(p, c.mat, -c.count);
             d[L]++;
-            done(p, `${nm} を +${n + 1} に強化した!`);
+            done(p, `${nm} を +${n + 1} に強化した!`, w);
           },
         },
         u && {
@@ -101,7 +111,7 @@ function forge(p, w) {
             for (const m in u.mats) mat(p, m, -u.mats[m]);
             d[T]++;
             d[L] = Math.floor(n / 2);
-            done(p, `${w ? weaponName(CLASSES[d.cls].weapon, d[T], d[L]) : armorName(d[T], d[L])} を手に入れた!`);
+            done(p, `${w ? weaponName(CLASSES[d.cls].weapon, d[T], d[L]) : armorName(d[T], d[L])} を手に入れた!`, w);
           },
         },
         { t: '素材を売る', i: 'coin', f: () => sell(p) },
@@ -110,7 +120,8 @@ function forge(p, w) {
     };
   });
 }
-const done = (p, t) => {
+const done = (p, t, w) => {
+  if (D(p).main === STEP.FORGE) P(p).maker = w ? 'smith' : 'armorer';
   refresh(p);
   gearSync(p, true);
   save(p);

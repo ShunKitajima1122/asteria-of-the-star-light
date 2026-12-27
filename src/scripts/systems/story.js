@@ -8,7 +8,7 @@ import { reward, full } from '../core/stats.js';
 import { dim, now, players, d3, hd, up, later, safe, script, loaded, rnd } from '../core/util.js';
 import { banner, footer, tell } from '../core/screen.js';
 import { fx, snd, psnd } from '../core/fx.js';
-import { advance, cleared, main } from './quest.js';
+import { advance, cleared, main, reachCheck } from './quest.js';
 import { placeLamp, placeExit, DG } from './dungeon.js';
 import { warpTo, fade, setRest, register } from './warp.js';
 import { shake } from './skills.js';
@@ -329,7 +329,7 @@ export function lampTouched(D, p, l) {
       for (const q of players()) tell(q, '§7東の空が、ほんの少し白んだ。');
     });
   }
-  if (cleared(d) === 4) advance(p, STEP.LIGHTS);
+  reachCheck(p);
   save(p);
   later(50, () => placeExit(D, { ...l, z: l.z + 5 }));
 }
@@ -338,7 +338,7 @@ export function ending(ps) {
   for (const p of ps) {
     const d = P(p).d;
     d.flags.end = 1;
-    if (d.main > STEP.LIGHTS && d.main < STEP.NOX) d.main = STEP.NOX;
+    if (cleared(d) === 4 && d.main >= STEP.FOREST && d.main < STEP.NOX) d.main = STEP.NOX;
     save(p);
   }
   const w = WD();

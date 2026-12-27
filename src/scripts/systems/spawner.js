@@ -60,7 +60,7 @@ export function tickSpawner(max = 7) {
       const tb = SPAWNS[reg.id === 'plains' && g.z > 120 ? 'plains_s' : reg.id];
       if (!tb) continue;
       const k = r.d.main === STEP.FIRST ? 'slime' : wpick(tb);
-      const el = r.d.main >= STEP.LIGHTS && Math.random() < 0.055;
+      const el = r.d.main >= STEP.FOREST && Math.random() < 0.055;
       safe(() => spawnFoe(k, g, { field: true, elite: el, lv: ENEMIES[k].lv + irnd(0, 1) + (el ? 1 : 0) }), 'spawn');
       n++;
       if (t > 2) break;
