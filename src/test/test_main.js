@@ -5,7 +5,7 @@ import * as gt from '@minecraft/server-gametest';
 import cfg from './test_cfg.js';
 import MD from './data/mapdata.js';
 import { auto } from './core/ui.js';
-import { P, WD, save } from './core/store.js';
+import { P, WD, save, renew } from './core/store.js';
 import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, yawOf } from './core/util.js';
 import { foes, alive, foeR, setFoeR, strike, probe, inside, spawnFoe, removeFoe } from './core/combat.js';
 import { STEP, MAIN, SUBS, STAR_REWARDS } from './data/quests.js';
@@ -476,8 +476,83 @@ const T = {
     });
     ok(MAIN[P(p).d.main].npc === 'inn', '次の目的は、灯火亭のハンナ');
     await vis('inn');
-    ok(P(p).d.main === STEP.LIGHTS, '灯火亭に席をもらう');
+    ok(P(p).d.main === STEP.FOREST, '灯火亭に席をもらう');
     ok(phase() === 2, 'ハンナの話が終わると、街は飯どきになる', PHASES[phase()].name);
+  },
+  /** 森の星灯が戻ったあと、武器と防具を作って強化するクエスト */
+  async forge() {
+    await area('t', -70, -70, 70, 70);
+    await wait(20);
+    const p = await join('Kaji', MD.warps.town);
+    await begin(p);
+    await tp(p, MD.warps.town);
+    setup(p, 'bow', 8, 1, 0, 1, 0);
+    const r = P(p),
+      d = r.d,
+      vis = visit(p),
+      at = ids => ids.every(id => residents.get(id).spot === LIFE[id].post),
+      marks = () => ['smith', 'armorer'].filter(id => markOf(d, id) === 1).join(),
+      shows = t => read.some(x => x.includes(t));
+    turnTo(3); // ふだんなら、2人とも家に帰っている時
+    d.sub.gand = 'done'; // ガンドの頼みごとの印と、まぎれないようにする
+    d.main = STEP.FOREST;
+    d.clear.desert = 1;
+    await wait(40);
+    ok(
+      d.main === STEP.FOREST && objective(p).t.includes('エルダの森'),
+      '森の星灯に触れるまでは、森をめざす',
+      objective(p).t,
+    );
+    d.clear.forest = 1;
+    ok(await until(() => d.main === STEP.SMITH, 60), '森の星灯が戻ると、ガンドに会う目的になる', d.main);
+    ok(marks() === 'smith', '頭の印は、ガンドだけに出る', marks());
+    ok(await until(() => at(['smith']), 2400), '休みどきでも、ガンドは店で待つ', residents.get('smith').spot);
+    d.gold = 0;
+    d.mats = {};
+    pf();
+    await vis('smith');
+    ok(d.main === STEP.FORGE && marks() === 'smith,armorer', '武器と防具を作る目的になる', [d.main, marks()]);
+    ok(await until(() => at(['smith', 'armorer']), 2400), 'ガンドもリゼも、店で待つ');
+    read.length = 0;
+    pf(/武器を鍛える/, /新しく作る/, /やめる/);
+    await vis('smith');
+    ok(d.wT === 2, 'もらった素材とお金で、武器を作れる', [d.wT, d.gold, d.mats]);
+    ok(shows('「新しく作る」で') && shows('となりの防具屋へ'), '店の画面に、次にすることが出る');
+    ok(d.main === STEP.FORGE && marks() === 'armorer', '次は、リゼに印が出る', marks());
+    ok(
+      objective(p).t.includes('リゼ') && hd(objective(p).l, whereIs('armorer')) < 1,
+      '矢印も、リゼを指す',
+      objective(p).t,
+    );
+    pf(/防具を仕立てる/, /新しく作る/, /やめる/);
+    await vis('armorer');
+    await wait(40);
+    ok(d.aT === 2 && d.main === STEP.FORGE, '防具を作っても、強化するまでは終わらない', [d.aT, d.aP, d.main]);
+    ok(marks() === 'smith,armorer', '強化は、2人のどちらでもよい', marks());
+    pf(/防具を仕立てる/, /強化する/);
+    await vis('armorer');
+    ok(await until(() => d.main === STEP.LIGHTS, 60), '強化すると、残りの星灯をめざす', d.main);
+    ok(d.aP === 1 && !d.gold && !Object.values(d.mats).some(Boolean), 'もらった分で、ちょうど足りる', [d.gold, d.mats]);
+    ok(objective(p).t.includes('推奨Lv') && !objective(p).t.includes('エルダの森'), '次の目的地が出る', objective(p).t);
+    // もう作って強化してあった人は、ガンドの話を聞くだけで進む
+    d.main = STEP.SMITH;
+    d.wT = 3;
+    d.wP = 2;
+    pf();
+    await vis('smith');
+    ok(await until(() => d.main === STEP.LIGHTS, 60), 'もう作って強化してあった人は、すぐに先へ進む', d.main);
+    // 前の版の保存データ。本編の番号がずれるので、読みこむときに直す
+    const old = (main, o) => renew({ v: 1, main, clear: {}, wT: 1, wP: 0, aT: 1, aP: 0, ...o }).main,
+      lit = { clear: { forest: 1, snow: 1 } };
+    ok(old(5) === STEP.TABLE && old(6) === STEP.FOREST, '前の版の記録: 森の星灯がまだの人は、森から', [old(5), old(6)]);
+    ok(old(6, lit) === STEP.SMITH, '前の版の記録: 森の星灯があって、装備がはじめのままの人は、ガンドから', old(6, lit));
+    ok(old(6, { ...lit, wT: 4, wP: 1, aT: 3 }) === STEP.LIGHTS, '前の版の記録: もう作ってある人は、残りの星灯から');
+    ok(old(7) === STEP.REPORT && old(12) === STEP.FREE, '前の版の記録: そのあとの段階も、同じ所から', [
+      old(7),
+      old(12),
+    ]);
+    ok(renew({ v: 2, main: 7 }).main === 7, 'いまの版の記録は、変えない');
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** 灯火モード(HPの上限が1)を、選んで、倒れて、やり直してやめるまで */
   async frail() {
@@ -1425,7 +1500,7 @@ const T = {
     await tp(p, MD.warps.town);
     setup(p, cls, ...L);
     const d = P(p).d;
-    d.main = k === 'castle' ? STEP.ZEPHYR : STEP.LIGHTS;
+    d.main = k === 'castle' ? STEP.ZEPHYR : k === 'forest' ? STEP.FOREST : STEP.LIGHTS;
     if (k === 'castle') {
       for (const q of ['forest', 'desert', 'snow', 'volcano']) {
         d.clear[q] = 1;
@@ -1651,6 +1726,7 @@ const T = {
       touch(p, entOf('lamp_' + k));
       await wait(80);
       ok(d.clear[k] && WD().lights[k], '星灯の復活', w.getTimeOfDay());
+      ok(d.main === (k === 'forest' ? STEP.SMITH : STEP.LIGHTS), '本編の、次の段階になる', d.main);
       ok(WD().stage?.k === k, '街の人が、帰りを迎えに出る', WD().stage);
       ok(entOf('exit_' + k), '帰りの光');
       if (entOf('exit_' + k)) touch(p, entOf('exit_' + k));
@@ -2732,7 +2808,7 @@ const T = {
       d = r.d,
       W = WD(),
       vis = visit(p);
-    d.main = STEP.NOX;
+    d.main = STEP.FORGE; // 星灯が4つある人は、とちゅうの段階を残していても、いっしょに夜明けへ進む
     d.clear = { forest: 1, desert: 1, snow: 1, volcano: 1 };
     Object.assign(W.lights, d.clear);
     r.invul = now() + 1e6;

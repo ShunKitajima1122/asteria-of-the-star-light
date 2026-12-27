@@ -4,7 +4,7 @@ import { EVENTS, GIFTS } from './notes.mjs';
 import { WORDS } from '../../generator/yomi.mjs';
 import { br, code, h, join, link, pic, row, table } from './html.mjs';
 import { cond, dungeon, event, eventText, face, foe, mat, num, plain, region, reward, say, who } from './text.mjs';
-const { MAIN, STEP, SUBS, NPCS, LIFE, PHASES, CHATS, RETURNS, STARS, STAR_REWARDS, RANKS, LIGHTS } = DATA,
+const { MAIN, STEP, WORKS, SUBS, NPCS, LIFE, PHASES, CHATS, RETURNS, STARS, STAR_REWARDS, RANKS, LIGHTS } = DATA,
   { TIMES, NIGHT, SUNRISE, YOMI, DUNGEONS, MATS, TIERS, SKILLS, ENEMIES, BOSSES } = DATA;
 const KEYS = Object.keys(STEP);
 
@@ -12,7 +12,9 @@ const KEYS = Object.keys(STEP);
 const goal = {
   talk: m => h`${who(m.npc)}と話す`,
   kill: m => h`${foe(m.kind)}を${m.n}体倒す`,
-  lights: () => '4つの迷宮で、星灯に触れる（順番は自由）',
+  lights: m =>
+    m.of.length > 1 ? `${m.of.length}つの迷宮で、星灯に触れる（順番は自由）` : h`${dungeon(m.of[0])}で、星灯に触れる`,
+  forge: () => br(WORKS.map(w => w.t)),
   reach: m => `${MD.warps[m.at].name}（${m.r}マス以内）に着く`,
   boss: m => h`${foe(m.boss)}を倒す`,
   free: () => '（終わりはない）',
@@ -29,10 +31,16 @@ const story = () =>
         m.goal,
         goal[m.type](m),
         reward(m.reward),
-        br([m.phase !== undefined && `終えると、街が${PHASES[m.phase].name}になる`, m.after && say(m.after)]),
+        br([m.phase !== undefined && `終えると、街が${PHASES[m.phase].name}になる`, ...after(m)]),
       ),
     ),
   );
+/** 段階を終えたときの言葉。人によって違う物は、いつの言葉かを添える */
+const AFTER = { smith: '鍛冶屋で終えたとき', armorer: '防具屋で終えたとき', made: '先に作ってあった人' };
+const after = m =>
+  typeof m.after === 'object'
+    ? Object.entries(m.after).map(([k, t]) => h`${AFTER[k]}: ${say(t)}`)
+    : [m.after && say(m.after)];
 /** 頼みごとですること */
 const task = {
   mat: s => h`${mat(s.mat)}を${s.n}個わたす`,

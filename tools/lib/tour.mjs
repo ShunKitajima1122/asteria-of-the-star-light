@@ -62,6 +62,7 @@ export async function* round() {
   for (const [i, a] of accs.entries())
     yield* look('手帳', { main: STEP.FREE, accOwn: accs, acc: [a, accs[(i + 1) % accs.length]] }, /装備/);
   for (const track of LIGHT_IDS) yield* look('手帳', { main: STEP.LIGHTS, track }, /クエスト/);
+  for (const main of [STEP.FOREST, STEP.FORGE]) yield* look('手帳', { main }, /クエスト/);
   yield* look('手帳', { main: STEP.LIGHTS }, /地図|設定|図鑑|遊び方/);
   yield* look('手帳', { ...rich, main: STEP.FREE }, /図鑑/);
   // 店。装備と品ぞろえは、はじめ・途中・終わりで見る
@@ -75,6 +76,14 @@ export async function* round() {
           [STEP.FREE, LIT, 6],
         ])
           yield* look(at, { ...rich, cls, main, clear, aT: T, wT: T });
+  // 本編で装備を作っている間は、店の画面に手引きが付く
+  for (const [wT, aT] of [
+    [1, 1],
+    [2, 1],
+    [1, 2],
+    [2, 2],
+  ])
+    for (const { t } of [MENUS.smith, MENUS.armorer]) yield* look(t, { ...rich, main: STEP.FORGE, wT, aT });
   // 受けている依頼は、どの敵でも
   for (let i = 0; i < foes.length; i += 3)
     for (const c of [0, 12])

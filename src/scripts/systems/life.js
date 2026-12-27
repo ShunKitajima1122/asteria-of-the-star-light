@@ -19,7 +19,6 @@ import {
   hourOf,
   tended,
 } from '../data/life.js';
-import { MAIN } from '../data/quests.js';
 import { RETURNS } from '../data/chats.js';
 import { P, WD, wdirty } from '../core/store.js';
 import { dim, now, players, safe, d3, hd, yawOf, loaded, clamp } from '../core/util.js';
@@ -29,7 +28,7 @@ import { snd } from '../core/fx.js';
 import { NPCS } from '../data/npcs.js';
 import { named } from '../data/yomi.js';
 import { define, undefine, entOf } from './entities.js';
-import { markOf } from './quest.js';
+import { hosts, markOf } from './quest.js';
 import { talk } from './dialogue.js';
 import { happened, syncTown } from './town.js';
 
@@ -117,9 +116,8 @@ let sought = new Set();
 const seek = () => {
   sought = new Set(
     players()
-      .map(p => MAIN[P(p).d.main])
-      .filter(m => m?.type === 'talk' && LIFE[m.npc])
-      .map(m => m.npc),
+      .flatMap(p => hosts(P(p).d))
+      .filter(id => LIFE[id]),
   );
 };
 /** 立ち話をしながらでも続けるしぐさ */

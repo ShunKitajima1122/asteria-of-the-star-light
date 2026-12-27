@@ -8,6 +8,9 @@ export const STEP = Object.fromEntries(
     'CLASS',
     'GUILD',
     'TABLE',
+    'FOREST',
+    'SMITH',
+    'FORGE',
     'LIGHTS',
     'REPORT',
     'CAPE',
@@ -17,7 +20,8 @@ export const STEP = Object.fromEntries(
     'FREE',
   ].map((k, i) => [k, i]),
 );
-/** 本編。type: talk(npc) / kill(kind,n) / lights / reach(at,r) / boss(id) / free。phase を付けると、終えたときに街がその時の区切りになる */
+/** 本編。type: talk(npc) / kill(kind,n) / lights(of の星灯に触れる) / forge(tasks を終える) / reach(at,r) / boss(id) / free。
+ *   phase を付けると、終えたときに街がその時の区切りになる。段階を途中に足すときは、core/store.js の renew で古い保存を直す */
 export const MAIN = [
   {
     title: 'はじまりの祠',
@@ -103,7 +107,47 @@ export const MAIN = [
     reward: { exp: 30, items: [['bento', 2]] },
     phase: 2,
   },
-  { title: '四つの星灯', goal: '四つの迷宮で星灯に触れる', type: 'lights' },
+  { title: 'はじめの星灯', goal: 'エルダの森の迷宮で星灯に触れる', type: 'lights', of: ['forest'] },
+  {
+    title: '鍛冶師の目利き',
+    goal: '鍛冶屋でガンドに会う',
+    type: 'talk',
+    npc: 'smith',
+    pages: [
+      'おう、無事だったか! 森の風が、ここまで吹いてきたぜ。\n……っと。その荷袋、ちょいと見せてみな。',
+      '魔物の素材ってのはな、いい武器になるんだ。\n素材と金を持ってくりゃ、俺が新しいのを打ってやる。',
+      '防具なら、となりのリゼだ。俺が仕込んだ、いい腕だぜ。\n作ったあとも、素材を足して鍛えりゃ、もっと強くなる。',
+      'ほれ、森を救った礼だ。はじめの分は、これで足りる。\n武器と防具を一つずつ作って、どっちかを鍛えてみな。',
+    ],
+    // tasks を終えるのにいる分。素材を売ってしまった人も、すぐに作れるようにする
+    reward: {
+      gold: 480,
+      mats: [
+        ['fang', 7],
+        ['spore', 4],
+      ],
+    },
+  },
+  {
+    title: '新しい武器と防具',
+    goal: '武器と防具を作り、どちらかを強化する',
+    type: 'forge',
+    // 仕上げをした職人の言葉。made は、もう作って強化してあった人へ
+    after: {
+      smith:
+        'ガンド「よし、いい面構えだ! 素材と金がたまったら、また来な。\n次の迷宮へ行く前に、もうひと打ちしてやるぜ」',
+      armorer:
+        'リゼ「うん、よく似合ってる。次の迷宮へ行く前に、また来てね。\n素材があれば、もっといい一着にしてあげるの」',
+      made: 'ガンド「……なんだ、もう作って、鍛えてあるじゃねえか!\nいい目をしてるぜ。そいつは、次の一本の足しにしな」',
+    },
+    reward: { exp: 200 },
+  },
+  {
+    title: '四つの星灯',
+    goal: '四つの迷宮で星灯に触れる',
+    type: 'lights',
+    of: ['forest', 'desert', 'snow', 'volcano'],
+  },
   {
     title: '希望の知らせ',
     goal: '長老セイランに報告する',
@@ -143,6 +187,22 @@ export const MAIN = [
   },
   { title: '灯のつづき', goal: '自由に冒険する。ギルドでは「追憶の戦い」に挑める', type: 'free' },
 ];
+/** 「新しい武器と防具」ですること。who=たのめる人 t=目的の文 ok=記録 d の人が、もうすませたか。
+ *  店で何をしたかではなく、いまの装備で決める。先に作っておいた人は、そのまま進める */
+export const WORKS = [
+  { who: ['smith'], t: 'ガンドに新しい武器を作ってもらう', ok: d => d.wT > 1 },
+  { who: ['armorer'], t: 'リゼに新しい防具を作ってもらう', ok: d => d.aT > 1 },
+  {
+    who: ['smith', 'armorer'],
+    t: 'ガンドかリゼに装備を強化してもらう',
+    ok: d => d.wT > 1 && d.aT > 1 && d.wP + d.aP > 0,
+  },
+];
+/** WORKS のうち、記録 d の人がいますること。強化は、武器と防具がそろってからすすめる */
+export const tasks = d => {
+  const l = WORKS.filter(w => !w.ok(d));
+  return l.length > 1 ? l.slice(0, -1) : l;
+};
 /** ゼフィルを倒した人に渡る「ゼフィルの遺品」 */
 export const RELIC = {
   items: [
@@ -203,7 +263,7 @@ export const SUBS = {
   hanna: {
     npc: 'inn',
     name: '光るシチュー',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     type: 'mat',
     mat: 'spore',
     n: 5,
@@ -215,7 +275,7 @@ export const SUBS = {
   lunch: {
     npc: 'inn',
     name: 'いつもの弁当',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     type: 'visit',
     who: ['fisher'],
     n: 1,
@@ -246,7 +306,7 @@ export const SUBS = {
   balt: {
     npc: 'guard_s',
     name: '街道の用心棒',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     type: 'elite',
     n: 3,
     ask: '街道で、腕の立つ魔物に出くわす者が増えた。\n名の頭に金色の星がついた魔物を、3体倒してくれないか。',
@@ -257,7 +317,7 @@ export const SUBS = {
   gand: {
     npc: 'smith',
     name: '名匠のこだわり',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     type: 'mat',
     mat: 'wood',
     n: 5,
@@ -269,7 +329,7 @@ export const SUBS = {
   hermit: {
     npc: 'hermit',
     name: '森の声',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     type: 'kill',
     kinds: ['treant'],
     n: 4,
@@ -281,7 +341,7 @@ export const SUBS = {
   gen: {
     npc: 'fisher',
     name: '消えた釣果',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     type: 'kill',
     kinds: ['goblin', 'goblin_archer'],
     n: 8,
@@ -296,7 +356,7 @@ export const SUBS = {
   mei: {
     npc: 'mei',
     name: '朝の色',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     light: 1,
     type: 'visit',
     who: ['elder', 'oldman', 'class'],
@@ -336,7 +396,7 @@ export const SUBS = {
   popo: {
     npc: 'item',
     name: '砂に消えた荷物',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     light: 1,
     type: 'kill',
     kinds: ['scorpion'],
@@ -352,7 +412,7 @@ export const SUBS = {
   salim: {
     npc: 'salim',
     name: '隊商の護り',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     type: 'kill',
     kinds: ['mummy', 'sand_golem'],
     n: 8,
@@ -371,7 +431,7 @@ export const SUBS = {
   noel: {
     npc: 'library',
     name: '魔物図鑑',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     type: 'book',
     n: 10,
     ask: 'あ、あのっ。魔物図鑑の空白を、少しでも埋めたいんです。\n魔物を10種類倒したら、見たことを聞かせてもらえませんか?',
@@ -382,7 +442,7 @@ export const SUBS = {
   yuki: {
     npc: 'yuki',
     name: '雪山の約束',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     type: 'kill',
     kinds: ['yeti'],
     n: 5,
@@ -405,7 +465,7 @@ export const SUBS = {
   johan: {
     npc: 'oldman',
     name: '鐘つきの支度',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     light: 3,
     type: 'mat',
     mat: 'wrap',
@@ -433,7 +493,7 @@ export const SUBS = {
   igna: {
     npc: 'igna',
     name: '灼熱の標本',
-    need: STEP.LIGHTS,
+    need: STEP.FOREST,
     type: 'mat',
     mat: 'ember',
     n: 6,

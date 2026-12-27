@@ -5,7 +5,7 @@ import { loop, menu, pages, modal, session, confirm } from '../core/ui.js';
 import { CLASSES, FRAIL, STATS, SKILLS, SKILL_MAX, skillsOf } from '../data/classes.js';
 import { MATS, ITEMS, ACCS, TIERS, weaponName, armorName } from '../data/items.js';
 import { named } from '../data/yomi.js';
-import { MAIN, SUBS, STEP, RANKS } from '../data/quests.js';
+import { MAIN, SUBS, STEP, RANKS, WORKS } from '../data/quests.js';
 import { LIGHTS, LIGHT_IDS, REGIONS } from '../data/world.js';
 import { NPCS } from '../data/npcs.js';
 import { ENEMIES } from '../data/enemies.js';
@@ -223,6 +223,13 @@ const lanterns = d =>
     const name = named(LIGHTS[k].name, d.clear[k]);
     return `${name.includes('{') ? '' : '\n'} ${G[d.clear[k] ? 'l_' + k : 'l_off']} ${name} ${d.clear[k] ? '§a取り戻した§r' : `§7推奨Lv${LIGHTS[k].lv}\n   ${LIGHTS[k].way}§r`}`;
   }).join('\n');
+/** 本編の段階ごとの、すんだこととまだのこと */
+const progress = d => {
+  const m = main(d);
+  if (m.type === 'lights') return lanterns(d) + '\n';
+  if (m.type === 'forge') return WORKS.map(w => `${w.ok(d) ? `§a${G.check}` : G.dot} ${w.t}§r\n`).join('');
+  return '';
+};
 const quests = p =>
   loop(p, () => {
     const d = P(p).d,
@@ -231,7 +238,7 @@ const quests = p =>
       op = Object.keys(SUBS).filter(k => subState(d, k) === 'open');
     return {
       title: 'クエスト',
-      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${m.type === 'lights' ? lanterns(d) + '\n' : ''}\n§e${G.mark} 頼みごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r${left(d, k)}`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${named(ENEMIES[h.k].name, d.book[h.k])}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがある人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
+      body: `§6${G.mark} 本編: ${m.title}§r\n${m.goal}${m.type === 'kill' ? ` (${d.cnt}/${m.n})` : ''}\n${progress(d)}\n§e${G.mark} 頼みごと§r\n${ac.map(k => `${subState(d, k) === 'ready' ? `§a${G.check}` : G.dot} ${SUBS[k].name}§r §7${Math.min(subHave(d, k), SUBS[k].n)}/${SUBS[k].n} (${NPCS[SUBS[k].npc].name})§r${left(d, k)}`).join('\n') || '§7なし§r'}\n\n§e${G.mark} 討伐依頼§r\n${d.hunts.map(h => `${h.c >= h.n ? `§a${G.check}` : G.dot} ${named(ENEMIES[h.k].name, d.book[h.k])}§r §7${h.c}/${h.n}§r`).join('\n') || '§7なし§r'}${op.length ? `\n\n§7頼みごとがある人: ${[...new Set(op.map(k => NPCS[SUBS[k].npc].name))].join('、')}` : ''}`,
       buttons: [
         ...(m.type === 'lights'
           ? LIGHT_IDS.filter(k => !d.clear[k]).map(k => ({
@@ -334,7 +341,7 @@ const map = p => {
 export const HELP = [
   '§e【たたかい】§r\n・剣士は「攻撃」で斬り、「使う」で受け流します。\n・弓使いと魔導士は、「攻撃」か「使う」で矢や{星弾}を放ちます。\n・ホットバーの2〜5番からスキルを選び、「使う」で発動します。MPが必要です。\n・通常攻撃を当てるとMPが回復します。',
   '§e【よけ方】§r\n・足もとの赤い円は大技の合図。すぐに外へ出ましょう。\n・地面を広がる波は、ジャンプで跳び越えます。\n・敵が光を集め始めたら、横に動くか、物陰へ。矢や魔法が飛んできます。\n・しばらく戦わずにいると、HPが自然に回復します。',
-  '§e【強くなるには】§r\n・レベルが上がると、能力点が3点、スキル点が1点もらえます。\n・魔物の素材は、街の鍛冶屋や防具工房で装備の強化に使えます。\n・討伐依頼はギルドで何度でも受けられます。\n・旅の途中では、宝箱や装飾品、星のかけらを探してみましょう。\n・星のかけらのある所は、星読みルナが手がかりを話してくれます。',
+  '§e【強くなるには】§r\n・レベルが上がると、能力点が3点、スキル点が1点もらえます。\n・魔物の素材とお金で、新しい武器や防具を作れます。\n・作った物は、+10まで強化できます。\n・武器は街の鍛冶屋、防具は防具工房へ。\n・討伐依頼はギルドで何度でも受けられます。\n・旅の途中では、宝箱や装飾品、星のかけらを探してみましょう。\n・星のかけらのある所は、星読みルナが手がかりを話してくれます。',
   '§e【旅のしかた】§r\n・青い水晶「{星門}」に触れて場所を記録し、もう一度触れて行き先を選びます。\n・「帰還の羽」で街へ戻れます。ボス戦中は使えません。\n・「灯の泉」に触れると全回復し、その迷宮で倒れたときに泉へ戻れます。\n・四つの迷宮は、泉のそばの「外への光」から出られます。\n・倒れると所持金の5%を失います(最大2000G)。迷宮の外では、最後に休んだ宿や宿営地などで目を覚まします。',
   '§e【街の一日】§r\n・街の人は、起きどき、働きどき、飯どき、休みどきに合わせて動いています。\n・手帳の「街の人」で、いまいる所と、知ったことを見られます。\n・店の人が留守のときは、台の上の呼び鈴を鳴らしましょう。\n・眠っている人も、起こせば話せます。\n・街の西の「灯守の家」のベッドで休むと、街の時が進みます。',
   `§e【{灯火}モード】§r\n・職業を選んだあと、はじまりの祠にいるトモリに話すと選べます。\n${FRAIL.join('\n')}`,

@@ -1104,28 +1104,39 @@ mark {
 <h2 id="story/本編">本編</h2>
 <p>段階の並びは <code>data/quests.js</code> の <code>MAIN</code> で、1つ進めるのは <code>systems/quest.js</code> の <code>advance</code> です。進みは、人ごとに保存します。</p>
 <div class="scroll"><table>
-<thead><tr><th class="n">番号</th><th class="s">題</th><th class="s">鍵</th><th>画面に出る目的</th><th>終わる条件</th><th class="l">終えたときの報酬</th><th class="l">備考</th></tr></thead>
+<thead><tr><th class="n">番号</th><th class="s">題</th><th class="s">鍵</th><th>画面に出る目的</th><th class="l">終わる条件</th><th class="l">終えたときの報酬</th><th class="l">備考</th></tr></thead>
 <tbody>
-<tr id="step-0"><td class="n">0</td><td class="s"><b>はじまりの祠</b></td><td class="s"><code>WAKE</code></td><td>光る精霊トモリに話しかける</td><td><a href="#npc-tomori">トモリ</a>と話す</td><td class="l"><a href="#item-potion_s">回復薬</a>×1</td><td class="l"></td></tr>
-<tr id="step-1"><td class="n">1</td><td class="s"><b>さいしょの一歩</b></td><td class="s"><code>FIRST</code></td><td>祠のまわりでスライムを3体倒す</td><td><a href="#foe-slime">スライム</a>を3体倒す</td><td class="l">30G、経験値20</td><td class="l">トモリ「やった、3体目! もう足もとはふらつかないね。<br>北の街ルーメンへ行こう。長老のセイランに会ってほしいんだ」</td></tr>
-<tr id="step-2"><td class="n">2</td><td class="s"><b>灯の街ルーメン</b></td><td class="s"><code>ELDER</code></td><td>長老の館でセイランに会う</td><td><a href="#npc-elder">セイラン</a>と話す</td><td class="l">100G、経験値30</td><td class="l"></td></tr>
-<tr id="step-3"><td class="n">3</td><td class="s"><b>導師の教え</b></td><td class="s"><code>CLASS</code></td><td>広場の南西にある神殿でオルドに会う</td><td><a href="#npc-class">オルド</a>と話す</td><td class="l">スキル点1、能力点3、<a href="#item-ether_s">エーテル</a>×1</td><td class="l"></td></tr>
-<tr id="step-4"><td class="n">4</td><td class="s"><b>冒険者ギルド</b></td><td class="s"><code>GUILD</code></td><td>冒険者ギルドでミナに登録を頼む</td><td><a href="#npc-guild">ミナ</a>と話す</td><td class="l">120G、<a href="#item-potion_s">回復薬</a>×2、<a href="#item-feather">帰還の羽</a>×3、<a href="#item-bento">灯守べんとう</a>×1</td><td class="l"></td></tr>
-<tr id="step-5"><td class="n">5</td><td class="s"><b>灯火亭の夕飯</b></td><td class="s"><code>TABLE</code></td><td>灯火亭でハンナに会う</td><td><a href="#npc-inn">ハンナ</a>と話す</td><td class="l">経験値30、<a href="#item-bento">灯守べんとう</a>×2</td><td class="l">終えると、街が飯どきになる</td></tr>
-<tr id="step-6"><td class="n">6</td><td class="s"><b>四つの星灯</b></td><td class="s"><code>LIGHTS</code></td><td>四つの迷宮で星灯に触れる</td><td>4つの迷宮で、星灯に触れる（順番は自由）</td><td class="l"></td><td class="l"></td></tr>
-<tr id="step-7"><td class="n">7</td><td class="s"><b>希望の知らせ</b></td><td class="s"><code>REPORT</code></td><td>長老セイランに報告する</td><td><a href="#npc-elder">セイラン</a>と話す</td><td class="l">1,500G、経験値1,500、<a href="#item-potion_l">特上回復薬</a>×1、<a href="#item-ether_m">上エーテル</a>×1、<a href="#item-elixir">エリクサー</a>×1</td><td class="l"></td></tr>
-<tr id="step-8"><td class="n">8</td><td class="s"><b>光の橋</b></td><td class="s"><code>CAPE</code></td><td>北の「星わたりの岬」へ向かう</td><td>星わたりの岬（9マス以内）に着く</td><td class="l"></td><td class="l"></td></tr>
-<tr id="step-9"><td class="n">9</td><td class="s"><b>常夜の城</b></td><td class="s"><code>ZEPHYR</code></td><td>玉座の間で騎士ゼフィルを倒す</td><td><a href="#boss-zephyr">常夜の騎士ゼフィル</a>を倒す</td><td class="l"></td><td class="l"></td></tr>
-<tr id="step-10"><td class="n">10</td><td class="s"><b>夜喰いノクス</b></td><td class="s"><code>NOX</code></td><td>決戦の間で夜喰いノクスを討つ</td><td><a href="#boss-nox2">夜喰いノクス・真体</a>を倒す</td><td class="l"></td><td class="l"></td></tr>
-<tr id="step-11"><td class="n">11</td><td class="s"><b>夜明け</b></td><td class="s"><code>DAWN</code></td><td>長老セイランにゼフィルの言葉を伝える</td><td><a href="#npc-elder">セイラン</a>と話す</td><td class="l">5,000G、スキル点5</td><td class="l"></td></tr>
-<tr id="step-12"><td class="n">12</td><td class="s"><b>灯のつづき</b></td><td class="s"><code>FREE</code></td><td>自由に冒険する。ギルドでは「追憶の戦い」に挑める</td><td>（終わりはない）</td><td class="l"></td><td class="l"></td></tr>
+<tr id="step-0"><td class="n">0</td><td class="s"><b>はじまりの祠</b></td><td class="s"><code>WAKE</code></td><td>光る精霊トモリに話しかける</td><td class="l"><a href="#npc-tomori">トモリ</a>と話す</td><td class="l"><a href="#item-potion_s">回復薬</a>×1</td><td class="l"></td></tr>
+<tr id="step-1"><td class="n">1</td><td class="s"><b>さいしょの一歩</b></td><td class="s"><code>FIRST</code></td><td>祠のまわりでスライムを3体倒す</td><td class="l"><a href="#foe-slime">スライム</a>を3体倒す</td><td class="l">30G、経験値20</td><td class="l">トモリ「やった、3体目! もう足もとはふらつかないね。<br>北の街ルーメンへ行こう。長老のセイランに会ってほしいんだ」</td></tr>
+<tr id="step-2"><td class="n">2</td><td class="s"><b>灯の街ルーメン</b></td><td class="s"><code>ELDER</code></td><td>長老の館でセイランに会う</td><td class="l"><a href="#npc-elder">セイラン</a>と話す</td><td class="l">100G、経験値30</td><td class="l"></td></tr>
+<tr id="step-3"><td class="n">3</td><td class="s"><b>導師の教え</b></td><td class="s"><code>CLASS</code></td><td>広場の南西にある神殿でオルドに会う</td><td class="l"><a href="#npc-class">オルド</a>と話す</td><td class="l">スキル点1、能力点3、<a href="#item-ether_s">エーテル</a>×1</td><td class="l"></td></tr>
+<tr id="step-4"><td class="n">4</td><td class="s"><b>冒険者ギルド</b></td><td class="s"><code>GUILD</code></td><td>冒険者ギルドでミナに登録を頼む</td><td class="l"><a href="#npc-guild">ミナ</a>と話す</td><td class="l">120G、<a href="#item-potion_s">回復薬</a>×2、<a href="#item-feather">帰還の羽</a>×3、<a href="#item-bento">灯守べんとう</a>×1</td><td class="l"></td></tr>
+<tr id="step-5"><td class="n">5</td><td class="s"><b>灯火亭の夕飯</b></td><td class="s"><code>TABLE</code></td><td>灯火亭でハンナに会う</td><td class="l"><a href="#npc-inn">ハンナ</a>と話す</td><td class="l">経験値30、<a href="#item-bento">灯守べんとう</a>×2</td><td class="l">終えると、街が飯どきになる</td></tr>
+<tr id="step-6"><td class="n">6</td><td class="s"><b>はじめの星灯</b></td><td class="s"><code>FOREST</code></td><td>エルダの森の迷宮で星灯に触れる</td><td class="l"><a href="#dungeon-forest">大樹の根</a>で、星灯に触れる</td><td class="l"></td><td class="l"></td></tr>
+<tr id="step-7"><td class="n">7</td><td class="s"><b>鍛冶師の目利き</b></td><td class="s"><code>SMITH</code></td><td>鍛冶屋でガンドに会う</td><td class="l"><a href="#npc-smith">ガンド</a>と話す</td><td class="l">480G、<a href="#mat-fang">狼の牙</a>×7、<a href="#mat-spore">光る胞子</a>×4</td><td class="l"></td></tr>
+<tr id="step-8"><td class="n">8</td><td class="s"><b>新しい武器と防具</b></td><td class="s"><code>FORGE</code></td><td>武器と防具を作り、どちらかを強化する</td><td class="l">ガンドに新しい武器を作ってもらう<br>リゼに新しい防具を作ってもらう<br>ガンドかリゼに装備を強化してもらう</td><td class="l">経験値200</td><td class="l">鍛冶屋で終えたとき: ガンド「よし、いい面構えだ! 素材と金がたまったら、また来な。<br>次の迷宮へ行く前に、もうひと打ちしてやるぜ」<br>防具屋で終えたとき: リゼ「うん、よく似合ってる。次の迷宮へ行く前に、また来てね。<br>素材があれば、もっといい一着にしてあげるの」<br>先に作ってあった人: ガンド「……なんだ、もう作って、鍛えてあるじゃねえか!<br>いい目をしてるぜ。そいつは、次の一本の足しにしな」</td></tr>
+<tr id="step-9"><td class="n">9</td><td class="s"><b>四つの星灯</b></td><td class="s"><code>LIGHTS</code></td><td>四つの迷宮で星灯に触れる</td><td class="l">4つの迷宮で、星灯に触れる（順番は自由）</td><td class="l"></td><td class="l"></td></tr>
+<tr id="step-10"><td class="n">10</td><td class="s"><b>希望の知らせ</b></td><td class="s"><code>REPORT</code></td><td>長老セイランに報告する</td><td class="l"><a href="#npc-elder">セイラン</a>と話す</td><td class="l">1,500G、経験値1,500、<a href="#item-potion_l">特上回復薬</a>×1、<a href="#item-ether_m">上エーテル</a>×1、<a href="#item-elixir">エリクサー</a>×1</td><td class="l"></td></tr>
+<tr id="step-11"><td class="n">11</td><td class="s"><b>光の橋</b></td><td class="s"><code>CAPE</code></td><td>北の「星わたりの岬」へ向かう</td><td class="l">星わたりの岬（9マス以内）に着く</td><td class="l"></td><td class="l"></td></tr>
+<tr id="step-12"><td class="n">12</td><td class="s"><b>常夜の城</b></td><td class="s"><code>ZEPHYR</code></td><td>玉座の間で騎士ゼフィルを倒す</td><td class="l"><a href="#boss-zephyr">常夜の騎士ゼフィル</a>を倒す</td><td class="l"></td><td class="l"></td></tr>
+<tr id="step-13"><td class="n">13</td><td class="s"><b>夜喰いノクス</b></td><td class="s"><code>NOX</code></td><td>決戦の間で夜喰いノクスを討つ</td><td class="l"><a href="#boss-nox2">夜喰いノクス・真体</a>を倒す</td><td class="l"></td><td class="l"></td></tr>
+<tr id="step-14"><td class="n">14</td><td class="s"><b>夜明け</b></td><td class="s"><code>DAWN</code></td><td>長老セイランにゼフィルの言葉を伝える</td><td class="l"><a href="#npc-elder">セイラン</a>と話す</td><td class="l">5,000G、スキル点5</td><td class="l"></td></tr>
+<tr id="step-15"><td class="n">15</td><td class="s"><b>灯のつづき</b></td><td class="s"><code>FREE</code></td><td>自由に冒険する。ギルドでは「追憶の戦い」に挑める</td><td class="l">（終わりはない）</td><td class="l"></td><td class="l"></td></tr>
 </tbody></table></div>
 <ul>
-<li>「四つの星灯」は、どの順番でもかまいません。推奨レベルは森・砂漠・雪山・火山の順に高くなり、街の人は森をすすめます。</li>
+<li>「はじめの星灯」と「四つの星灯」の間は、どの迷宮へ行ってもかまいません。推奨レベルは森・砂漠・雪山・火山の順に高くなり、街の人は森をすすめます。先にほかの星灯に触れても、森の星灯に触れれば次へ進みます。</li>
 <li>次に話す相手は、日課を止めて持ち場で待ちます（<a href="#people/どこにいるか">どこにいるか</a>）。</li>
 <li>トモリの話が終わると、職業を選びます。選ぶまでは、ほかの住人は祠へ行くようすすめ、敵も出ません。</li>
 <li>職業を選んだすぐあとに、<a href="#player/灯火モード">灯火モード</a>も選べることを、チャットで知らせます。</li>
 <li>「さいしょの一歩」の間に湧く敵は、スライムだけです。</li>
+</ul>
+<h3 id="story/武器と防具を作るクエスト">武器と防具を作るクエスト</h3>
+<p>樹王グランベルを倒して森の星灯に触れると、「鍛冶師の目利き」と「新しい武器と防具」が続きます。装備を作れることと、強化できることに、だれもが気づくようにするためのクエストです。</p>
+<ul>
+<li>ガンドと話すと、作って強化するのにちょうど足りるだけの、お金と素材をもらえます。素材を売ってしまった人も、すぐに作れます。</li>
+<li>終わったかどうかは、店で何をしたかではなく、いまの装備で決めます。武器と防具がどちらも段階2以上で、どちらかが+1以上なら終わりです（<code>data/quests.js</code> の <code>WORKS</code>）。先に作ってあった人は、ガンドと話すだけで先へ進みます。</li>
+<li>その間は、用の残っている職人の頭に「!」が出て、2人とも店で待ちます。店の画面の上には、次に選ぶボタンが出ます。</li>
+<li>クエストを残したままでも、ほかの迷宮へ行って星灯に触れられます。長老への報告は、このクエストを終えてからになります。</li>
 </ul>
 <h3 id="story/星灯">星灯</h3>
 <div class="scroll"><table>
@@ -1174,7 +1185,7 @@ mark {
 <li>長老セイランと話すと「灯のつづき」になり、みんなが日課に戻ります。星台の東のふちには、ゼフィルの剣が現れます。話さなくても、10分たつと日課には戻ります。</li>
 </ol>
 <ul>
-<li>四つの星灯に触れ終えた人なら、「希望の知らせ」から「常夜の城」までの間にいても、いっしょに「夜明け」へ進みます。触れ終えていない人は、場面だけを見て、本編の進みはそのままです。</li>
+<li>四つの星灯に触れ終えた人なら、「はじめの星灯」から「常夜の城」までのどこにいても、いっしょに「夜明け」へ進みます。触れ終えていない人は、場面だけを見て、本編の進みはそのままです。</li>
 <li>途中でゲームを閉じても、次に開いたときに街から続きます。</li>
 <li>そのあとは、ギルドで<a href="#foes/追憶の戦い">追憶の戦い</a>に挑めます。</li>
 </ul>
@@ -1240,7 +1251,7 @@ mark {
 <thead><tr><th>条件</th><th>いつ</th></tr></thead>
 <tbody>
 <tr><td><code>null</code></td><td>いつでも</td></tr>
-<tr><td><code>STEP.LIGHTS</code> など</td><td>その人の本編が、この段階になってから</td></tr>
+<tr><td><code>STEP.FOREST</code> など</td><td>その人の本編が、この段階になってから</td></tr>
 <tr><td><code>'forest'</code> など</td><td>出来事のあと</td></tr>
 <tr><td><code>'!forest'</code> など</td><td>出来事の前</td></tr>
 <tr><td><code>'pm'</code></td><td>夜が明けたあとの、午後と夜</td></tr>
@@ -1258,19 +1269,19 @@ mark {
 <tr id="quest-toto"><td class="s"><b>トトのひみつ基地</b></td><td class="s"><code>toto</code></td><td class="s"><a href="#npc-kid"><i class="pic f-kid" aria-hidden="true"></i>トト</a></td><td>本編「<a href="#step-3">導師の教え</a>」から</td><td><a href="#mat-gel">スライムゼリー</a>を5個わたす</td><td class="l">80G、経験値60、<a href="#item-potion_s">回復薬</a>×1、<a href="#star-4">ひみつ基地の中</a>に、星のかけらが現れる</td></tr>
 <tr id="quest-marta"><td class="s"><b>焼きたてを、三軒</b></td><td class="s"><code>marta</code></td><td class="s"><a href="#npc-marta"><i class="pic f-marta" aria-hidden="true"></i>マルタ</a></td><td>本編「<a href="#step-3">導師の教え</a>」から</td><td><a href="#npc-guard_n">オットー</a>、<a href="#npc-smith">ガンド</a>、<a href="#npc-astro">ルナ</a>をたずねる（「パンを届ける」）</td><td class="l">70G、経験値60、<a href="#item-bento">灯守べんとう</a>×2</td></tr>
 <tr id="quest-rob"><td class="s"><b>畑を荒らす者</b></td><td class="s"><code>rob</code></td><td class="s"><a href="#npc-farmer"><i class="pic f-farmer" aria-hidden="true"></i>ロブ</a></td><td>本編「<a href="#step-3">導師の教え</a>」から</td><td><a href="#foe-rabbit">ホーンラビット</a>を6体倒す</td><td class="l">90G、経験値80、<a href="#item-bento">灯守べんとう</a>×3</td></tr>
-<tr id="quest-hanna"><td class="s"><b>光るシチュー</b></td><td class="s"><code>hanna</code></td><td class="s"><a href="#npc-inn"><i class="pic f-inn" aria-hidden="true"></i>ハンナ</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から</td><td><a href="#mat-spore">光る胞子</a>を5個わたす</td><td class="l">経験値200、<a href="#item-bento">灯守べんとう</a>×5、灯火亭の宿代がずっと無料</td></tr>
-<tr id="quest-lunch"><td class="s"><b>いつもの弁当</b></td><td class="s"><code>lunch</code></td><td class="s"><a href="#npc-inn"><i class="pic f-inn" aria-hidden="true"></i>ハンナ</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から</td><td><a href="#npc-fisher">ゲン</a>をたずねる（「弁当を届ける」）</td><td class="l">120G、経験値160、<a href="#item-potion_m">上回復薬</a>×1</td></tr>
-<tr id="quest-balt"><td class="s"><b>街道の用心棒</b></td><td class="s"><code>balt</code></td><td class="s"><a href="#npc-guard_s"><i class="pic f-guard_s" aria-hidden="true"></i>バルト</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から</td><td>金の星の魔物を3体倒す</td><td class="l">300G、経験値260、装飾品「<a href="#acc-a_guard">守りの指輪</a>」</td></tr>
-<tr id="quest-gand"><td class="s"><b>名匠のこだわり</b></td><td class="s"><code>gand</code></td><td class="s"><a href="#npc-smith"><i class="pic f-smith" aria-hidden="true"></i>ガンド</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から</td><td><a href="#mat-wood">精霊樹の枝</a>を5個わたす</td><td class="l">150G、経験値300、装飾品「<a href="#acc-a_power">力の腕輪</a>」</td></tr>
-<tr id="quest-hermit"><td class="s"><b>森の声</b></td><td class="s"><code>hermit</code></td><td class="s"><a href="#npc-hermit"><i class="pic f-hermit" aria-hidden="true"></i>隠者ミルド</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から</td><td><a href="#foe-treant">樹人</a>を4体倒す</td><td class="l">200G、経験値320、装飾品「<a href="#acc-a_life">命の首飾り</a>」</td></tr>
-<tr id="quest-gen"><td class="s"><b>消えた釣果</b></td><td class="s"><code>gen</code></td><td class="s"><a href="#npc-fisher"><i class="pic f-fisher" aria-hidden="true"></i>ゲン</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から</td><td><a href="#foe-goblin">ゴブリン</a>か<a href="#foe-goblin_archer">森の弓ゴブリン</a>を8体倒す</td><td class="l">260G、経験値260、装飾品「<a href="#acc-a_wind">疾風の羽飾り</a>」、<a href="#star-9">桟橋の沖の小島</a>に、星のかけらが現れる</td></tr>
-<tr id="quest-mei"><td class="s"><b>朝の色</b></td><td class="s"><code>mei</code></td><td class="s"><a href="#npc-mei"><i class="pic f-mei" aria-hidden="true"></i>メイ</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から、自分が星灯に1つ触れてから</td><td><a href="#npc-elder">セイラン</a>、<a href="#npc-oldman">ヨハン</a>、<a href="#npc-class">オルド</a>をたずねる（「朝の色をたずねる」）</td><td class="l">300G、経験値400、スキル点1</td></tr>
-<tr id="quest-popo"><td class="s"><b>砂に消えた荷物</b></td><td class="s"><code>popo</code></td><td class="s"><a href="#npc-item"><i class="pic f-item" aria-hidden="true"></i>ポポ</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から、自分が星灯に1つ触れてから</td><td><a href="#foe-scorpion">砂サソリ</a>を8体倒す</td><td class="l">500G、経験値600、装飾品「<a href="#acc-a_luck">幸運のコイン</a>」、<a href="#star-14">砂に埋もれた荷車</a>に、星のかけらが現れる</td></tr>
-<tr id="quest-salim"><td class="s"><b>隊商の護り</b></td><td class="s"><code>salim</code></td><td class="s"><a href="#npc-salim"><i class="pic f-salim" aria-hidden="true"></i>サリム</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から</td><td><a href="#foe-mummy">ミイラ兵</a>か<a href="#foe-sand_golem">サンドゴーレム</a>を8体倒す</td><td class="l">1,200G、経験値800、<a href="#item-potion_m">上回復薬</a>×2、<a href="#item-ether_s">エーテル</a>×1</td></tr>
-<tr id="quest-noel"><td class="s"><b>魔物図鑑</b></td><td class="s"><code>noel</code></td><td class="s"><a href="#npc-library"><i class="pic f-library" aria-hidden="true"></i>ノエル</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から</td><td>魔物図鑑に10種類のせる</td><td class="l">600G、経験値900、装飾品「<a href="#acc-a_mind">魔力の耳飾り</a>」</td></tr>
-<tr id="quest-yuki"><td class="s"><b>雪山の約束</b></td><td class="s"><code>yuki</code></td><td class="s"><a href="#npc-yuki"><i class="pic f-yuki" aria-hidden="true"></i>ユキ</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から</td><td><a href="#foe-yeti">イエティ</a>を5体倒す</td><td class="l">1,800G、経験値2,000、<a href="#item-elixir">エリクサー</a>×3、<a href="#item-potion_l">特上回復薬</a>×1、<a href="#star-17">仲間のいた雪の洞</a>に、星のかけらが現れる</td></tr>
-<tr id="quest-johan"><td class="s"><b>鐘つきの支度</b></td><td class="s"><code>johan</code></td><td class="s"><a href="#npc-oldman"><i class="pic f-oldman" aria-hidden="true"></i>ヨハン</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から、自分が星灯に3つ触れてから</td><td><a href="#mat-wrap">古代の包帯</a>を4個わたす</td><td class="l">900G、経験値1,200、<a href="#item-potion_l">特上回復薬</a>×1、<a href="#star-5">鐘楼の上</a>に、星のかけらが現れる</td></tr>
-<tr id="quest-igna"><td class="s"><b>灼熱の標本</b></td><td class="s"><code>igna</code></td><td class="s"><a href="#npc-igna"><i class="pic f-igna" aria-hidden="true"></i>イグナ</a></td><td>本編「<a href="#step-6">四つの星灯</a>」から</td><td><a href="#mat-ember">溶岩核</a>を6個わたす</td><td class="l">2,200G、経験値2,800、装飾品「<a href="#acc-a_blood">吸命の牙</a>」、<a href="#star-19">観測所の見晴らし台</a>に、星のかけらが現れる</td></tr>
+<tr id="quest-hanna"><td class="s"><b>光るシチュー</b></td><td class="s"><code>hanna</code></td><td class="s"><a href="#npc-inn"><i class="pic f-inn" aria-hidden="true"></i>ハンナ</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から</td><td><a href="#mat-spore">光る胞子</a>を5個わたす</td><td class="l">経験値200、<a href="#item-bento">灯守べんとう</a>×5、灯火亭の宿代がずっと無料</td></tr>
+<tr id="quest-lunch"><td class="s"><b>いつもの弁当</b></td><td class="s"><code>lunch</code></td><td class="s"><a href="#npc-inn"><i class="pic f-inn" aria-hidden="true"></i>ハンナ</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から</td><td><a href="#npc-fisher">ゲン</a>をたずねる（「弁当を届ける」）</td><td class="l">120G、経験値160、<a href="#item-potion_m">上回復薬</a>×1</td></tr>
+<tr id="quest-balt"><td class="s"><b>街道の用心棒</b></td><td class="s"><code>balt</code></td><td class="s"><a href="#npc-guard_s"><i class="pic f-guard_s" aria-hidden="true"></i>バルト</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から</td><td>金の星の魔物を3体倒す</td><td class="l">300G、経験値260、装飾品「<a href="#acc-a_guard">守りの指輪</a>」</td></tr>
+<tr id="quest-gand"><td class="s"><b>名匠のこだわり</b></td><td class="s"><code>gand</code></td><td class="s"><a href="#npc-smith"><i class="pic f-smith" aria-hidden="true"></i>ガンド</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から</td><td><a href="#mat-wood">精霊樹の枝</a>を5個わたす</td><td class="l">150G、経験値300、装飾品「<a href="#acc-a_power">力の腕輪</a>」</td></tr>
+<tr id="quest-hermit"><td class="s"><b>森の声</b></td><td class="s"><code>hermit</code></td><td class="s"><a href="#npc-hermit"><i class="pic f-hermit" aria-hidden="true"></i>隠者ミルド</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から</td><td><a href="#foe-treant">樹人</a>を4体倒す</td><td class="l">200G、経験値320、装飾品「<a href="#acc-a_life">命の首飾り</a>」</td></tr>
+<tr id="quest-gen"><td class="s"><b>消えた釣果</b></td><td class="s"><code>gen</code></td><td class="s"><a href="#npc-fisher"><i class="pic f-fisher" aria-hidden="true"></i>ゲン</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から</td><td><a href="#foe-goblin">ゴブリン</a>か<a href="#foe-goblin_archer">森の弓ゴブリン</a>を8体倒す</td><td class="l">260G、経験値260、装飾品「<a href="#acc-a_wind">疾風の羽飾り</a>」、<a href="#star-9">桟橋の沖の小島</a>に、星のかけらが現れる</td></tr>
+<tr id="quest-mei"><td class="s"><b>朝の色</b></td><td class="s"><code>mei</code></td><td class="s"><a href="#npc-mei"><i class="pic f-mei" aria-hidden="true"></i>メイ</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から、自分が星灯に1つ触れてから</td><td><a href="#npc-elder">セイラン</a>、<a href="#npc-oldman">ヨハン</a>、<a href="#npc-class">オルド</a>をたずねる（「朝の色をたずねる」）</td><td class="l">300G、経験値400、スキル点1</td></tr>
+<tr id="quest-popo"><td class="s"><b>砂に消えた荷物</b></td><td class="s"><code>popo</code></td><td class="s"><a href="#npc-item"><i class="pic f-item" aria-hidden="true"></i>ポポ</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から、自分が星灯に1つ触れてから</td><td><a href="#foe-scorpion">砂サソリ</a>を8体倒す</td><td class="l">500G、経験値600、装飾品「<a href="#acc-a_luck">幸運のコイン</a>」、<a href="#star-14">砂に埋もれた荷車</a>に、星のかけらが現れる</td></tr>
+<tr id="quest-salim"><td class="s"><b>隊商の護り</b></td><td class="s"><code>salim</code></td><td class="s"><a href="#npc-salim"><i class="pic f-salim" aria-hidden="true"></i>サリム</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から</td><td><a href="#foe-mummy">ミイラ兵</a>か<a href="#foe-sand_golem">サンドゴーレム</a>を8体倒す</td><td class="l">1,200G、経験値800、<a href="#item-potion_m">上回復薬</a>×2、<a href="#item-ether_s">エーテル</a>×1</td></tr>
+<tr id="quest-noel"><td class="s"><b>魔物図鑑</b></td><td class="s"><code>noel</code></td><td class="s"><a href="#npc-library"><i class="pic f-library" aria-hidden="true"></i>ノエル</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から</td><td>魔物図鑑に10種類のせる</td><td class="l">600G、経験値900、装飾品「<a href="#acc-a_mind">魔力の耳飾り</a>」</td></tr>
+<tr id="quest-yuki"><td class="s"><b>雪山の約束</b></td><td class="s"><code>yuki</code></td><td class="s"><a href="#npc-yuki"><i class="pic f-yuki" aria-hidden="true"></i>ユキ</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から</td><td><a href="#foe-yeti">イエティ</a>を5体倒す</td><td class="l">1,800G、経験値2,000、<a href="#item-elixir">エリクサー</a>×3、<a href="#item-potion_l">特上回復薬</a>×1、<a href="#star-17">仲間のいた雪の洞</a>に、星のかけらが現れる</td></tr>
+<tr id="quest-johan"><td class="s"><b>鐘つきの支度</b></td><td class="s"><code>johan</code></td><td class="s"><a href="#npc-oldman"><i class="pic f-oldman" aria-hidden="true"></i>ヨハン</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から、自分が星灯に3つ触れてから</td><td><a href="#mat-wrap">古代の包帯</a>を4個わたす</td><td class="l">900G、経験値1,200、<a href="#item-potion_l">特上回復薬</a>×1、<a href="#star-5">鐘楼の上</a>に、星のかけらが現れる</td></tr>
+<tr id="quest-igna"><td class="s"><b>灼熱の標本</b></td><td class="s"><code>igna</code></td><td class="s"><a href="#npc-igna"><i class="pic f-igna" aria-hidden="true"></i>イグナ</a></td><td>本編「<a href="#step-6">はじめの星灯</a>」から</td><td><a href="#mat-ember">溶岩核</a>を6個わたす</td><td class="l">2,200G、経験値2,800、装飾品「<a href="#acc-a_blood">吸命の牙</a>」、<a href="#star-19">観測所の見晴らし台</a>に、星のかけらが現れる</td></tr>
 </tbody></table></div>
 <ul>
 <li>頼む人の頭の上には、受けられるときに「!」、報告できるときに「?」が出ます。</li>
@@ -1318,7 +1329,7 @@ mark {
 <ul>
 <li><b>頼みごと</b>: <code>SUBS</code> に足します。終えたあとに星のかけらを落とすときは、<code>data/stars.js</code> の <code>sub</code> に鍵を書きます。報告すると <code>gift_鍵</code> の出来事が起きるので、それを条件にして、台詞や日課を変えられます。</li>
 <li><b>街のブロックが変わる所</b>: 建物を描く所で <code>turn(MD, 出来事, …)</code> を使います（<code>generator/rooms.mjs</code>）。<code>npm run build</code> のあと、変わる物の説明を <code>tools/docs/notes.mjs</code> に足します。</li>
-<li><b>本編の段階</b>: 進みは番号で保存しているので、途中に足すと、遊んでいる人の進みがずれます。<code>STEP</code>、住人の話の段階、古い保存データの読みかえを、いっしょに直してください。</li>
+<li><b>本編の段階</b>: 進みは番号で保存しているので、途中に足すと、遊んでいる人の進みがずれます。<code>STEP</code>、住人の話の段階、古い保存データの読みかえ（<code>core/store.js</code> の <code>renew</code>）を、いっしょに直してください。読みかえたら、<code>fresh</code> の <code>v</code> を1つ増やします。</li>
 </ul>
 </section>
 <section class="page" id="people" data-title="住人">
@@ -1569,9 +1580,10 @@ mark {
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">こっちだよ、灯守さん! わたしが見える?</td></tr>
 <tr><td class="s"><a href="#step-1">さいしょの一歩</a></td><td class="l">まだ、ちょっと足もとがふらふらする?<br>祠のまわりのスライムで、体を慣らそうよ。</td></tr>
 <tr><td class="s"><a href="#step-2">灯の街ルーメン</a></td><td class="l">北へ続く道を行けば、灯の街ルーメンだよ。<br>迷ったら、画面の下の矢印を見てね。</td></tr>
-<tr><td class="s"><a href="#step-6">四つの星灯</a></td><td class="l">星灯が眠るのは、森と砂漠と雪山と火山。<br>どこから行くか迷ったら、森からがいいよ。</td></tr>
-<tr><td class="s"><a href="#step-10">夜喰いノクス</a></td><td class="l">ノクスは、星の光だってぺろりと食べちゃう。<br>……でも、キミの灯は消えないよ。わたし、知ってるもん。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">目、つぶっちゃった。朝って、こんなにまぶしいんだね。<br>……ねえ、灯守さん。明日もまた、朝が来るんだよね?</td></tr>
+<tr><td class="s"><a href="#step-6">はじめの星灯</a></td><td class="l">星灯が眠るのは、森と砂漠と雪山と火山。<br>どこから行くか迷ったら、森からがいいよ。</td></tr>
+<tr><td class="s"><a href="#step-9">四つの星灯</a></td><td class="l">わあ、新しい装備! よく似合ってるよ、灯守さん。<br>……わたしも、羽をみがいてもらおうかなあ。</td></tr>
+<tr><td class="s"><a href="#step-13">夜喰いノクス</a></td><td class="l">ノクスは、星の光だってぺろりと食べちゃう。<br>……でも、キミの灯は消えないよ。わたし、知ってるもん。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">目、つぶっちゃった。朝って、こんなにまぶしいんだね。<br>……ねえ、灯守さん。明日もまた、朝が来るんだよね?</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -1658,11 +1670,11 @@ mark {
 <tr><td class="s"></td><td class="l">森の樹王、砂漠の<ruby>砂皇<rt>さおう</rt></ruby>、雪山の氷狼、火山の炎竜。<br>四つの星灯は今、それぞれの王のもとにある。</td></tr>
 <tr><td class="s"></td><td class="l">もとは皆、その地を守る優しい王じゃった。<br>ノクスに心を喰われ、今では星灯の番をさせられておる。</td></tr>
 <tr><td class="s"></td><td class="l">広場の南西に、導きの神殿がある。<br>導師オルドを訪ねなされ。灯の扱いを教えてくれよう。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">見てみい、広場の<ruby>星台<rt>せいだい</rt></ruby>を。<br>四つとも、こんなに明るく……。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">見てみい、広場の<ruby>星台<rt>せいだい</rt></ruby>を。<br>四つとも、こんなに明るく……。</td></tr>
 <tr><td class="s"></td><td class="l">じゃが、いくら待っても日は昇らぬ。<br>夜喰いノクスを討つまではな。</td></tr>
 <tr><td class="s"></td><td class="l">北の岬へ行きなされ。四つの星灯がそろった今なら、<br><ruby>常夜<rt>とこよ</rt></ruby>の城まで「光の橋」がかかるはずじゃ。</td></tr>
 <tr><td class="s"></td><td class="l">城にはゼフィルという騎士がおる。かつての灯守じゃ。<br>……伝えてくれぬか。わしは今も、約束を覚えておると。</td></tr>
-<tr><td class="s"><a href="#step-11">夜明け</a></td><td class="l">……来たか。こっちへおいで。<br>東の空を見てみい。朝日がよう見えるじゃろう?</td></tr>
+<tr><td class="s"><a href="#step-14">夜明け</a></td><td class="l">……来たか。こっちへおいで。<br>東の空を見てみい。朝日がよう見えるじゃろう?</td></tr>
 <tr><td class="s"></td><td class="l">……わしには、どうもよう見えん。<br>何十年も待ったというのに、涙が出てのう。</td></tr>
 <tr><td class="s"></td><td class="l">……そうか。あやつも覚えておったか。<br>ゼフィルの剣は、星台の下に眠らせよう。朝日の当たる所に。</td></tr>
 <tr><td class="s"></td><td class="l">……あやつにも、見せてやりたかったのう。<br>ありがとう。アステリアの灯守よ。</td></tr>
@@ -1673,9 +1685,9 @@ mark {
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">おお、よく来なされた。<br>立ち話もなんじゃ。ゆるりと休んでおゆき。</td></tr>
 <tr><td class="s"><a href="#step-3">導師の教え</a></td><td class="l">導師オルドのいる神殿なら、広場の南西じゃ。<br>わしも迷うたときには、あそこへ足が向く。</td></tr>
-<tr><td class="s"><a href="#step-6">四つの星灯</a></td><td class="l">星灯が一つ戻れば、そのぶん空が明るくなる。<br>ここからでも、そなたの働きがよう分かるぞ。</td></tr>
-<tr><td class="s"><a href="#step-9">常夜の城</a></td><td class="l">ゼフィルとは、並んで灯を守ったものじゃ。<br>……あの夜、あやつは何を見たのかのう。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">今朝は、日が昇る前に目が覚めてな。<br>……ふふ。「今朝」などと、また言える日が来るとはのう。</td></tr>
+<tr><td class="s"><a href="#step-6">はじめの星灯</a></td><td class="l">星灯が一つ戻れば、そのぶん空が明るくなる。<br>ここからでも、そなたの働きがよう分かるぞ。</td></tr>
+<tr><td class="s"><a href="#step-12">常夜の城</a></td><td class="l">ゼフィルとは、並んで灯を守ったものじゃ。<br>……あの夜、あやつは何を見たのかのう。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">今朝は、日が昇る前に目が覚めてな。<br>……ふふ。「今朝」などと、また言える日が来るとはのう。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -1818,7 +1830,7 @@ mark {
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">冒険者ギルドへようこそ! 登録をご希望ですか?<br>それでしたら、まず長老さまのご紹介をお願いします。</td></tr>
 <tr><td class="s"><a href="#step-5">灯火亭の夕飯</a></td><td class="l">おかえりなさい! 討伐のご報告ですか?<br>新しい依頼もありますよ。一度に三つまで引き受けられます。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">英雄の名前をギルドの台帳に書いたの、私なんです。<br>……これ、ちょっと自慢してもいいですよね?</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">英雄の名前をギルドの台帳に書いたの、私なんです。<br>……これ、ちょっと自慢してもいいですよね?</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -1953,7 +1965,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">いらっしゃい、<ruby>灯火亭<rt>ともしびてい</rt></ruby>だよ!<br>おなかはすいてないかい? それとも先に、ひと眠りする?</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">ほら、シーツがもう乾いてる。<br>お日さまの匂いがするなんて、いつぶりかねえ。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">ほら、シーツがもう乾いてる。<br>お日さまの匂いがするなんて、いつぶりかねえ。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -2120,13 +2132,24 @@ mark {
 <g class="ph3"><circle cx="26.9" cy="21.8" r="2.7"/><text x="26.9" y="21.8">2</text></g>
 </svg></div></figure>
 </div><h2>台詞</h2>
+<h3>本編で話すこと</h3>
+<div class="scroll"><table class="talk">
+<thead><tr><th class="s">段階</th><th class="l">台詞</th></tr></thead>
+<tbody>
+<tr><td class="s"><a href="#step-7">鍛冶師の目利き</a></td><td class="l">おう、無事だったか! 森の風が、ここまで吹いてきたぜ。<br>……っと。その荷袋、ちょいと見せてみな。</td></tr>
+<tr><td class="s"></td><td class="l">魔物の素材ってのはな、いい武器になるんだ。<br>素材と金を持ってくりゃ、俺が新しいのを打ってやる。</td></tr>
+<tr><td class="s"></td><td class="l">防具なら、となりのリゼだ。俺が仕込んだ、いい腕だぜ。<br>作ったあとも、素材を足して鍛えりゃ、もっと強くなる。</td></tr>
+<tr><td class="s"></td><td class="l">ほれ、森を救った礼だ。はじめの分は、これで足りる。<br>武器と防具を一つずつ作って、どっちかを鍛えてみな。</td></tr>
+</tbody></table></div>
 <h3>本編の進みで変わる話</h3>
 <div class="scroll"><table class="talk">
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">おう、ちょいと武器を見せてみな。<br>手になじんだ一本なら、まだまだ鍛えられるぜ。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">星灯を四つも取り戻したってのに、まだ先へ行くって顔だな。<br>よし、武器を見せな。俺も腕が鳴るぜ。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">なあ、ちょいとそいつを持たせてくれねえか。<br>朝を取り戻した武器ってのは、どんな重さか知りてえんだ。</td></tr>
+<tr><td class="s"><a href="#step-8">新しい武器と防具</a></td><td class="l">素材と金は持ったな? 打つのは、あっという間だ。<br>……早えのは、親父ゆずりよ。</td></tr>
+<tr><td class="s"><a href="#step-9">四つの星灯</a></td><td class="l">土地が変わりゃ、魔物の素材も変わる。<br>見たことのねえ石を拾ったら、まずは俺に見せに来な。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">星灯を四つも取り戻したってのに、まだ先へ行くって顔だな。<br>よし、武器を見せな。俺も腕が鳴るぜ。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">なあ、ちょいとそいつを持たせてくれねえか。<br>朝を取り戻した武器ってのは、どんな重さか知りてえんだ。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -2269,7 +2292,9 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">「いい防具は、あと一歩を踏み出す勇気をくれる」<br>……って、うちの師匠がいつも言うの。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">うわ、こんなに傷だらけ……。<br>よかった。ちゃんと、あんたの代わりに傷ついてくれたんだね。</td></tr>
+<tr><td class="s"><a href="#step-8">新しい武器と防具</a></td><td class="l">師匠から聞いてる。森の革で、あんたの一着を作るの。<br>……動かないで。肩の寸法、いま測ってるから。</td></tr>
+<tr><td class="s"><a href="#step-9">四つの星灯</a></td><td class="l">遠くの魔物ほど、爪も牙も鋭いの。<br>いい素材が手に入ったら、先にうちへ寄っていって。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">うわ、こんなに傷だらけ……。<br>よかった。ちゃんと、あんたの代わりに傷ついてくれたんだね。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -2416,7 +2441,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">いらっしゃいませぇ! お薬、足りてますか?<br>帰り道が心配なら、帰還の羽もお忘れなく!</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">街道がにぎやかになって、仕入れも順調ですよぉ。<br>ほら、今日はとっておきのお薬まで!</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">街道がにぎやかになって、仕入れも順調ですよぉ。<br>ほら、今日はとっておきのお薬まで!</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -2563,7 +2588,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">灯の扱いに迷うたか。<br>よいよい。ここでいくらでも、やり直せばよい。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">しっかりとした灯になったな。<br>今のおぬしなら、どんな形の灯も使いこなせよう。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">しっかりとした灯になったな。<br>今のおぬしなら、どんな形の灯も使いこなせよう。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -2684,7 +2709,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">あの星と、その隣の星。ずいぶん離れているでしょう?<br>ノクスに喰われた星は、かけらになって地上に落ちたの。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">朝が来ても、星はちゃんとあそこにいるのよ。<br>夜になったら、一緒に探しましょう。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">朝が来ても、星はちゃんとあそこにいるのよ。<br>夜になったら、一緒に探しましょう。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -2936,8 +2961,8 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">麦の穂が、こんなに軽い。日が足りねえんだ。<br>来年の種にする分だけでも、残せりゃいいがなあ。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">おい、見てくれ。麦の穂が、ちょいと頭を下げてらあ。<br>中に実が詰まってきたんだよ!</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">見ろよ、畑が一面、金色だ!<br>来年もこの麦がまける。ありがとよ、灯守さん。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">おい、見てくれ。麦の穂が、ちょいと頭を下げてらあ。<br>中に実が詰まってきたんだよ!</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">見ろよ、畑が一面、金色だ!<br>来年もこの麦がまける。ありがとよ、灯守さん。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -3082,8 +3107,8 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">えいっ! やあっ! ……あ、見てた?<br>ぼくね、大きくなったら灯守になるんだ!</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">ねえ、星灯ってあったかい? さわると熱い?<br>……両手なら、ぼくでも持てるかなあ。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">ぼく、きょうは早起きしたよ!<br>朝がちゃんと来るか、見張ってたんだ!</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">ねえ、星灯ってあったかい? さわると熱い?<br>……両手なら、ぼくでも持てるかなあ。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">ぼく、きょうは早起きしたよ!<br>朝がちゃんと来るか、見張ってたんだ!</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -3221,9 +3246,9 @@ mark {
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">剣士なら、剣を手に「使う」で受け流せるぞい。<br>構えは一秒。相手の腕が動くのをよう見ておれ。</td></tr>
 <tr><td class="s"><a href="#step-3">導師の教え</a></td><td class="l">足もとに赤い円が光ったら、まず外へ出るんじゃ。<br>何が起こるかは、外から見ればよい。</td></tr>
-<tr><td class="s"><a href="#step-6">四つの星灯</a></td><td class="l">迷宮で「灯の泉」を見つけたら、触れておきなされ。<br>その迷宮で倒れても、泉で目を覚ませるぞい。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">名の頭に金の星がついた魔物は、いい物を落とすぞい。<br>若いころは、よく追った。……追われもしたがの。</td></tr>
-<tr><td class="s"><a href="#step-10">夜喰いノクス</a></td><td class="l">城の主は闇にまぎれると、めっぽう強い。<br>灯籠の火が消えたら、すぐにともし直すんじゃぞ。</td></tr>
+<tr><td class="s"><a href="#step-6">はじめの星灯</a></td><td class="l">迷宮で「灯の泉」を見つけたら、触れておきなされ。<br>その迷宮で倒れても、泉で目を覚ませるぞい。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">名の頭に金の星がついた魔物は、いい物を落とすぞい。<br>若いころは、よく追った。……追われもしたがの。</td></tr>
+<tr><td class="s"><a href="#step-13">夜喰いノクス</a></td><td class="l">城の主は闇にまぎれると、めっぽう強い。<br>灯籠の火が消えたら、すぐにともし直すんじゃぞ。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -3354,8 +3379,8 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">灯の街ルーメンへようこそ。門の守りは我々に任せてくれ。<br>街の中では、ゆっくり休むといい。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">このごろ、人の顔を覚えるのが追いつかん。<br>それだけ街道に人が戻ったんだ。あんたのおかげだな。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">総員、敬礼! ……おかえりなさい、灯守どの!</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">このごろ、人の顔を覚えるのが追いつかん。<br>それだけ街道に人が戻ったんだ。あんたのおかげだな。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">総員、敬礼! ……おかえりなさい、灯守どの!</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -3478,8 +3503,8 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">この先の分かれ道を北へ行けばエルダの森、南はサフラ砂漠です!<br>初めてなら森からがいいですよ。……って、隊長が言ってました。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">今日は西門を七人も通ったんです! 七人ですよ!<br>三人目で、名前を聞くのを忘れちゃいましたけど。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">朝の見張りって、まぶしいんですね!<br>……でも、いちばんに日が当たるのは東門なんです。ずるい。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">今日は西門を七人も通ったんです! 七人ですよ!<br>三人目で、名前を聞くのを忘れちゃいましたけど。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">朝の見張りって、まぶしいんですね!<br>……でも、いちばんに日が当たるのは東門なんです。ずるい。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -3615,7 +3640,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">この道の先が、星わたりの岬だ。<br><ruby>常夜<rt>とこよ</rt></ruby>の城は見えるが、橋が落ちてからは誰も行けん。</td></tr>
-<tr><td class="s"><a href="#step-9">常夜の城</a></td><td class="l">橋だ……! 岬から、城までずっと光ってる!<br>ここを何年も見張ってきたが、こんなのは初めてだ。</td></tr>
+<tr><td class="s"><a href="#step-12">常夜の城</a></td><td class="l">橋だ……! 岬から、城までずっと光ってる!<br>ここを何年も見張ってきたが、こんなのは初めてだ。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -3736,7 +3761,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">分かれ道を北へ行けば白銀山脈、南ならヴォルガ火山だ。<br>どちらも手ごわいぞ。装備は整えたか?</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">毎朝、この門から朝日が入ってくる。<br>いちばんに照らされる門だ。……カイには、代わってやらん。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">毎朝、この門から朝日が入ってくる。<br>いちばんに照らされる門だ。……カイには、代わってやらん。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -3862,8 +3887,8 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">南門の夜番、副長のアデルです。<br>帰ったら、声をかけてください。日誌に丸をつけますので。</td></tr>
-<tr><td class="s"><a href="#step-6">四つの星灯</a></td><td class="l">お出かけの日は、日誌に「一人、外出」と書きます。<br>……お帰りになるまで、その行は閉じません。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">昨夜の日誌は、日が昇る前に閉じられました。<br>出た人も、帰った人も、ちゃんと同じ数でしたから。</td></tr>
+<tr><td class="s"><a href="#step-6">はじめの星灯</a></td><td class="l">お出かけの日は、日誌に「一人、外出」と書きます。<br>……お帰りになるまで、その行は閉じません。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">昨夜の日誌は、日が昇る前に閉じられました。<br>出た人も、帰った人も、ちゃんと同じ数でしたから。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -3973,7 +3998,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">西門の夜番、ブルーノだ。……足音がして、ほっとした。<br>話し相手は、いつでも歓迎だ。……本当に、歓迎だ。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">朝ってのは、鳥がうるさいんだな。<br>……いい。あれは、いい。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">朝ってのは、鳥がうるさいんだな。<br>……いい。あれは、いい。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -4080,7 +4105,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">北門は冷えるでしょ。夜番のジルケよ。<br>……ちょっと、首まわりを見せて。寸法だけだから。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">オットーさん、このごろ朝まで眠るのよ。<br>橋が落ちた夜から、ずっとだめだったのに。……起こせないわ。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">オットーさん、このごろ朝まで眠るのよ。<br>橋が落ちた夜から、ずっとだめだったのに。……起こせないわ。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -4193,7 +4218,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">東門の夜番、ニルスです。……ふあ。失礼。<br>眠くならないこつは、あくびを数えることですよ。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">朝日ですか? いえ、見てませんよ。<br>いちばんに見るのは、フリーダさんって決まってるんで。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">朝日ですか? いえ、見てませんよ。<br>いちばんに見るのは、フリーダさんって決まってるんで。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -4295,7 +4320,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th>台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td>……しっ。魚が逃げる。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td>……水がぬるんだ。<br>……来るぞ。でかいのが。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td>……水がぬるんだ。<br>……来るぞ。でかいのが。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -4414,8 +4439,8 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">いらっしゃい! ちょうど焼けたところよ。<br>……ほら、そんな顔で歩いてないで、匂いだけでもかいでいって。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">このごろ、生地のふくらみがいいの。<br>灯が戻ると、かまどの火まで元気になるのね。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">夜明け前に起きる。……その言葉、やっと意味が分かったわ。<br>パンが焼けるころに、窓がすうっと明るくなるの。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">このごろ、生地のふくらみがいいの。<br>灯が戻ると、かまどの火まで元気になるのね。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">夜明け前に起きる。……その言葉、やっと意味が分かったわ。<br>パンが焼けるころに、窓がすうっと明るくなるの。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -4552,8 +4577,8 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">絵を描いてるの。「朝」の絵。<br>……見たことないから、空のところだけ、まだ白いままなんだ。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">空の色がね、昨日とちがうの!<br>ねえ、朝って、これよりもっと明るいの?</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">できたよ! 朝の絵!<br>ね、見て。空のところ、ほんとに見て塗ったんだよ!</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">空の色がね、昨日とちがうの!<br>ねえ、朝って、これよりもっと明るいの?</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">できたよ! 朝の絵!<br>ね、見て。空のところ、ほんとに見て塗ったんだよ!</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -4754,8 +4779,8 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">点灯夫のテオです。日が昇らなくなってから、<br>この拍子木が、街の朝と夜の代わりなんですよ。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">星灯が戻るたびに、街灯が一組ずつ息を吹き返すんです。<br>いくら油をさしても、ずっと点かなかったのに。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">昼のあいだ、街灯には火がありません。<br>……消えた街灯を見てうれしいのは、はじめてです。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">星灯が戻るたびに、街灯が一組ずつ息を吹き返すんです。<br>いくら油をさしても、ずっと点かなかったのに。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">昼のあいだ、街灯には火がありません。<br>……消えた街灯を見てうれしいのは、はじめてです。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -4873,8 +4898,8 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">見ない顔だね。あたしはエッダ。ここじゃ古株の冒険者さ。<br>……その手の灯。へえ。あんた、強くなるよ。</td></tr>
-<tr><td class="s"><a href="#step-6">四つの星灯</a></td><td class="l">敵が光を集めだしたら、横に動きな。まっすぐ下がるんじゃない。<br>……相棒の受け売りだけどね。よく当たるんだ、これが。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">あんたの旅の話、一杯おごるから聞かせておくれよ。<br>うちの相棒の話は、食べ物のことばっかりでさ。</td></tr>
+<tr><td class="s"><a href="#step-6">はじめの星灯</a></td><td class="l">敵が光を集めだしたら、横に動きな。まっすぐ下がるんじゃない。<br>……相棒の受け売りだけどね。よく当たるんだ、これが。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">あんたの旅の話、一杯おごるから聞かせておくれよ。<br>うちの相棒の話は、食べ物のことばっかりでさ。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -4994,7 +5019,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">あんたが道をあけてくれたんだってな! おかげで帰れたよ。<br>レオだ。……妹が、世話になったみたいだな。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">なあ、朝メシって言葉、すごくないか?<br>朝に食うメシだぞ。……もう三回も食っちまった。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">なあ、朝メシって言葉、すごくないか?<br>朝に食うメシだぞ。……もう三回も食っちまった。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -5115,7 +5140,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">いらっしゃい! 砂漠の向こうから来た、布と香辛料だよ!<br>……見るだけ? いいよ。見たら、欲しくなるから。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">砂漠じゃ、朝は「歩くな」の合図だったって、父さんが言ってた。<br>この街じゃ、朝は「起きろ」なんだね。おもしろい!</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">砂漠じゃ、朝は「歩くな」の合図だったって、父さんが言ってた。<br>この街じゃ、朝は「起きろ」なんだね。おもしろい!</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -5222,8 +5247,8 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">「朝の歌」を、思い出せないんだ。じいさんに教わったのに。<br>「鐘つきさんが、起きたなら」……ここから先が、出てこない。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">もう少しで、終わりまで思い出せそうなんだ。<br>最後の一節は、きっと……その時が来ないと歌えない。</td></tr>
-<tr><td class="s"><a href="#step-12">灯のつづき</a></td><td class="l">「朝の歌」、ようやく終わりまで歌えるようになったよ。<br>……毎朝、忘れずに歌うことにしたんだ。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">もう少しで、終わりまで思い出せそうなんだ。<br>最後の一節は、きっと……その時が来ないと歌えない。</td></tr>
+<tr><td class="s"><a href="#step-15">灯のつづき</a></td><td class="l">「朝の歌」、ようやく終わりまで歌えるようになったよ。<br>……毎朝、忘れずに歌うことにしたんだ。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -5398,7 +5423,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">風もないのに、葉が鳴っておる。森が泣いておるのじゃ。<br>グランベルは、あれほど優しい王じゃったのに。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">ほれ、耳をすませてごらん。<br>森があんなに楽しそうに歌っておる。礼を言うぞ、灯守よ。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">ほれ、耳をすませてごらん。<br>森があんなに楽しそうに歌っておる。礼を言うぞ、灯守よ。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -5488,7 +5513,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">ようこそ、サフラのオアシスへ! 日陰で水を一杯どうだい?<br>砂漠じゃ黄金より貴重だぜ。……なに、こいつはおごりだ。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">荷を積んで、次の街を目指せる。<br>商人にとっちゃ、これ以上のもうけ話はねえよ。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">荷を積んで、次の街を目指せる。<br>商人にとっちゃ、これ以上のもうけ話はねえよ。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -5578,7 +5603,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">雪が降り出したら、自分の足あとをあてにしないで。<br>振り向いたときには、もう消えてるから。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">フェンリスはね、おばあちゃんの友だちだったの。<br>……もう、寒い思いをしなくていいのね。</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">フェンリスはね、おばあちゃんの友だちだったの。<br>……もう、寒い思いをしなくていいのね。</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -5669,7 +5694,7 @@ mark {
 <thead><tr><th class="s">いつから</th><th class="l">台詞</th></tr></thead>
 <tbody>
 <tr><td class="s"><a href="#step-0">はじまりの祠</a></td><td class="l">見て、この記録! 火口の温度が、毎日上がってるの!<br>こんなの初めて! ……喜んでる場合じゃないわね。</td></tr>
-<tr><td class="s"><a href="#step-7">希望の知らせ</a></td><td class="l">あなたと炎竜の戦い、記録に残したいの。<br>最初から聞かせて! 細かいところも、ぜんぶ!</td></tr>
+<tr><td class="s"><a href="#step-10">希望の知らせ</a></td><td class="l">あなたと炎竜の戦い、記録に残したいの。<br>最初から聞かせて! 細かいところも、ぜんぶ!</td></tr>
 </tbody></table></div>
 <h3>出来事のあと、1度だけ話すこと</h3>
 <div class="scroll"><table class="talk">
@@ -5774,13 +5799,19 @@ mark {
 <div><a href="#npc-inn"><i class="pic f-inn" aria-hidden="true"></i>ハンナ</a><p>奥の席があいてるだろう? 旅に出た人の席なんだ。<br>帰ってくるまで片づけないのが、この街の決まりでね。</p></div>
 <div><a href="#npc-inn"><i class="pic f-inn" aria-hidden="true"></i>ハンナ</a><p>今日からは、あんたの席もこしらえるよ。<br>だから、ちゃんと食べに帰っておいで。</p></div>
 </article>
-<article class="chat" data-again><h4>7 <a href="#step-7">希望の知らせ</a></h4>
+<article class="chat" data-again><h4>7 <a href="#step-7">鍛冶師の目利き</a></h4>
+<div><a href="#npc-smith"><i class="pic f-smith" aria-hidden="true"></i>ガンド</a><p>おう、無事だったか! 森の風が、ここまで吹いてきたぜ。<br>……っと。その荷袋、ちょいと見せてみな。</p></div>
+<div><a href="#npc-smith"><i class="pic f-smith" aria-hidden="true"></i>ガンド</a><p>魔物の素材ってのはな、いい武器になるんだ。<br>素材と金を持ってくりゃ、俺が新しいのを打ってやる。</p></div>
+<div><a href="#npc-smith"><i class="pic f-smith" aria-hidden="true"></i>ガンド</a><p>防具なら、となりのリゼだ。俺が仕込んだ、いい腕だぜ。<br>作ったあとも、素材を足して鍛えりゃ、もっと強くなる。</p></div>
+<div><a href="#npc-smith"><i class="pic f-smith" aria-hidden="true"></i>ガンド</a><p>ほれ、森を救った礼だ。はじめの分は、これで足りる。<br>武器と防具を一つずつ作って、どっちかを鍛えてみな。</p></div>
+</article>
+<article class="chat" data-again><h4>10 <a href="#step-10">希望の知らせ</a></h4>
 <div><a href="#npc-elder"><i class="pic f-elder" aria-hidden="true"></i>セイラン</a><p>見てみい、広場の<ruby>星台<rt>せいだい</rt></ruby>を。<br>四つとも、こんなに明るく……。</p></div>
 <div><a href="#npc-elder"><i class="pic f-elder" aria-hidden="true"></i>セイラン</a><p>じゃが、いくら待っても日は昇らぬ。<br>夜喰いノクスを討つまではな。</p></div>
 <div><a href="#npc-elder"><i class="pic f-elder" aria-hidden="true"></i>セイラン</a><p>北の岬へ行きなされ。四つの星灯がそろった今なら、<br><ruby>常夜<rt>とこよ</rt></ruby>の城まで「光の橋」がかかるはずじゃ。</p></div>
 <div><a href="#npc-elder"><i class="pic f-elder" aria-hidden="true"></i>セイラン</a><p>城にはゼフィルという騎士がおる。かつての灯守じゃ。<br>……伝えてくれぬか。わしは今も、約束を覚えておると。</p></div>
 </article>
-<article class="chat" data-again><h4>11 <a href="#step-11">夜明け</a></h4>
+<article class="chat" data-again><h4>14 <a href="#step-14">夜明け</a></h4>
 <div><a href="#npc-elder"><i class="pic f-elder" aria-hidden="true"></i>セイラン</a><p>……来たか。こっちへおいで。<br>東の空を見てみい。朝日がよう見えるじゃろう?</p></div>
 <div><a href="#npc-elder"><i class="pic f-elder" aria-hidden="true"></i>セイラン</a><p>……わしには、どうもよう見えん。<br>何十年も待ったというのに、涙が出てのう。</p></div>
 <div><a href="#npc-elder"><i class="pic f-elder" aria-hidden="true"></i>セイラン</a><p>……そうか。あやつも覚えておったか。<br>ゼフィルの剣は、星台の下に眠らせよう。朝日の当たる所に。</p></div>
@@ -6438,7 +6469,7 @@ mark {
 <li>だれからも56マス以上離れるか、街に入ると消えます。</li>
 </ul>
 <h3 id="foes/金の星の魔物">金の星の魔物</h3>
-<p>本編の「四つの星灯」からは、湧く敵の5.5%が、名前の前に金色の星を付けた強い魔物になります。レベルが1つ上がり、体力は2.6倍、攻撃は1.25倍です。経験値は3倍、お金は4倍、素材は3倍もらえます。</p>
+<p>本編の「はじめの星灯」からは、湧く敵の5.5%が、名前の前に金色の星を付けた強い魔物になります。レベルが1つ上がり、体力は2.6倍、攻撃は1.25倍です。経験値は3倍、お金は4倍、素材は3倍もらえます。</p>
 <h2 id="foes/ボスの一覧">ボスの一覧</h2>
 <div class="scroll"><table class="foes">
 <thead><tr><th class="s">ボス</th><th>鍵</th><th class="n">Lv</th><th class="n">体力</th><th class="n">攻撃</th><th class="n">守り</th><th class="n">段階</th><th class="s">場所</th></tr></thead>

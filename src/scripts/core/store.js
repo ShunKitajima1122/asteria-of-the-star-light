@@ -1,8 +1,9 @@
 // セーブデータ。プレイヤーごと/ワールド共通をJSONで動的プロパティに保存
 import { world } from '@minecraft/server';
+import { STEP, tasks } from '../data/quests.js';
 import { players, safe } from './util.js';
 export const fresh = () => ({
-  v: 1,
+  v: 2, // 保存の形の番号。変えたら、古い物を renew で直す
   cls: null,
   lv: 1,
   exp: 0,
@@ -41,6 +42,16 @@ export const fresh = () => ({
   time: 0,
   opt: { quick: false, dmg: true, hud: true, bgm: true },
 });
+/** 古い形で保存された記録 o を、いまの形に直す */
+export function renew(o) {
+  if ((o.v ?? 1) < 2) {
+    // 本編の6番は「四つの星灯」だった。その前に3つの段階が入ったので、あとの番号をずらす
+    if (o.main > 6) o.main += 3;
+    else if (o.main === 6) o.main = !o.clear?.forest ? STEP.FOREST : tasks(o).length ? STEP.SMITH : STEP.LIGHTS;
+  }
+  o.v = 2;
+  return o;
+}
 const ps = new Map();
 let W = null;
 export function P(player) {
@@ -50,7 +61,7 @@ export function P(player) {
     try {
       const s = player.getDynamicProperty('aster:data');
       if (s) {
-        const o = JSON.parse(s);
+        const o = renew(JSON.parse(/** @type {string} */ (s)));
         d = { ...d, ...o, st: { ...d.st, ...o.st }, opt: { ...d.opt, ...o.opt } };
         if (!o.base) d.base = !d.rest.startsWith('d_') ? d.rest : d.warps.includes('town') ? 'town' : 'shrine';
       }
