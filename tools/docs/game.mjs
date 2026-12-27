@@ -122,6 +122,7 @@ export const DATA = Object.assign(
 const { errors, muted } = await load('core/util.js'),
   { P, WD } = await load('core/store.js'),
   combat = await load('core/combat.js'),
+  { fx } = await load('core/fx.js'),
   story = await load('systems/story.js'),
   { startBoss } = await load('bosses/index.js');
 export const { DG } = await load('systems/dungeon.js'),
@@ -158,9 +159,13 @@ function watch(f) {
     shot: o => o.src && put({ k: 'shot', speed: o.speed, homing: !!o.homing, mult: o.mult ?? 1 }),
     hurt: (p, d, k, mult) => put({ k: 'hit', mult }),
   });
+  // 予兆の円。範囲攻撃の記録の、すぐあとに並ぶ
+  const tele = fx.tele;
+  fx.tele = (l, r) => put({ k: 'tele', l, r });
   try {
     f();
   } finally {
+    fx.tele = tele;
     seen = _ => {};
     for (const k in combat.probe) combat.probe[k] = null;
   }

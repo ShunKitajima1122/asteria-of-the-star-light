@@ -5,7 +5,7 @@ import { MATS } from '../data/items.js';
 import { named } from '../data/yomi.js';
 import { P, dirty } from './store.js';
 import { S, K, hpC, heal, mp, variance, gainExp, gold, mat } from './stats.js';
-import { dim, now, players, d3, hd, flat, dirTo, rnd, safe, clamp, up, later, unit, add, clear } from './util.js';
+import { dim, now, players, d3, hd, flat, dirTo, rnd, safe, clamp, up, later, unit, add, clear, rotY } from './util.js';
 import { fx, floatText, snd, VOICE } from './fx.js';
 import { ruby } from './ruby.js';
 import G from '../data/glyph.js';
@@ -508,33 +508,20 @@ export function telegraph(s, t, c) {
   else if (s.k === 'ring') {
     const m = (s.r0 + s.r1) / 2,
       w = (s.r1 - s.r0) / 2,
-      n = clamp(Math.ceil((m * 6.28) / (w * 1.7)), 6, 22);
+      n = clamp(Math.ceil((m * 6.28) / Math.min(w * 1.7, 5.7)), 6, 64);
     for (let i = 0; i < n; i++)
       f({ x: s.l.x + Math.cos((i / n) * 6.283) * m, y: s.l.y, z: s.l.z + Math.sin((i / n) * 6.283) * m }, w);
   } else if (s.k === 'line')
     for (let q = s.w * 0.7; q < s.len + s.w * 0.4; q += s.w * 1.5) f(add(s.l, s.d, Math.min(q, s.len)), s.w);
   else {
-    const tn = Math.tan((Math.min(70, s.ang / 2) * Math.PI) / 180);
+    // 扇: 先へ行くほど広いので、横にも並べて、当たる所をすべて光らせる。はみ出しは、1マスあまりまで
+    const wide = s.ang >= 90,
+      tn = Math.tan((s.ang * Math.PI) / 360);
     for (let q = 1.2; q < s.r;) {
-      const r = Math.max(0.7, q * tn * 0.85);
-      if (tn > 1) {
-        const n = Math.ceil(s.ang / 40);
-        for (let i = 0; i < n; i++) {
-          const a = ((-s.ang / 2 + ((i + 0.5) * s.ang) / n) * Math.PI) / 180;
-          f(
-            {
-              x: s.l.x + (s.d.x * Math.cos(a) - s.d.z * Math.sin(a)) * q,
-              y: s.l.y,
-              z: s.l.z + (s.d.x * Math.sin(a) + s.d.z * Math.cos(a)) * q,
-            },
-            q * 0.36 + 0.3,
-          );
-        }
-        q += q * 0.5 + 0.8;
-      } else {
-        f(add(s.l, s.d, q), Math.min(r, 2.6));
-        q += Math.min(r, 2.6) * 1.35;
-      }
+      const r = wide ? q * 0.36 + 0.3 : clamp(q * tn * 0.85, 0.7, 2.6),
+        n = wide ? Math.ceil(s.ang / 40) : r < 2.6 ? 1 : Math.ceil((q * s.ang) / 250);
+      for (let i = 0; i < n; i++) f(add(s.l, rotY(s.d, ((i + 0.5) / n - 0.5) * s.ang), Math.min(q, s.r + 1.3 - r)), r);
+      q += wide ? q * 0.5 + 0.8 : r * 1.35;
     }
   }
 }
