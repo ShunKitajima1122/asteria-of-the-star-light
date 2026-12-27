@@ -60,7 +60,7 @@
 | `src/scripts/data/` | 物語・住人・敵・職業・装備・地方の表。文章と数値はここ。住人の日課は `life.js`、立ち話は `chats.js`、言葉の読みは `yomi.js` |
 | `src/scripts/core/` | 戦闘、能力値、保存、画面、見た目と音、共通の部品 |
 | `src/scripts/systems/` | 迷宮の進行、敵のAI、住人の暮らし、会話、店、物語の場面、ワープなど |
-| `src/scripts/bosses/` | ボス戦の進行と技 |
+| `src/scripts/bosses/` | ボス戦の進行（`index.js`）と、ボスごとの技（`granbel.js` など）。技の部品は `common.js` |
 | `src/debug/` | 手帳の「デバッグ」の画面。確認用のワールドにだけ入り、配布物には入らない。`import` は `src/scripts` から見た場所で書く |
 | `src/test/test_main.js` | 自動プレイの台本。配布物には入らない |
 | `tools/` | 点検・試験・絵にする道具・比べる道具・仕様書を作る道具・配布ファイルのまとめ |

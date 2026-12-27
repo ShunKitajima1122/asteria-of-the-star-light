@@ -203,6 +203,22 @@ export function summon(B, type, n, o = {}) {
 export const say = (B, t) => {
   for (const p of inA(B)) tell(p, `§5${B.f.def.name.replace('・真体', '')}§f「${t}」`);
 };
+export const clampV = (B, l) => clampA(B, fl(B, l), 3);
+/** 燃える床 */
+export function pool(B, l, r, life = 90) {
+  const g = fl(B, l);
+  fx.pool(g, r, 'orange', life / 20);
+  script(
+    (function* () {
+      for (let t = 0; t < life; t += 10) {
+        yield 10;
+        for (const p of inA(B)) if (inside({ k: 'circle', l: g, r, h: 1.6 }, p.location)) hurtPlayer(p, B.f, 0.32, {});
+        if (t % 20 === 0) fx.burst('flames', up(g, 0.2), 'orange', 5, r * 0.6);
+      }
+    })(),
+    () => alive(B.f),
+  );
+}
 export {
   shake,
   fx,

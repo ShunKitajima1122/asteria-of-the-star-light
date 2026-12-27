@@ -5760,7 +5760,7 @@ mark {
 <tr><td>本編・頼みごと・星のかけらのお礼</td><td><code>src/scripts/data/quests.js</code></td></tr>
 <tr><td>星のかけらの手がかり</td><td><code>src/scripts/data/stars.js</code></td></tr>
 <tr><td>立ち話・灯守を迎える場面・歌</td><td><code>src/scripts/data/chats.js</code></td></tr>
-<tr><td>ボス</td><td><code>src/scripts/bosses/moves.js</code>、倒したあとの言葉は <code>src/scripts/systems/story.js</code></td></tr>
+<tr><td>ボス</td><td><code>src/scripts/bosses/</code> の、ボスごとのファイル、倒したあとの言葉は <code>src/scripts/systems/story.js</code></td></tr>
 <tr><td>字幕</td><td><code>src/scripts/systems/story.js</code></td></tr>
 </tbody></table></div>
 <ul>
@@ -6513,7 +6513,7 @@ mark {
 <ul>
 <li><b>敵</b>: <code>data/enemies.js</code> の <code>ENEMIES</code> に足し、湧く地方は <code>SPAWNS</code>、迷宮の部屋は <code>data/world.js</code> の <code>waves</code> に書きます。姿は <code>generator/art/enemies.mjs</code> で描きます。</li>
 <li><b>敵の技</b>: <code>systems/ai.js</code> の <code>SPECIAL</code> に足し、<code>tools/docs/notes.mjs</code> の <code>SPECIALS</code> に名前と説明を書きます。予兆は <code>hazard</code> を通すと、範囲と威力が表に出ます。</li>
-<li><b>ボスの技</b>: <code>bosses/moves.js</code> の <code>BOSS</code> に足し、<code>notes.mjs</code> の <code>BOSSES</code> に名前と説明を書きます。技の間も出し続ける物は、<code>moves</code> ではなく <code>chase</code> に書きます。</li>
+<li><b>ボスの技</b>: <code>bosses/</code> の、ボスごとのファイル（<code>granbel.js</code> など）の <code>moves</code> に足し、<code>notes.mjs</code> の <code>BOSSES</code> に名前と説明を書きます。技の間も出し続ける物は、<code>moves</code> ではなく <code>chase</code> に書きます。</li>
 <li><b>強さの式</b>: <code>core/combat.js</code> と <code>core/stats.js</code> を変えると、すべての戦いの難しさが変わります。この文書の式も、いっしょに直してください。</li>
 </ul>
 </section>

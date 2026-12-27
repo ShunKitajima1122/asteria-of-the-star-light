@@ -8,7 +8,7 @@
 | 本編・頼みごと・星のかけらのお礼 | `src/scripts/data/quests.js` |
 | 星のかけらの手がかり | `src/scripts/data/stars.js` |
 | 立ち話・灯守を迎える場面・歌 | `src/scripts/data/chats.js` |
-| ボス | `src/scripts/bosses/moves.js`、倒したあとの言葉は `src/scripts/systems/story.js` |
+| ボス | `src/scripts/bosses/` の、ボスごとのファイル、倒したあとの言葉は `src/scripts/systems/story.js` |
 | 字幕 | `src/scripts/systems/story.js` |
 
 - 「いつから」は、本編の段階です。次の話が出てくるまで、その話を使います。
