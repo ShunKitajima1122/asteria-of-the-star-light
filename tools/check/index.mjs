@@ -102,6 +102,10 @@ await Promise.all([
     const r = await node('tools/check/buttons.mjs');
     return r.code ? r.out.split('\n') : [];
   }),
+  item('予兆の光が、当たる所を覆っているか', async () => {
+    const r = await node('tools/check/tells.mjs');
+    return r.code ? r.out.split('\n') : [];
+  }),
   item('画面に渡す文の、「%」と長い行', async () => {
     const r = await node('tools/check/forms.mjs');
     return r.code ? r.out.split('\n') : [];
