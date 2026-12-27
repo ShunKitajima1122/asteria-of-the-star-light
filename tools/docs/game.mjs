@@ -104,7 +104,11 @@ export const MD = JSON.parse(fs.readFileSync(map, 'utf8'));
 /** 文に混ぜるアイコンの代わりに出す字。仕様書には出さない */
 export const icons = { w: '' };
 Object.assign(own, { mapdata: MD, glyph: new Proxy({}, { get: () => icons.w }) });
-stubGame({ '../data/mapdata.js': 'mapdata', '../data/glyph.js': 'glyph' });
+stubGame({
+  '../data/mapdata.js': 'mapdata',
+  '../data/glyph.js': 'glyph',
+  './data/mapdata.js': 'mapdata', // src/debug から
+});
 const load = f => import(pathToFileURL(path.join(ROOT, 'src/scripts', f)).href);
 /** データの表。src/scripts/data の全部 */
 export const DATA = Object.assign(

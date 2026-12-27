@@ -33,7 +33,7 @@ own.ActionFormData = own.ModalFormData = function () {
   return form;
 };
 const { DATA } = await import('../docs/game.mjs'),
-  { round } = await import('../lib/tour.mjs'),
+  { debug, round } = await import('../lib/tour.mjs'),
   load = f => import(`../../src/scripts/${f}.js`),
   { LINE, lore, plain, stray, width, wrap } = await load('core/ruby'),
   { banner, footer, tell } = await load('core/screen'),
@@ -104,22 +104,23 @@ const tail = (at, t) => {
 /** 印とフリガナの行と空白をのぞいた文。フリガナが漢字の上になければ、marked が例外にする */
 const bare = t => marked(t).replace(/[\s{}]/g, '');
 let screens = 0;
-for await (const l of round())
-  for (const s of l) {
-    if (s.kind === 'modal') continue;
-    const body = bodies.shift() ?? '',
-      at = `画面「${s.title}」`;
-    if (seen.has(at + s.body)) continue;
-    seen.add(at + s.body);
-    screens++;
-    try {
-      if (bare(body.replaceAll('%%', '%')) !== bare(s.body))
-        bad.add(`${at}: 行を分けたら、字が変わった: ${show(s.body)}`);
-      tail(at, marked(s.body));
-    } catch (e) {
-      bad.add(`${at}: ${e.message}`);
+for (const all of [round(), debug()])
+  for await (const l of all)
+    for (const s of l) {
+      if (s.kind === 'modal') continue;
+      const body = bodies.shift() ?? '',
+        at = `画面「${s.title}」`;
+      if (seen.has(at + s.body)) continue;
+      seen.add(at + s.body);
+      screens++;
+      try {
+        if (bare(body.replaceAll('%%', '%')) !== bare(s.body))
+          bad.add(`${at}: 行を分けたら、字が変わった: ${show(s.body)}`);
+        tail(at, marked(s.body));
+      } catch (e) {
+        bad.add(`${at}: ${e.message}`);
+      }
     }
-  }
 if (bodies.length) bad.add(`渡した本文のうち${bodies.length}個を、開いた画面と合わせられない`);
 /** 表 v の中の文を、すべて見る */
 const dig = (at, v) => {

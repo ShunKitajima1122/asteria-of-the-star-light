@@ -133,3 +133,14 @@ export async function* talks() {
   yield* await tour(restHome, end);
   yield* await tour(openMenu, end, /設定/, 3);
 }
+/** デバッグの画面(src/debug)を開いてまわる。確認用のワールドにだけ付く */
+export async function* debug() {
+  const { openDebug } = await import('../../src/debug/debug.js'),
+    { ACCS, CLASSES, STEP } = DATA;
+  yield* await tour(openDebug, { cls: null }, null, 1);
+  yield* await tour(openDebug, { main: STEP.LIGHTS }, null, 1);
+  // 数字の桁がいちばん多いとき
+  const rich = { main: STEP.FREE, gold: 9999999, mats: every(DATA.MATS, 999), accOwn: Object.keys(ACCS) };
+  yield* await tour(openDebug, rich, null, 1);
+  for (const cls of Object.keys(CLASSES)) yield* await tour(openDebug, { cls }, /物語/, 2);
+}

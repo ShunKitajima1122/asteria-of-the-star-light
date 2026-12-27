@@ -40,6 +40,7 @@
 ## パック
 
 - スクリプトは `src/scripts` をそのまま写し、`data/mapdata.js`（座標）と `data/glyph.js`（文字に混ぜるアイコン）を足します。
+- `src/debug`（[デバッグ機能](testing.md#デバッグ機能)）は、確認用のワールドと試験にだけ入れます。確認用のワールドでは、入口が `debug_main.js` に変わり、`systems/menu.js` の `extra` に、手帳のボタンが1つ足されます。配布用のワールドに混ざると、作成と点検が止まります。
 - モデルは `generator/art/model.mjs` の `Model` で、骨・箱・絵を1か所に書きます。敵は `enemies.mjs`、ボスは `bosses.mjs`、住人は `people.mjs`、手に持つ物は `hands.mjs`、住人の姿勢としぐさは `gestures.mjs`、仕掛けは `devices.mjs`、そのほかの動きは `anims.mjs` です。
 - 道具のアイコン、画面の印、粒子の絵は `generator/art/icons.mjs`、粒子の動きは `particles.mjs` です。粒子を出す側は `src/scripts/core/fx.js` で、粒子の式が使う変数を必ず渡します（渡し忘れは点検で見つかります）。
 - 曲は `generator/music.mjs` の譜面から計算で鳴らし、`assets/music` に書き出してあります。譜面を直したら `npm run music` で書き出してください（ffmpegが必要です）。

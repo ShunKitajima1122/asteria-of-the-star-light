@@ -101,7 +101,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
       {
         type: 'script',
         language: 'javascript',
-        entry: test ? 'scripts/test_main.js' : 'scripts/main.js',
+        entry: `scripts/${test ? 'test_main' : TRIAL ? 'debug_main' : 'main'}.js`,
         uuid: UUID.bpScript,
         version: VERSION,
       },
@@ -133,6 +133,8 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     }
   };
   copy(path.join(ROOT, 'src/scripts'), path.join(BP, 'scripts'));
+  // デバッグの画面は、確認用のワールドにだけ入れる
+  if (test || TRIAL) copy(path.join(ROOT, 'src/debug'), path.join(BP, 'scripts'));
   if (test) {
     copy(path.join(ROOT, 'src/test'), path.join(BP, 'scripts'));
     bp('scripts/routes.js', fs.readFileSync(path.join(ROOT, 'build/routes.js')));
@@ -953,7 +955,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     }
   rp('sounds/sound_definitions.json', { format_version: '1.20.20', sound_definitions: snd });
   checkIcons(GLYPH, glyphSheet);
-  if (!test) checkText(BP, RP, GLYPH);
+  if (!test) checkText([path.join(BP, 'scripts'), path.join(ROOT, 'src/debug')], [BP, RP], GLYPH);
   return { files, BP, RP, sounds: Object.keys(snd) };
 }
 export function packIcon(size = 256) {

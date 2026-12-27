@@ -117,7 +117,8 @@ export function spring(p, id) {
   register(p, id);
   save(p);
 }
-const ORDER = [
+/** 星門と、迷宮の灯の泉。旅の順 */
+export const ORDER = [
   'town',
   'shrine',
   'forest',

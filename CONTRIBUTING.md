@@ -22,7 +22,7 @@
 2. 新しいブランチを作って直します。`build` と `dist` の中は自動で作られるので、直接直さないでください。
 3. `npm run format` で書式をそろえ、`npm run build` を通します。次に `npm run docs` で[仕様書](docs/spec.html)を新しくし、`npm run check` を通します。
 4. 直したことに関わる試験を動かします（`npm test -- --list` で一覧が出ます）。準備は[試験と確かめ方](docs/testing.md)にあります。
-5. `npm run build -- --trial 好きな印` で確認用のワールドを作り、実際のゲームで確かめます。
+5. `npm run build -- --trial 好きな印` で確認用のワールドを作り、実際のゲームで確かめます。手帳の[デバッグ機能](docs/testing.md#デバッグ機能)で、物語の好きな地点から試せます。
 6. 遊ぶ人に関わる変更は、[変更の記録](CHANGELOG.md)の「次の版」に書き足します。
 7. プルリクエストを出します。
 

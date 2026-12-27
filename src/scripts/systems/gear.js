@@ -15,6 +15,12 @@ const lock = (s, name, lines) => {
   s.keepOnDeath = true;
   return s;
 };
+/** 手帳を、ホットバーの9番に置く */
+export function giveBook(p) {
+  const c = inv(p);
+  if (c.getItem(8)?.typeId !== 'aster:notebook')
+    put(p, c, 8, lock(new ItemStack('aster:notebook'), '灯守の手帳', ['§r§7「使う」でメニューを開く']));
+}
 const SLOT = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, EquipmentSlot.Feet];
 /** force=true で説明文も含めて作り直す */
 export function gearSync(p, force) {
@@ -63,8 +69,7 @@ export function gearSync(p, force) {
     put(p, c, i, /** @type {() => any} */ (w[1])());
     if (i && r.cd[sk[i - 1]] > now()) safe(() => p.startItemCooldown('aster_' + sk[i - 1], r.cd[sk[i - 1]] - now()));
   }
-  if (c.getItem(8)?.typeId !== 'aster:notebook')
-    put(p, c, 8, lock(new ItemStack('aster:notebook'), '灯守の手帳', ['§r§7「使う」でメニューを開く']));
+  giveBook(p);
   for (let i = 5; i < c.size; i++) {
     if (i === 8) continue;
     const x = c.getItem(i);
