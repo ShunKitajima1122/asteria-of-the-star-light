@@ -6498,6 +6498,7 @@ mark {
 <ul>
 <li>大技のあと、ボスはひざをつきます。その間は、受けるダメージが増え、画面の下に「今だ! 一気に攻めこめ!」と出ます。ノクスは、別の決まりで守りがくずれます。</li>
 <li>アヌビルの石柱とフェンリスの氷の柱は、しばらく舞台に残り、通りぬけられません。ボスが歩いてぶつかると、砕けます。</li>
+<li>ノクスのほかの5体の技は、予兆に気づくまで8ティックかかっても、走ってよけられる長さにしてあります（<code>tools/check/dodge.mjs</code>）。弾と衝撃波は、この計算に入っていません。</li>
 <li>舞台から落ちた人は、×0.7のダメージを受けて、舞台に引き戻されます。</li>
 <li>遅れて来た仲間や、倒れて戻った人は、閉じた扉に近づくか、光のゲートに触れると、中へ入れます。</li>
 <li>途中で人数が変わると、体力も変わります。残りの割合はそのままです。</li>
@@ -6516,7 +6517,7 @@ mark {
 <ul>
 <li><b>敵</b>: <code>data/enemies.js</code> の <code>ENEMIES</code> に足し、湧く地方は <code>SPAWNS</code>、迷宮の部屋は <code>data/world.js</code> の <code>waves</code> に書きます。姿は <code>generator/art/enemies.mjs</code> で描きます。</li>
 <li><b>敵の技</b>: <code>systems/ai.js</code> の <code>SPECIAL</code> に足し、<code>tools/docs/notes.mjs</code> の <code>SPECIALS</code> に名前と説明を書きます。予兆は <code>hazard</code> を通すと、範囲と威力が表に出ます。</li>
-<li><b>ボスの技</b>: <code>bosses/</code> の、ボスごとのファイル（<code>granbel.js</code> など）の <code>moves</code> に足し、<code>notes.mjs</code> の <code>BOSSES</code> に名前と説明を書きます。技の間も出し続ける物は、<code>moves</code> ではなく <code>chase</code> に書きます。石柱のように舞台に残る物の数で決めるときは、<code>when</code> ではなく <code>needs</code> と <code>fill</code> に書きます。</li>
+<li><b>ボスの技</b>: <code>bosses/</code> の、ボスごとのファイル（<code>granbel.js</code> など）の <code>moves</code> に足し、<code>notes.mjs</code> の <code>BOSSES</code> に名前と説明を書きます。技の間も出し続ける物は、<code>moves</code> ではなく <code>chase</code> に書きます。石柱のように舞台に残る物の数で決めるときは、<code>when</code> ではなく <code>needs</code> と <code>fill</code> に書きます。予兆が短すぎて走ってもよけられないと、<code>npm run check</code> が止まります。</li>
 <li><b>強さの式</b>: <code>core/combat.js</code> と <code>core/stats.js</code> を変えると、すべての戦いの難しさが変わります。この文書の式も、いっしょに直してください。</li>
 </ul>
 </section>
