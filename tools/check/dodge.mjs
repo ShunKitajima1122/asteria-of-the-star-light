@@ -2,32 +2,38 @@
 //   予兆を見てから走りだす人を、代用品の世界で動かし、ボスの範囲攻撃を、どれもよけきれるかを見る
 //   HPが1の「灯火モード」では、防ぎようのない攻撃が1つでもあると、先へ進めなくなる
 //   剣士の受け流しや、スキルの無敵は、使えない職業があるので数えない
-//   見ているのは、床に予兆の出る攻撃だけ。弾と、跳んでよける衝撃波は数えない
-//   --seeds 5 なら、乱数を変えて5とおり調べる。技の予兆や間を変えたときに使う
+//   見ているのは、床に予兆の出る攻撃だけ。弾・跳んでよける衝撃波・手下の攻撃は数えない
+//   --seeds 5 なら、乱数を変えて5とおり調べる。技の予兆や間を変えたときに使う。--seeds 6-10 なら、その番号だけ(分けて同時に動かせる)
+//   --why なら、よけきれなかったときの足どりと、まわりの攻撃も書き出す
 //   最後のボス(boss_nox・boss_nox2)は、跳びながらよける技が多く、この調べ方に合わないので、鍵を書いたときだけ見る
 import { BOSS, DATA, arena, live, perform, player, reseed } from '../docs/game.mjs';
 import { SOLID } from '../../src/scripts/data/scenery.js';
 const { hd } = await import('../../src/scripts/core/util.js'),
   { inside } = await import('../../src/scripts/core/combat.js'),
-  { inRoom } = await import('../../src/scripts/systems/place.js');
+  { inRoom } = await import('../../src/scripts/systems/place.js'),
+  { props } = await import('../../src/scripts/bosses/common.js');
 import { args } from '../lib/files.mjs';
-const opt = args(process.argv.slice(2)),
+const opt = args(process.argv.slice(2), ['why']),
   [only] = opt._,
   /** 予兆に気づいて動きだすまで(ティック) */
   REACT = 8,
   /** 走る速さ(1ティックに進むマス)。本体で測ると、走って0.28、歩いて0.22 */
   SPEED = 0.28,
-  /** 道を選ぶ細かさ。STEP ティックごとに、CELL マスの升目を2つまで進む */
+  /** 道を選ぶ細かさ。STEP ティックごとに、CELL マスの升目を進む。桂馬の動きまで入れて、どの向きへも、走る速さの9割を出せるようにする */
   STEP = 3,
-  CELL = 0.42,
+  CELL = 0.375,
+  /** 攻撃の範囲から、これだけ離れてよける(マス)。間に合わないときは、ぎりぎりまで近づく */
+  MARGIN = 0.2,
   /** 升目の数。いまの場所から、どの向きへも12マス */
-  HALF = 28,
+  HALF = 32,
   SIDE = HALF * 2 + 1,
   WAYS = [
     [0, 0],
     [1, 0],
     [2, 0],
     [1, 1],
+    [2, 1],
+    [1, 2],
   ].flatMap(([a, b], n) =>
     [
       [a, b],
@@ -38,54 +44,117 @@ const opt = args(process.argv.slice(2)),
       .slice(0, n ? 4 : 1)
       .map(([x, z]) => ({ x, z, go: z * SIDE + x, cost: Math.hypot(x, z) })),
   );
-const SHAPES = ['circle', 'ring', 'line', 'cone'];
+const SHAPES = ['circle', 'ring', 'line', 'cone'],
+  /** 予兆 o が当たる時刻。走りぬける物の予兆には端数があり、本体では、四捨五入したティックに当たる(core/util.js の later) */
+  due = o => o.t + Math.max(1, Math.round(o.delay));
+/** 攻撃の範囲を、m マス広げた形 */
+const grow = (o, m) =>
+  o.k === 'circle'
+    ? { ...o, r: o.r + m }
+    : o.k === 'ring'
+      ? { ...o, r0: o.r0 - m, r1: o.r1 + m }
+      : o.k === 'line'
+        ? { ...o, w: o.w + m, len: o.len + m }
+        : { ...o, r: o.r + m, ang: o.ang + m * 25 };
+/** 升目の道では間に合わないときに、まっすぐ走ってよけられるかを、1ティックごとの場所で細かく調べる。
+ *  升目の道は、走る速さの9割までしか出せず、余裕が2、3ティックしかないときに、よけられる攻撃を見落とすため。少し待ってから走る道も見る */
+function sprint(A, p, now, hits, open) {
+  const end = Math.max(...hits.map(h => h[0])) - now + 1;
+  for (const wait of [0, STEP, STEP * 2, STEP * 3, STEP * 4])
+    for (let a = 0; a < 360; a += 7.5) {
+      const x = Math.cos((a * Math.PI) / 180),
+        z = Math.sin((a * Math.PI) / 180);
+      for (let len = 0.8; len < 9; len += 0.8) {
+        const at = n => {
+            const q = Math.min(len, Math.max(0, n - wait) * SPEED);
+            return { x: p.x + x * q, y: A.y, z: p.z + z * q };
+          },
+          far = Math.min(end, wait + len / SPEED);
+        // 壁に入るなら、これより長く走る道もだめ
+        if (!open(at(Infinity))) break;
+        if (far < wait + len / SPEED) break;
+        if (hits.every(([t, o]) => !inside(o, at(t - now)) && !inside(o, at(t - now + 1))))
+          return Array.from({ length: Math.ceil(end / STEP) + 1 }, (_, i) => at((i + 1) * STEP));
+      }
+    }
+  return null;
+}
 /** 舞台 A の場所 p から、分かっている攻撃 hits([当たる時, 範囲]の並び)をすべてよける、いちばん短い道。1つに STEP ティックかかる場所の並びを返す。
- *  当たる時の前後 slack ティックは、範囲の外にいるようにする。壁ぎわは、次の攻撃をよけにくいので、なるべく終わりにしない */
-function route(A, p, now, hits, open, slack = 3) {
-  const at = c => ({ x: p.x + ((c % SIDE) - HALF) * CELL, z: p.z + (Math.floor(c / SIDE) - HALF) * CELL }),
+ *  当たる時の前後3ティックは、範囲から MARGIN マス離れているようにする。それでは道がないとき(tight)は、当たる時に外にいるだけでよい
+ *  予兆の中には、なるべく長くいない(気づいたら、すぐ走りだす)。壁ぎわは、次の攻撃をよけにくいので、なるべく終わりにしない */
+function route(A, p, now, hits, open, tight = false) {
+  const at = c => ({ x: p.x + ((c % SIDE) - HALF) * CELL, y: A.y, z: p.z + (Math.floor(c / SIDE) - HALF) * CELL }),
     mid = HALF * SIDE + HALF,
     steps = Math.ceil((Math.max(...hits.map(h => h[0])) - now) / STEP) + 1,
-    near = s => hits.filter(([t]) => t > now + (s - 1) * STEP - slack && t < now + (s + 1) * STEP + slack - STEP),
-    out = (c, l) => {
+    slack = tight ? 0 : 3,
+    // 升目が通れるか。はじめて通るときに調べる
+    floor = [],
+    free = c => {
+      const x = c % SIDE,
+        // ふちは、はみ出さないように空けておく
+        within = c >= SIDE * 2 && c < SIDE * (SIDE - 2) && x > 1 && x < SIDE - 2;
+      return (floor[c] ??= within && open(at(c)));
+    },
+    near = tight ? hits : hits.map(([t, o]) => [t, grow(o, MARGIN)]),
+    // 升目ごとの、攻撃が当たる時刻。これも、はじめて通るときに調べる
+    hitAt = [],
+    hitsAt = c => {
+      if (hitAt[c]) return hitAt[c];
       const q = at(c);
-      return l.every(([, shape]) => !inside(shape, { ...q, y: shape.l.y }));
-    };
-  const free = Uint8Array.from({ length: SIDE * SIDE }, (_, c) => {
-    const x = c % SIDE;
-    // ふちは、はみ出さないように空けておく
-    return c >= SIDE * 2 && c < SIDE * (SIDE - 2) && x > 1 && x < SIDE - 2 && open(at(c)) ? 1 : 0;
-  });
-  let cost = new Float32Array(SIDE * SIDE).fill(Infinity);
+      return (hitAt[c] = near.filter(([, shape]) => inside(shape, q)).map(([t]) => t));
+    },
+    from = [];
+  let cost = new Float32Array(SIDE * SIDE).fill(Infinity),
+    live = [mid]; // いま行ける升目
   cost[mid] = 0;
-  const from = [];
   for (let s = 1; s <= steps; s++) {
-    const l = near(s),
+    const t0 = now + (s - 1) * STEP,
+      t1 = t0 + STEP,
+      // 升目から升目へ動いている途中で、範囲の角を横ぎらないように
+      moving = hits.filter(([t]) => t > t0 && t < t1),
       next = new Float32Array(SIDE * SIDE).fill(Infinity),
-      back = new Int16Array(SIDE * SIDE);
-    let any = false;
-    for (let c = 0; c < next.length; c++) {
-      if (!free[c]) continue;
+      back = new Int32Array(SIDE * SIDE),
+      seen = [];
+    for (const c of live) {
+      const o = at(c),
+        k = CELL / STEP;
       for (const w of WAYS) {
-        const v = cost[c - w.go] + w.cost;
-        if (v < next[c]) [next[c], back[c]] = [v, w.go];
+        const to = c + w.go,
+          v = cost[c] + w.cost;
+        if (v >= next[to] || !free(to)) continue;
+        if (
+          moving.some(([t, shape]) =>
+            inside(shape, { x: o.x + w.x * k * (t - t0), y: A.y, z: o.z + w.z * k * (t - t0) }),
+          )
+        )
+          continue;
+        if (next[to] === Infinity) seen.push(to);
+        next[to] = v;
+        back[to] = c;
       }
-      if (next[c] < Infinity && l.length && !out(c, l)) next[c] = Infinity;
-      any ||= next[c] < Infinity;
     }
+    live = seen.filter(c => {
+      const l = hitsAt(c);
+      if (l.some(t => t > t0 - slack && t < t1 + slack + (tight ? 1 : 0))) next[c] = Infinity;
+      else if (l.some(t => t >= t1)) next[c] += 0.4;
+      return next[c] < Infinity;
+    });
     // 逃げ場がなければ、ぎりぎりでよける。それもだめなら、行ける所まで
-    if (!any) {
-      if (slack > 1) return route(A, p, now, hits, open, 1);
+    if (!live.length) {
+      const way = tight ? sprint(A, p, now, hits, open) : route(A, p, now, hits, open, true);
+      if (way) return way;
+      live = [...cost.keys()].filter(c => cost[c] < Infinity);
       break;
     }
     cost = next;
     from.push(back);
   }
-  const end = cost.map((v, c) => v + Math.max(0, hd(at(c), A) - A.r + 5));
-  let c = end.indexOf(Math.min(...end));
+  const end = c => cost[c] + Math.max(0, hd(at(c), A) - A.r + 5);
+  let c = live.reduce((a, b) => (end(b) < end(a) ? b : a));
   const way = [];
   for (const back of from.reverse()) {
     way.unshift(at(c));
-    c -= back[c];
+    c = back[c];
   }
   return way;
 }
@@ -103,41 +172,68 @@ function dodge(A, f, phase, d, room) {
       );
   let t0 = null,
     seen = 0, // 気づいた予兆の数
+    walls = 0, // 立っている柱の数
     way = [],
     since = 0, // 道を選んだ時
     run = 1; // 走るいきおい。1で、いちばん速い
-  const push = { x: 0, z: 0 };
+  const push = { x: 0, z: 0 },
+    trail = [];
   // 押すと、それまでのいきおいが半分になり、強さの0.4倍の速さが足される(npm test -- measure-push で測った)
-  player.applyKnockback = h => {
+  // 上へも飛ばすのは、当たったときの押し。衝撃波や手下の攻撃は、よけたことにしているので、風で押す物(上へ0)だけを数える
+  player.applyKnockback = (h, lift) => {
+    if (lift) return;
     run /= 2;
     push.x = push.x / 2 + h.x * 0.4;
     push.z = push.z / 2 + h.z * 0.4;
+  };
+  /** 当たった時の、まわりのようす。まん中からの位置と、まだ終わっていない攻撃(出た時刻→当たる時刻) */
+  const around = (t, known, bad) => {
+    const at = l => `${(l.x - A.B.A.x).toFixed(1)},${(l.z - A.B.A.z).toFixed(1)}`;
+    return [
+      `  ${t}: 人 ${at(player.location)} ボス ${at(A.B.f.e.location)} 気づいた数 ${known.length}`,
+      `    足どり ${trail.slice(-24).map(at).join(' ')}`,
+      ...log
+        .filter(o => SHAPES.includes(o.k) && o.mult && due(o) >= t - 12 && o.t <= t)
+        .map(
+          o =>
+            `    ${o === bad ? '×' : ' '}${o.k} ${at(o.l)} ${['r', 'r0', 'r1', 'len', 'w', 'ang'].map(k => (o[k] ? k + '=' + (+o[k]).toFixed(1) : '')).join(' ')} ${o.t}→${due(o)}`,
+        ),
+    ].join('\n');
   };
   live.step = tick => {
     t0 ??= tick - 1;
     const t = tick - t0,
       known = log.filter(o => SHAPES.includes(o.k) && o.mult && o.t + REACT <= t),
-      l = player.location;
-    // 新しい予兆に気づいたら、道を選び直す
-    if (known.length > seen) {
-      const hits = known.map(o => [o.t + o.delay, o]).filter(([at]) => at >= t);
+      l = player.location,
+      stood = [...A.B.props].filter(s => s.solid).length;
+    // 新しい予兆に気づいたときと、柱が立って道がふさがったかもしれないときに、道を選び直す
+    if (known.length > seen || stood !== walls) {
+      const hits = known.map(o => [due(o), o]).filter(([at]) => at >= t);
       seen = known.length;
+      walls = stood;
       since = t;
-      way = hits.length ? route(A.B.A, l, t, hits, open) : [];
+      // l は、1つ前のティックが終わったときの場所
+      way = hits.length ? route(A.B.A, l, t - 1, hits, open) : [];
     }
     const q = { x: l.x + push.x, z: l.z + push.z };
     run = run * SLIP + 1 - SLIP;
     push.x *= SLIP;
     push.z *= SLIP;
     if (way.length) {
+      // 短い1歩は、選んだ道のとおり、STEP ティックに分けて進む。急いで先に着くと、まだ当たる所に入ってしまう
       const g = way[Math.min(way.length - 1, Math.floor((t - since) / STEP))],
-        k = Math.min(1, (SPEED * run) / (Math.hypot(g.x - q.x, g.z - q.z) || 1));
+        left = STEP - ((t - since) % STEP),
+        k = Math.min(1 / left, (SPEED * run) / (Math.hypot(g.x - q.x, g.z - q.z) || 1));
       q.x += (g.x - q.x) * k;
       q.z += (g.z - q.z) * k;
     }
-    if (open(q)) player.location = { x: q.x, y: l.y, z: q.z };
+    // 柱にぶつかったら、柱にそって滑る
+    const to = [q, { x: q.x, z: l.z }, { x: l.x, z: q.z }].find(open);
+    if (to) player.location = { x: to.x, y: l.y, z: to.z };
+    if (opt.why) trail.push(player.location);
     for (const o of log)
-      if (SHAPES.includes(o.k) && o.mult && o.t + o.delay === t && inside(o, player.location)) failed.push(o);
+      if (SHAPES.includes(o.k) && o.mult && due(o) === t && inside(o, player.location))
+        failed.push({ ...o, why: opt.why && around(t, known, o) });
   };
   try {
     perform(A, f, phase, d, { hit: true, book: log });
@@ -149,7 +245,8 @@ function dodge(A, f, phase, d, room) {
 }
 const bad = [];
 let n = 0;
-for (let seed = 1; seed <= +(opt.seeds ?? 1); seed++)
+const [last, first] = `${opt.seeds ?? 1}`.split('-').reverse().map(Number);
+for (let seed = first ?? 1; seed <= last; seed++)
   for (const type in BOSS) {
     if (only ? !type.includes(only) : type.startsWith('boss_nox')) continue;
     reseed(seed);
@@ -175,6 +272,8 @@ for (let seed = 1; seed <= +(opt.seeds ?? 1); seed++)
               function* (B) {
                 yield* moves[first].run(B);
                 yield gap[phase];
+                // 物がそろっている間は使わない技は、本体(bosses/index.js の ready)でも、ここで選ばれない
+                if (m.fill && props(B, m.fill[0]).length >= m.fill[1]) return;
                 yield* m.run(B);
               },
               phase,
@@ -184,7 +283,7 @@ for (let seed = 1; seed <= +(opt.seeds ?? 1); seed++)
           n++;
           if (o)
             bad.push(
-              `${DATA.BOSSES[type].name}の ${id}: 予兆${Math.round(o.delay)}の ${o.k} をよけきれない(${first} に続けて受けたとき。段階${phase + 1}、${d}マス先)`,
+              `${DATA.BOSSES[type].name}の ${id}: 予兆${Math.round(o.delay)}の ${o.k} をよけきれない(${first} に続けて受けたとき。段階${phase + 1}、${d}マス先)${o.why ? '\n' + o.why : ''}`,
             );
         }
     }
