@@ -81,9 +81,9 @@ test('名前が異なるパックと親フォルダーにも対応し、記録�
   );
   await assert.rejects(inspect(output, release), /すでに/);
 });
-test('別作品、旧版、混在した版、壊れた記録は更新しない', async () => {
+test('別作品、未対応版、混在した版、壊れた記録は更新しない', async () => {
   await assert.rejects(inspect(fixture({ uuid: 'other' }), release), /配布版専用/);
-  await assert.rejects(inspect(fixture({ version: [1, 2, 2] }), release), /1\.2\.2/);
+  await assert.rejects(inspect(fixture({ version: [9, 9, 9] }), release), /9\.9\.9/);
   await assert.rejects(
     inspect(
       fixture({

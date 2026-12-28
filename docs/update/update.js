@@ -18,11 +18,16 @@ async function digest(bytes) {
   const data = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(data), v => v.toString(16).padStart(2, '0')).join('');
 }
-export async function readPatch(bytes, release) {
-  ensure((await digest(bytes)) === release.sha256, retry);
+export async function readPatch(bytes, release, legacy = false) {
+  ensure((await digest(bytes)) === (legacy ? release.legacy.sha256 : release.sha256), retry);
   const body = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   const patch = await new Response(body).json();
-  ensure(patch.from === release.from && patch.to === release.to, retry);
+  ensure(
+    legacy
+      ? patch.bp === release.bp && patch.db && patch.packs
+      : patch.from === release.from && patch.to === release.to,
+    retry,
+  );
   return patch;
 }
 async function small(entry, message) {
@@ -80,11 +85,17 @@ export async function inspect(bytes, release) {
   }
   if (version === release.to) throw Error('このワールドはすでに ' + version + ' です。更新の必要はありません。');
   ensure(
-    version === release.from,
-    'このワールドは ' + version + ' です。更新できるのは配布版 ' + release.from + ' です。',
+    version === release.from || release.legacy.versions.includes(version) || release.legacy.sameMap.includes(version),
+    'このワールドは ' + version + ' です。星灯のアステリアの配布版を選んでください。',
   );
   ensure(active.BP.length === 1 && active.RP.length === 1, 'ほかのパックが有効なワールドには対応していません。');
-  return { zip, paths, active };
+  ensure(
+    zip.has(paths.BP + 'scripts/main.js') &&
+      !zip.has(paths.BP + 'scripts/test_main.js') &&
+      !zip.has(paths.BP + 'scripts/debug_main.js'),
+    modified,
+  );
+  return { zip, paths, active, version };
 }
 export async function upgrade(source, patch, progress = () => {}) {
   const { paths, active } = source,

@@ -12,6 +12,7 @@ function reset() {
   save.removeAttribute('href');
   input.value = '';
   $('file').hidden = true;
+  $('from').textContent = '全バージョン';
   for (const id of ['start', 'save', 'progress', 'reset']) $(id).hidden = true;
   $('choose').hidden = $('hint').hidden = false;
   $('choose').disabled = !release;
@@ -47,7 +48,11 @@ function select(files) {
     if (job !== worker) return;
     if (data.error) return error(data.error);
     if (data.ready) {
-      status.textContent = '配布版 ' + release.from + ' を確認しました。冒険の記録を引き継いだコピーを作ります。';
+      $('from').textContent = data.version;
+      status.textContent = data.newMap
+        ? data.version +
+          ' の冒険記録を新しい地形に移します。祠か街から再開します。独自の建築やブロックの変更は引き継げません。'
+        : data.version + ' を確認しました。冒険の記録を引き継いだコピーを作ります。';
       $('start').hidden = false;
       $('start').focus({ preventScroll: true });
     } else if (data.blob) {
@@ -60,7 +65,7 @@ function select(files) {
       save.focus({ preventScroll: true });
     } else {
       $('progress').value = data.progress;
-      status.textContent = 'ファイルを確認しています… ' + data.progress + '%';
+      status.textContent = '更新中… ' + data.progress + '%';
     }
   };
   worker.postMessage({ file, release });
@@ -93,7 +98,6 @@ try {
   const r = await res.json();
   if (![r.from, r.to].every(v => /^\d+\.\d+\.\d+$/.test(v))) throw Error();
   release = r;
-  $('from').textContent = r.from;
   $('to').textContent = r.to;
   reset();
 } catch {

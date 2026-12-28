@@ -3,5 +3,10 @@
   "to": "1.4.0",
   "bp": "298a7f75-6596-45e2-9cd5-9d80b0ae655a",
   "rp": "43ffa6ac-d035-43b3-a90f-326890826fb3",
-  "sha256": "4ca5ea288a0b7473c57d7f5acd706db4101038f684afb3ad6d739c182c21475b"
+  "sha256": "4ca5ea288a0b7473c57d7f5acd706db4101038f684afb3ad6d739c182c21475b",
+  "legacy": {
+    "versions": ["1.0.0", "1.1.0", "1.2.0", "1.2.1", "1.2.2", "1.2.3"],
+    "sameMap": ["1.3.1"],
+    "sha256": "9c6e2a8cad0d30dcd0794ceb8cbd7bd89415148abdacedc976918da86e127eea"
+  }
 }

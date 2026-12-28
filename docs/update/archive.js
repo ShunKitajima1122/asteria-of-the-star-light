@@ -97,7 +97,7 @@ export async function unpack(entry, keep = true) {
   return result;
 }
 export function plain(text) {
-  const body = enc.encode(text);
+  const body = typeof text === 'string' ? enc.encode(text) : text;
   return { body, method: 0, length: body.length, sum: ~crc(-1, body) >>> 0 };
 }
 // 付加情報や元のローカルヘッダは引き継がず、UTF-8の名前で中央ディレクトリを作り直す。
@@ -114,7 +114,7 @@ export function writeZip(entries) {
     h.setUint16(4, 20, true);
     h.setUint16(6, 0x800, true);
     h.setUint16(8, e.method, true);
-    h.setUint16(12, 0x5d80 | 23, true);
+    h.setUint16(12, ((2026 - 1980) << 9) | (12 << 5) | 23, true);
     h.setUint32(14, e.sum, true);
     h.setUint32(18, e.body.length, true);
     h.setUint32(22, e.length, true);

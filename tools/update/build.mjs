@@ -1,5 +1,6 @@
 // 二つの配布版を作ってから node tools/update/build.mjs <旧版のフォルダー>
 // ワールド本体は配らず、パックの変更と照明の座標だけをページに載せる。
+import { legacy } from './legacy.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -113,3 +114,4 @@ fs.copyFileSync(path.join(ROOT, 'tools/release/page/scenery1.jpg'), path.join(ou
 for (const name of ['notebook', 'm_star'])
   fs.copyFileSync(path.join(now, 'RP/textures/aster/items/' + name + '.png'), path.join(out, name + '.png'));
 console.log(Object.keys(files).length + 'ファイル、光源' + count + 'マス、' + data.length + 'バイト');
+await legacy();

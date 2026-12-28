@@ -1,4 +1,5 @@
 import { limit } from './archive.js';
+import { rebuild } from './legacy.js';
 import { inspect, readPatch, upgrade } from './update.js';
 
 let source, release;
@@ -13,14 +14,17 @@ self.onmessage = async ({ data }) => {
       }
       release = data.release;
       source = await inspect(new Uint8Array(await data.file.arrayBuffer()), release);
-      postMessage({ ready: true });
+      postMessage({ ready: true, version: source.version, newMap: release.legacy.versions.includes(source.version) });
       return;
     }
     if (!source) return;
-    const response = await fetch('./' + release.from + '-' + release.to + '.bin', { cache: 'no-cache' });
+    const legacy = source.version !== release.from;
+    const url = legacy ? './map-' + release.to + '.bin' : './' + release.from + '-' + release.to + '.bin';
+    const response = await fetch(url, { cache: 'no-cache' });
     if (!response.ok) throw Error('更新データを取得できませんでした。通信状況を確認してください。');
-    const patch = await readPatch(await response.arrayBuffer(), release);
-    const blob = await upgrade(source, patch, progress => postMessage({ progress }));
+    const patch = await readPatch(await response.arrayBuffer(), release, legacy);
+    const report = progress => postMessage({ progress });
+    const blob = legacy ? await rebuild(source, patch, release, report) : await upgrade(source, patch, report);
     postMessage({ blob });
     self.close();
   } catch (e) {

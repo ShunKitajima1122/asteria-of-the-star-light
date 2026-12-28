@@ -115,7 +115,7 @@ await Promise.all([
     return r.code ? r.out.split('\n') : [];
   }),
   item('ワールドの更新とセーブデータの保持', async () => {
-    const r = await node('--test', 'tools/update/test.mjs');
+    const r = await node('--test', 'tools/update/test.mjs', 'tools/update/legacy-test.mjs');
     return r.code ? r.out.split('\n') : [];
   }),
   item('リポジトリの中身', () => checkRepo()),

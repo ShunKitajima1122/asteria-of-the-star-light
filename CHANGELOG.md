@@ -4,7 +4,7 @@
 
 ## 次の版
 
-- 配布版1.3.0の冒険を1.4.0に引き継げるように、[ワールドの更新](https://shunkitajima1122.github.io/asteria-of-the-star-light/update/)を公開。書き出したワールドをブラウザで更新し、別のファイルとして保存できる
+- 初回の1.0.0からすべての配布版の冒険を1.4.0に引き継げるように、[ワールドの更新](https://shunkitajima1122.github.io/asteria-of-the-star-light/update/)を公開。書き出したワールドをブラウザで更新し、別のファイルとして保存できる
 
 ## 1.4.0(配布版)
 
