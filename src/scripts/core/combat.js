@@ -190,19 +190,21 @@ const calcP = (r, src, mult, s) => {
   const k = K(src.lv);
   return Math.max(1, Math.round(((src.atk * mult * k) / (k + s.def)) * variance() * mitig(r)));
 };
-/** 敵→プレイヤー(技によるもの) */
+/** 敵→プレイヤー(技によるもの)。o.floor は、立っている間くり返し焼く床の傷。弾くと、奥へ押しもどされて出られなくなる */
 export function hurtPlayer(p, src, mult = 1, o = {}) {
   const r = P(p);
   if (!p.isValid || r.invul > now() || r.ko || !r.d.cls || r.mercy > now()) return 0;
   r.mercy = now() + 10;
+  r.foe = src;
   const s = S(p),
     d = calcP(r, src, mult, s),
     g = r.guard > now();
   probe.hurt?.(p, d, 'skill', mult);
+  // 相手を渡すと、本体が、その相手から離れる向きへ弾く
   if (d)
     p.applyDamage(
       (d / s.maxHp) * hpC(p).effectiveMax,
-      src.e?.isValid ? { cause: 'override', damagingEntity: src.e } : { cause: 'override' },
+      src.e?.isValid && !o.floor ? { cause: 'override', damagingEntity: src.e } : { cause: 'override' },
     );
   shown(p, d, g);
   if (!d) return 0;
@@ -282,7 +284,9 @@ export function initCombat() {
         ev.cancel = true;
         if (!r.ko) {
           r.ko = true;
-          system.run(() => safe(() => on.knockout(e, by && foes.get(by.id)), 'ko'));
+          // 床で焼いた傷では、相手は本体から届かないので、控えておいたほうを使う
+          const f = by ? foes.get(by.id) : src.cause === 'override' ? r.foe : null;
+          system.run(() => safe(() => on.knockout(e, f), 'ko'));
         }
       }
       return;

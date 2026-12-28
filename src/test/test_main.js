@@ -31,6 +31,7 @@ import { ACCS } from './data/items.js';
 import { objective, main, subState, subFinish, markOf, awaited, cleared } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
 import { base, BOSSES } from './data/enemies.js';
+import { pool } from './bosses/common.js';
 const w = mc.world,
   sys = mc.system,
   log = (...a) => console.warn('[T] ' + a.map(x => (typeof x === 'string' ? x : JSON.stringify(x))).join(' '));
@@ -495,7 +496,7 @@ const T = {
     ok(await until(() => s.solid, 80), '人が出ると、固くなる', p.location);
     s.remove();
   },
-  /** 押された人がどれだけ動くかを測る。bosses/common.js の pull と、tools/check/dodge.mjs の計算のもと */
+  /** 押された人と、傷ついた人が、どれだけ動くかを測る。bosses/common.js の pull と、tools/check/dodge.mjs の計算のもと */
   async push() {
     await area('t', -24, -24, 24, 40);
     await wait(20);
@@ -524,6 +525,34 @@ const T = {
         p.stopMoving();
         log(run ? '走る人' : '立つ人', `強さ${k} ${every}ティックごと`, steps.join(' '));
       }
+    // 傷を与えると、本体が弾くか。10ティックごとに4回傷つける
+    const foe = raise('ice', add(o, d, 12), { stay: Infinity });
+    for (const run of [false, true])
+      for (const by of [undefined, foe.e]) {
+        await tp(p, o);
+        full(p);
+        if (run) p.moveToLocation(add(o, d, 11), { speed: 1 });
+        await wait(6);
+        const z0 = p.location.z,
+          y0 = p.location.y,
+          steps = [],
+          high = [];
+        for (let t = 0; t < 40; t++) {
+          if (t % 10 === 0) p.applyDamage(1, { cause: mc.EntityDamageCause.override, damagingEntity: by });
+          await wait(1);
+          steps.push(+(p.location.z - z0).toFixed(2));
+          high.push(+(p.location.y - y0).toFixed(1));
+        }
+        p.stopMoving();
+        log(
+          run ? '相手へ走る人' : '立つ人',
+          by ? '相手を渡す' : '相手を渡さない',
+          steps.join(' '),
+          '高さ',
+          high.join(' '),
+        );
+      }
+    foe.remove();
     ok(true, '測りおわり');
   },
   async diag() {
@@ -4200,6 +4229,19 @@ const T = {
       ok(down && s.over && f.e.isValid, '突進が氷の柱にぶつかると、氷の柱が砕け、ひるむ', [down, s.over]);
     }
     if (type === 'boss_volga') {
+      // なぐられると、押されて場所が変わる。確かめる間は、手の届かない所に止めておく
+      f.e.teleport(at(0, -5));
+      f.e.triggerEvent('aster:hold');
+      await tp(p, at(0, 5));
+      full(p);
+      hits.get(p.id).length = 0;
+      pool(B, at(0, 5), 2, 40);
+      await wait(34);
+      ok(got(p, 0.32) && hd(p.location, at(0, 5)) < 0.5, '燃える床に立っていると、焼かれるが、弾かれない', [
+        ...hits.get(p.id),
+        hd(p.location, at(0, 5)),
+      ]);
+      f.e.triggerEvent('aster:go');
       f.e.teleport(at(0, 0));
       await tp(p, at(11, 0));
       await tp(q, at(-10, 0));

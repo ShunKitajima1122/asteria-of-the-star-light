@@ -312,7 +312,8 @@ export function pool(B, l, r, life = 90) {
     (function* () {
       for (let t = 0; t < life; t += 10) {
         yield 10;
-        for (const p of inA(B)) if (inside({ k: 'circle', l: g, r, h: 1.6 }, p.location)) hurtPlayer(p, B.f, 0.32, {});
+        for (const p of inA(B))
+          if (inside({ k: 'circle', l: g, r, h: 1.6 }, p.location)) hurtPlayer(p, B.f, 0.32, { floor: true });
         if (t % 20 === 0) fx.burst('flames', up(g, 0.2), 'orange', 5, r * 0.6);
       }
     })(),
