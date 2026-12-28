@@ -16,6 +16,8 @@
 
 できあがったワールドは、クラフターズコロニーで配布します。このリポジトリのファイルは、そのままではMinecraftで開けません。
 
+配布版1.3.0の冒険を引き継ぐには、遊んでいたワールドを書き出し、[最新版に更新する](https://shunkitajima1122.github.io/asteria-of-the-star-light/update/)を開いてください。更新はブラウザの中で行われます。元のワールドは、続きから遊べることを確かめるまで残してください。
+
 ## 作り直す
 
 [Git](https://git-scm.com/)と[Node.js](https://nodejs.org/) 22以降を入れてから、次の順に実行します。WindowsでもLinuxでも同じです。

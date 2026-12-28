@@ -129,6 +129,35 @@ code {
   font-size: 0.84rem;
   color: var(--nightsub);
 }
+.page .update {
+  display: none;
+}
+#side .update,
+.page .update {
+  margin: 0 0 16px;
+  padding: 9px;
+  background: linear-gradient(#ffdf92, #f6c768);
+  border: 1px solid #d2a047;
+  border-radius: 8px;
+  color: #242038;
+  text-decoration: none;
+  font-weight: 700;
+  text-align: center;
+}
+#side .update {
+  display: block;
+}
+.update:hover {
+  filter: brightness(1.07);
+}
+@media (max-width: 860px) {
+  .page .update {
+    display: block;
+  }
+  #side .update {
+    display: none;
+  }
+}
 #q {
   width: 100%;
   margin-bottom: 14px;
@@ -926,6 +955,7 @@ mark {
 <header class="bar"><a href="#about">星灯のアステリア <small>仕様書</small></a><button type="button" id="menu" aria-controls="side" aria-expanded="false">目次</button></header>
 <nav id="side" aria-label="目次">
 <a class="logo" href="#about"><b>星灯のアステリア</b><span>仕様書 v1.4.0</span></a>
+<a class="update" href="update/"><i class="pic i-m_star" aria-hidden="true"></i>最新版に更新する</a>
 <input type="search" id="q" placeholder="言葉で探す" aria-label="言葉で探す" autocomplete="off">
 <div class="book" data-id="about">
 <a class="name" href="#about"><i class="pic i-notebook" aria-hidden="true"></i>はじめに</a>
@@ -1011,7 +1041,7 @@ mark {
 <main>
 <section id="found" hidden><h1 aria-live="polite"></h1><div></div></section>
 <section class="page" id="about" data-title="はじめに">
-<h1>はじめに</h1>
+<a class="update" href="update/"><i class="pic i-m_star" aria-hidden="true"></i>最新版に更新する</a><h1>はじめに</h1>
 <p>『星灯のアステリア』の物語・住人・敵などの細かい仕様を、ワールドを作る人のためにまとめた文書です。</p>
 <blockquote class="warn"><p>物語の結末、謎解きの答え、宝箱の場所まで、すべて書いてあります。まだ遊んでいない方は、先に遊ぶことをおすすめします。</p></blockquote>
 <ul class="books">

@@ -114,6 +114,10 @@ await Promise.all([
     const r = await node('tools/docs/index.mjs', '--check');
     return r.code ? r.out.split('\n') : [];
   }),
+  item('ワールドの更新とセーブデータの保持', async () => {
+    const r = await node('--test', 'tools/update/test.mjs');
+    return r.code ? r.out.split('\n') : [];
+  }),
   item('リポジトリの中身', () => checkRepo()),
   item('配布ページの説明文と画像', () => page().bad),
 ]);
