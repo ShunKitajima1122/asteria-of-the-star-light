@@ -5,7 +5,7 @@ import * as STAGE from '../../generator/art/scenery.mjs';
 import { SCENERY } from '../../src/scripts/data/scenery.js';
 const RAD = Math.PI / 180;
 const math = {
-  ...Object.fromEntries(['abs', 'min', 'max', 'sqrt', 'pow'].map(k => [k, Math[k]])),
+  ...Object.fromEntries(['abs', 'min', 'max', 'sqrt', 'pow', 'floor'].map(k => [k, Math[k]])),
   sin: d => Math.sin(d * RAD),
   cos: d => Math.cos(d * RAD),
   mod: (a, b) => a % b,

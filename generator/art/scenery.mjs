@@ -5,7 +5,7 @@ import { shade, blend, Canvas } from './canvas.mjs';
 import { hash3 } from '../lib/noise.mjs';
 import { M as FOES } from './enemies.mjs';
 import './bosses.mjs';
-import { SCENERY } from '../../src/scripts/data/scenery.js';
+import { SCENERY, LAVA } from '../../src/scripts/data/scenery.js';
 export const M = {};
 const KINDS = Object.keys(SCENERY);
 /** どの形も、いちばん外の骨 stage を動かして出し入れする */
@@ -153,6 +153,37 @@ make('vortex', { w: 14, h: 2, off: 0, tex: 256 }, m => {
   );
 });
 
+/** 石棺のふた。王の仮面と、金の文字の帯 */
+const mask = (c, o) => {
+  if (o.f !== 'north') return grain(c, o);
+  const x = Math.min(o.u, o.w - 1 - o.u),
+    y = o.v;
+  if (!x || !y || y === o.h - 1) return shade('#b8924e', o.k * (0.9 + o.r * 0.12));
+  if (y < 18) {
+    if (y > 3 && x > 4) {
+      if (y === 9 && (x === 5 || x === 6)) return EYE;
+      if (y === 8 && x > 4 && x < 8) return '#2a2030';
+      return shade(y > 13 && x > 7 ? '#c08a30' : '#ecc65c', o.k * (0.94 + o.r * 0.1));
+    }
+    return shade(y % 3 ? '#2f56a8' : GOLD, o.k * (0.92 + o.r * 0.12));
+  }
+  if (y < 25) return shade((x + y) % 5 < 2 ? '#2f56a8' : '#dfae44', o.k * (0.92 + o.r * 0.12));
+  return x > 5 ? script(c, { ...o, u: o.u - 6, w: o.w - 12 }) : y % 6 ? grain(c, o) : shade(GOLD, o.k);
+};
+make('coffin', { w: 4, h: 5, off: 1.5, tex: 128 }, m => {
+  m.bone('root', [0, 0, 0], 'stage')
+    .box([-12, -2, -9], [24, 4, 18], grain, '#cfa65e')
+    .box(
+      [-9, 2, 4],
+      [18, 40, 3],
+      (c, o) => (o.f === 'north' ? shade('#1d1512', 0.8 + o.r * 0.5) : grain(c, o)),
+      '#c79f5c',
+    )
+    .pair([-9, 2, -5], [3, 40, 9], grain, '#bd9450')
+    .box([-9, 42, -5], [18, 3, 12], 'metal', GOLD);
+  m.bone('lid', [-9, 2, -5], 'root').box([-9, 2, -8], [18, 40, 3], mask, '#d6b170');
+});
+
 // ---- 氷 ----
 make('ice', { w: 5, h: 16, off: 6, tex: 128 }, m => {
   m.bone('root', [0, 0, 0], 'stage')
@@ -211,20 +242,128 @@ make('rock', { w: 4, h: 20, off: 8, tex: 128 }, m => {
     .box([-2, 40, -2], [4, 12, 4], melt, '#fff', { rot: [0, 45, 0] });
 });
 
+/** 溶岩の床の絵。4マス四方で、つなぎ目なくくり返す。ひと回りの動きを、FRAMES 枚に分ける */
+const SIDE = 64,
+  FRAMES = 4,
+  TURN = Math.PI * 2;
+const WAVES = Array.from({ length: 14 }, (_, i) => {
+  const r = s => hash3(i, s, 77);
+  // 波の数を整数にすると、端と端がつながる
+  return { x: Math.round(r(1) * 8 - 4), y: Math.round(r(2) * 8 - 4), p: r(3) * TURN, t: i % 3 ? 1 : -1, a: 0.5 + r(4) };
+});
+const swirl = (x, y, f, k = 0) =>
+  WAVES.reduce(
+    (n, w, i) =>
+      (i + k) % 2 ? n : n + w.a * Math.sin(((x * w.x + y * w.y) / SIDE) * TURN + w.p + (w.t * f * TURN) / FRAMES),
+    0,
+  );
+const PLATES = Array.from({ length: 30 }, (_, i) => [hash3(i, 1, 55) * SIDE, hash3(i, 2, 55) * SIDE]);
+const wrap = d => Math.min(Math.abs(d), SIDE - Math.abs(d));
+/** 流れる所 */
+const molten = (x, y, f) => {
+  const n = swirl(x + swirl(x, y, f) * 1.6, y + swirl(y, x, f) * 1.6, f, 1);
+  return glow(n > 2.6 ? '#fff0a0' : n > 1.3 ? '#ffc648' : n > -0.2 ? '#ff9424' : n > -1.8 ? '#f56a12' : '#cf4208');
+};
+/** ふちの、ひび割れた岩。すき間が光る */
+const crust = (x, y, f) => {
+  const [a, b] = PLATES.map(([u, v], i) => [Math.hypot(wrap(x - u), wrap(y - v)), i]).sort((p, q) => p[0] - q[0]),
+    gap = b[0] - a[0],
+    w = 1.7 + 0.6 * Math.sin((f / FRAMES + a[1] * 0.37) * TURN);
+  if (gap < w) return glow(gap < w * 0.45 ? '#ffe27a' : '#ff8a1e');
+  return shade(gap < w + 1.2 ? '#7a3418' : '#43271f', 0.8 + hash3(x, y, 21) * 0.36);
+};
+/**
+ * 床にしく物。マス目に合わせて平たい面を並べ、床が溶岩に変わったように見せる
+ *   on(d) … まん中から d マスの所が、溶岩か   shown(d) … この物で描く所か
+ */
+const floor = (id, w, on, shown = on) => {
+  const m = new Model('sc_' + id, { w, h: 3, off: 1 });
+  m.T = 256;
+  m.canvas = new Canvas(m.T);
+  m.bone('stage', [0, 0, 0]);
+  // 絵は、流れる所を上の段、岩を下の段に並べる
+  const at = f => [SIDE * (f % FRAMES), SIDE * Math.floor(f / FRAMES)];
+  for (const [n, paint] of [molten, crust].entries())
+    for (let f = 0; f < FRAMES; f++) {
+      const [u, v] = at(n * FRAMES + f);
+      m.canvas.rect(u, v, SIDE, SIDE, (x, y) => paint(x, y, f));
+    }
+  const far = Math.ceil(w / 2 / 4) * 4,
+    cell = (x, z) => on(Math.hypot(x, z)),
+    /** 0 流れる所  1 岩  -1 描かない */
+    kind = (x, z) =>
+      !cell(x, z) || !shown(Math.hypot(x, z))
+        ? -1
+        : cell(x + 1, z) && cell(x - 1, z) && cell(x, z + 1) && cell(x, z - 1)
+          ? 0
+          : 1,
+    tiles = [];
+  const split = (x, z, s) => {
+    const l = Array.from({ length: s * s }, (_, i) => kind(x + (i % s), z + Math.floor(i / s)));
+    if (l.every(k => k === l[0])) {
+      if (l[0] >= 0) tiles.push([x, z, s, l[0]]);
+      return;
+    }
+    for (const i of [0, 1, 2, 3]) split(x + (i & 1) * (s / 2), z + (i >> 1) * (s / 2), s / 2);
+  };
+  for (let x = -far; x < far; x += 4) for (let z = -far; z < far; z += 4) split(x, z, 4);
+  for (let f = 0; f < FRAMES; f++) {
+    m.bone('frame' + f, [0, 0, 0], 'stage');
+    for (const [x, z, s, k] of tiles) {
+      const [u, v] = at(k * FRAMES + f),
+        n = s * 16,
+        // 上の面の絵は、右がxのプラス、上がzのプラス
+        q = c => (((c % 4) + 4) % 4) * 16;
+      m.box([x * 16 - 8, 0.6, z * 16 - 8], [n, 0.2, n]);
+      // 見えるのは上の面だけなので、ほかの面は張らない
+      m.cubes.at(-1).uv = { up: { uv: [u + q(x), v + SIDE - q(z) - n], uv_size: [n, n] } };
+    }
+  }
+  M[m.id] = m;
+};
+floor('magma', LAVA.magma * 2 + 2, d => d < LAVA.magma + 0.1);
+floor(
+  'rim',
+  36,
+  d => d >= LAVA.rim[0],
+  d => d <= LAVA.rim[1],
+);
+floor(
+  'rim2',
+  26,
+  d => d >= LAVA.rim2[0],
+  d => d < LAVA.rim2[1],
+);
+
 // ---- 灯守の剣 ----
+/** 刃。ふちが光り、面に文字がならぶ */
+const rune = (c, o) =>
+  o.u === 0 || o.u === o.w - 1
+    ? glow('#8fe6ff')
+    : (o.u === 3 || o.u === 4) && o.v % 5 < 3
+      ? glow('#c98bff')
+      : MAT.metal(c, o);
+// 横になって飛ぶ剣。切っ先が前(zのマイナス)
+make('blade', { w: 80, h: 4, off: 1.5, tex: 256 }, m => {
+  m.bone('root', [0, 17, -3], 'stage')
+    .box(
+      [-4, 16, -30],
+      [8, 2, 38],
+      (c, o) => (o.f === 'up' || o.f === 'down' ? rune(c, o) : glow('#8fe6ff')),
+      '#8088b0',
+    )
+    .box([-2, 16.1, -34], [4, 1.8, 4], 'glow', '#8fe6ff')
+    .box([-8, 15.4, 8], [16, 3.2, 3], 'metal', '#c8d0ec')
+    .box([-2, 15, 7.4], [4, 4, 4], 'glow', '#7ad4ff')
+    .box([-1.4, 16, 11], [2.8, 2, 9], 'bark', '#2a2640')
+    .box([-2, 15.4, 20], [4, 3.2, 4], 'glow', '#7ad4ff');
+});
 make('sword', { w: 3, h: 16, off: 6, tex: 128 }, m => {
   m.bone('root', [0, 0, 0], 'stage', [5, 0, 4])
     .box(
       [-1, -10, -4],
       [2, 38, 8],
-      (c, o) =>
-        o.f === 'east' || o.f === 'west'
-          ? o.u === 0 || o.u === o.w - 1
-            ? glow('#8fe6ff')
-            : (o.u === 3 || o.u === 4) && o.v % 5 < 3
-              ? glow('#c98bff')
-              : MAT.metal(c, o)
-          : glow('#8fe6ff'),
+      (c, o) => (o.f === 'east' || o.f === 'west' ? rune(c, o) : glow('#8fe6ff')),
       '#8088b0',
     )
     .box([-1.6, 28, -8], [3.2, 3, 16], 'metal', '#c8d0ec')
@@ -327,7 +466,14 @@ act('drop', move('drop'), {
 act('run', move('run'), {
   stage: { position: [0, 0, '-v.z'], scale: same('v.on * math.min(1, v.t / 5) * (v.a <= 0 || v.z < v.l)') },
 });
-act('still', move('still'), { stage: { scale: same(`v.on * math.min(1, v.t / (${pick('in', 1)})) * (1 - v.o)`) } });
+act('still', move('still'), { stage: { scale: same('v.on * v.u * (1 - v.o)') } });
+// 引っこむときは、床の下へ沈む
+act('close', move('close'), {
+  stage: {
+    position: [0, 'v.o * -16', 0],
+    scale: same(`v.on * (v.a > 0 || ${N('len')} > 0) * (${N('len')} > 0 ? 1 : 1 + (1 - v.e) * 0.5)`),
+  },
+});
 act('dash', move('dash'), {
   stage: { position: [0, 0, '-v.u * v.l'], scale: same('v.on * math.min(1, v.t / 4) * (1 - v.o)') },
 });
@@ -347,6 +493,26 @@ act('topple', only('obelisk'), {
   root: { rotation: [0, `v.f > 0 ? ${N('len')} * -6 : 0`, 0] },
 });
 act('whirl', only('vortex'), { whirl: { rotation: [0, 'v.t * 8', 0] } });
+act('open', only('coffin'), { lid: { rotation: [0, 'math.clamp((v.a - 14) / 8, 0, 1) * 118', 0] } });
+// 溶岩の絵を、順に見せる
+act(
+  'seethe',
+  is(k => k in LAVA),
+  Object.fromEntries(
+    Array.from({ length: FRAMES }, (_, f) => [
+      'frame' + f,
+      { scale: same(`math.mod(math.floor(v.t / 9), ${FRAMES}) == ${f}`) },
+    ]),
+  ),
+);
+// 宙でゆれて待ち、引いてから飛ぶ
+act('aim', only('blade'), {
+  root: {
+    position: [0, 'v.a < 0 ? math.sin(v.t * 18) * 1.2 : 0', 'v.a < 0 ? math.max(0, 1 + v.a / 7) * 9 : 0'],
+    rotation: [0, 0, 'v.a < 0 ? math.sin(v.t * 11) * 8 : 0'],
+  },
+});
+act('spin', only('whirl'), { root: { rotation: [0, 'v.a > 0 ? v.a * 56 : math.min(1, v.t / 8) * -70', 0] } });
 act('march', only('soldier'), {
   root: {
     position: [0, 'v.a > 0 ? math.abs(math.sin(v.t * 36)) * 2.4 : 0', 0],

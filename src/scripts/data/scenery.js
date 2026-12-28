@@ -2,6 +2,7 @@
 //   move … 出方
 //     rise  床から突き出る   lance 壁から、向いているほうへ突き出る   drop 上から落ちる
 //     run   向いているほうへ走りぬける   still その場に広がる   dash 構えてから、向いているほうへ踏みこむ
+//     close まわりから、まん中へ押しよせる(len を1にすると、はじめから出きっている)
 //   in, out … 出きるまでと、引っこむまでの長さ(ティック)
 //   deep … 隠れている深さ。drop では、落ちてくる高さ(形の目もり。16で1マス)
 //   peek … 当たる前から、のぞかせておく分(0〜1)
@@ -32,6 +33,14 @@ export const SCENERY = {
   rock: { move: 'drop', in: 14, out: 4, deep: 260, late: true }, // 火山弾
   sword: { move: 'drop', in: 6, out: 5, deep: 110 }, // 灯守の剣
   shade: { move: 'dash', in: 3, out: 5 }, // 残影
+  coffin: { move: 'rise', in: 10, out: 14, deep: 48, peek: 0.05 }, // 兵の眠る石棺。出きると、ふたが開く
+  magma: { move: 'still', in: 8, out: 14 }, // 溶岩になった床
+  rim: { move: 'close', in: 16, out: 20 }, // ふちから押しよせる溶岩
+  rim2: { move: 'close', in: 16, out: 20 }, // その内がわ
+  blade: { move: 'dash', in: 5, out: 6 }, // 宙で待ち、ねらった所へ飛ぶ剣
+  whirl: { move: 'run', speed: 1.6, model: 'blade' }, // 投げられて、回りながら飛ぶ剣
 };
 /** ぶつかる物にしたときの大きさ [幅, 高さ](マス) */
 export const SOLID = [1.2, 4];
+/** 溶岩の床の広さ(マス)。magma は半径、rim と rim2 は [内がわ, 外がわ]。絵(generator/art/scenery.mjs)と、技(bosses/lava.js・volga.js)が共有する */
+export const LAVA = { magma: 3.4, rim: [12, 17], rim2: [9.5, 12] };

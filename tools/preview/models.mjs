@@ -46,20 +46,23 @@ function faces(model, pose = { lids: { scale: [1, 0, 1] }, cat_lids: { scale: [1
         [x0, y0, z0] = [-c.o[0] - c.s[0], c.o[1], c.o[2]],
         [x1, y1, z1] = [x0 + c.s[0], y0 + c.s[1], z0 + c.s[2]],
         [w, h, d] = c.s.map(v => Math.max(1, Math.ceil(v))),
-        [u, v] = c.uv;
-      for (const [corners, fu, fv, fw, fh] of [
-        [[x1, y1, z0, x0, y1, z0, x0, y0, z0, x1, y0, z0], u + d, v + d, w, h], // 前
-        [[x0, y1, z1, x1, y1, z1, x1, y0, z1, x0, y0, z1], u + 2 * d + w, v + d, w, h], // 後ろ
-        [[x1, y1, z1, x1, y1, z0, x1, y0, z0, x1, y0, z1], u, v + d, d, h],
-        [[x0, y1, z0, x0, y1, z1, x0, y0, z1, x0, y0, z0], u + d + w, v + d, d, h],
-        [[x1, y1, z1, x0, y1, z1, x0, y1, z0, x1, y1, z0], u + d, v, w, d], // 上
-        [[x1, y0, z0, x0, y0, z0, x0, y0, z1, x1, y0, z1], u + d + w, v, w, d], // 下
+        // 絵の場所は、箱で1つか、面ごと。面ごとのときは、書いていない面は見えない
+        own = !Array.isArray(c.uv) && c.uv,
+        [u, v] = own ? [0, 0] : c.uv;
+      for (const [side, corners, ...box] of [
+        ['north', [x1, y1, z0, x0, y1, z0, x0, y0, z0, x1, y0, z0], u + d, v + d, w, h],
+        ['south', [x0, y1, z1, x1, y1, z1, x1, y0, z1, x0, y0, z1], u + 2 * d + w, v + d, w, h],
+        ['east', [x1, y1, z1, x1, y1, z0, x1, y0, z0, x1, y0, z1], u, v + d, d, h],
+        ['west', [x0, y1, z0, x0, y1, z1, x0, y0, z1, x0, y0, z0], u + d + w, v + d, d, h],
+        ['up', [x1, y1, z1, x0, y1, z1, x0, y1, z0, x1, y1, z0], u + d, v, w, d],
+        ['down', [x1, y0, z0, x0, y0, z0, x0, y0, z1, x1, y0, z1], u + d + w, v, w, d],
       ])
-        out.push({
-          P: [0, 3, 6, 9].map(i => put(q, corners.slice(i, i + 3))),
-          uv: [fu, fv, fw, fh],
-          canvas: model.canvas,
-        });
+        if (!own || own[side])
+          out.push({
+            P: [0, 3, 6, 9].map(i => put(q, corners.slice(i, i + 3))),
+            uv: own ? [...own[side].uv, ...own[side].uv_size] : box,
+            canvas: model.canvas,
+          });
     }
   }
   return out;
