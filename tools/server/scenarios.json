@@ -32,25 +32,25 @@
     "name": "moves-anubir",
     "scenario": "dungeon:desert:mage:moves",
     "sec": 120,
-    "about": "アヌビルの技。流砂からは、走れば逃げられる"
+    "about": "アヌビルの技。流砂からは走れば逃げられ、先に倒したミイラ兵は破裂しない"
   },
   {
     "name": "moves-fenris",
     "scenario": "dungeon:snow:mage:moves",
     "sec": 120,
-    "about": "フェンリスの技。突進は氷の柱にぶつかると止まり、吹雪は柱の陰でしのげる"
+    "about": "フェンリスの技。突進は氷の柱にぶつかると止まり、吹雪は柱の陰でしのげる。狼の群れがそろう"
   },
   {
     "name": "moves-volga",
     "scenario": "dungeon:volcano:mage:moves",
     "sec": 120,
-    "about": "ヴォルガの技。突風は、まん中へ走れば耐えられ、燃える床に立っても弾かれない"
+    "about": "ヴォルガの技。突風はまん中へ走れば耐えられ、溶岩に変わった床は、立ち続けると焼かれる。焼かれても弾かれず、走って出られる"
   },
   {
     "name": "moves-zephyr",
     "scenario": "dungeon:castle:mage:moves",
     "sec": 120,
-    "about": "ゼフィルの技。受けの構えは、手を出すと斬り返され、待つとくずれる"
+    "about": "ゼフィルの技。受けの構えは、手を出すと斬り返され、待つとくずれる。投げた剣が戻り、先に倒した騎士は突いてこない"
   },
   {
     "name": "dungeon-forest",

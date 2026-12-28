@@ -20,10 +20,23 @@ import {
   dim,
 } from '../core/util.js';
 import { banner, tell } from '../core/screen.js';
-import { hazard, shock, shoot, sweep, alive, foeR, spawnFoe, foes, inside, hurtPlayer } from '../core/combat.js';
+import {
+  hazard,
+  shock,
+  shoot,
+  sweep,
+  alive,
+  foeR,
+  spawnFoe,
+  removeFoe,
+  foes,
+  inside,
+  hurtPlayer,
+} from '../core/combat.js';
 import { P } from '../core/store.js';
 import { fx, snd, VOICE } from '../core/fx.js';
 import { raise } from '../core/scenery.js';
+import { LAVA } from '../data/scenery.js';
 import { within } from '../systems/place.js';
 import { shake } from '../systems/skills.js';
 export const EAST = { x: 1, y: 0, z: 0 };
@@ -63,14 +76,31 @@ export const face = (B, l) =>
       d = dirTo(o, l);
     B.f.e.setRotation({ x: 0, y: yawOf(d) });
   });
-export const spot = (B, r = B.A.r - 2.5, min = 0) => {
+/** 足場の広さ(まん中から)。炎竜の舞台では、ふちが溶岩に変わって狭くなる(lava.js) */
+export const edge = B => (B.rim ? LAVA[B.rim > 1 ? 'rim2' : 'rim'][0] : B.A.r);
+export const spot = (B, r = edge(B) - 2.5, min = 0) => {
   const a = rnd(6.283),
     q = Math.sqrt(rnd((min / r) ** 2, 1)) * r;
   return { x: B.A.x + Math.cos(a) * q, y: B.y, z: B.A.z + Math.sin(a) * q };
 };
+/**
+ * 落ちてくる物の、落ちる所。半径 r の円が、まだ落ちていない物(B.falls)と離れるように選ぶ。空いた所がなければ、null
+ *   囲むように落ちてきて、逃げ道がなくならないようにするため。落とすことにしたら、falling で控えておく
+ *   B.apart の間は、ほかの技をよけている人のじゃまをしないように、人からも離す
+ */
+export function gapFor(B, r) {
+  B.falls = B.falls.filter(o => o.t > now());
+  for (let i = 0; i < 12; i++) {
+    const q = spot(B);
+    if (B.falls.every(o => hd(o.l, q) > o.r + r + 1.2) && (!B.apart || inA(B).every(p => hd(p.location, q) > r + 4)))
+      return q;
+  }
+  return null;
+}
+export const falling = (B, l, r, t) => B.falls.push({ l, r, t: now() + t });
 export const clampA = (B, l, m = 2) => {
   const d = hd(l, B.A),
-    r = B.A.r - m;
+    r = edge(B) - m;
   return d <= r ? l : { x: B.A.x + ((l.x - B.A.x) / d) * r, y: l.y, z: B.A.z + ((l.z - B.A.z) / d) * r };
 };
 /** 場所 l から d の向きへ、ボスの間の端までの長さ */
@@ -100,9 +130,9 @@ export function prop(B, kind, l, o) {
 }
 /** いま舞台に立っている、種類 kind の物 */
 export const props = (B, kind) => [...B.props].filter(s => s.kind === kind && !s.over);
-/** 円の攻撃 */
+/** 円の攻撃。o.tag は、範囲といっしょに記録する物。仕様書の表(tools/docs)と、よけられるかの点検が読む */
 export const circle = (B, l, r, t, m, o = {}) =>
-  hazard(B.f, { k: 'circle', l: fl(B, l), r }, t, m, {
+  hazard(B.f, { k: 'circle', l: fl(B, l), r, ...o.tag }, t, m, {
     kb: 0.8,
     ...o,
     then: s => {
@@ -115,7 +145,7 @@ export const circle = (B, l, r, t, m, o = {}) =>
     },
   });
 export const line = (B, l, d, len, w, t, m, o = {}) =>
-  hazard(B.f, { k: 'line', l: fl(B, l), d, len, w, ...o.run }, t, m, {
+  hazard(B.f, { k: 'line', l: fl(B, l), d, len, w, ...o.tag }, t, m, {
     kb: 0.8,
     ...o,
     then: s => {
@@ -134,7 +164,7 @@ export function track(B, o, d, whole, w, t, speed, m, opt = {}) {
       ...opt,
       vol: i % 3 ? 0 : (opt.vol ?? 0.5),
       // 仕様書の表では、ひと続きの線として見せる
-      run: { whole, speed, part: i },
+      tag: { whole, speed, part: i },
     });
 }
 /** 扇の攻撃。o.at で、かなめの場所をボスから離せる。o.blow は、斬撃の代わりに、扇の中へ散らす粒 */
@@ -154,7 +184,7 @@ export const cone = (B, d, r, ang, t, m, o = {}) =>
     },
   });
 export const ring = (B, l, r0, r1, t, m, o = {}) =>
-  hazard(B.f, { k: 'ring', l: fl(B, l), r0, r1 }, t, m, {
+  hazard(B.f, { k: 'ring', l: fl(B, l), r0, r1, ...o.tag }, t, m, {
     kb: 0.6,
     area: q => within(B.D.k, B.i, q, (r1 - r0) / 2),
     ...o,
@@ -206,17 +236,19 @@ export function burst(B, n, a0, o = {}) {
     fire(B, { x: Math.cos(a), y: 0, z: Math.sin(a) }, { ghost: true, ...o, pos: { ...loc(B), y: B.y + 1 } });
   }
 }
-/** 壁の手前まで滑るように移動する */
-export function* slide(B, d, len, ticks, each) {
-  const o = { ...loc(B) };
-  let L = len;
-  const h = dim().getBlockFromRay(up(o, 1), d, {
+/** 場所 o から d の向きへ、壁の m マス手前までに進める長さ。いちばん長くて len。h は、しらべる高さ */
+const free = (o, d, len, m, h = 1) => {
+  const r = dim().getBlockFromRay(up(o, h), d, {
     maxDistance: len + 1.5,
     includePassableBlocks: false,
     includeLiquidBlocks: false,
   });
-  if (h) L = Math.max(0, Math.min(L, Math.hypot(h.block.x + 0.5 - o.x, h.block.z + 0.5 - o.z) - 2));
-  const e = clampA(B, add(o, d, L), 1.6);
+  return r ? clamp(Math.hypot(r.block.x + 0.5 - o.x, r.block.z + 0.5 - o.z) - m, 0, len) : len;
+};
+/** 壁の手前まで滑るように移動する */
+export function* slide(B, d, len, ticks, each) {
+  const o = { ...loc(B) },
+    e = clampA(B, add(o, d, free(o, d, len, 2)), 1.6);
   for (let i = 1; i <= ticks; i++) {
     const k = i / ticks,
       l = { x: o.x + (e.x - o.x) * k, y: B.y, z: o.z + (e.z - o.z) * k };
@@ -225,6 +257,13 @@ export function* slide(B, d, len, ticks, each) {
     each?.(l, i);
     yield 1;
   }
+}
+/** 技の間だけの決まりを、すべて元に戻す。技が途中で止まっても、動かないまま、攻撃の当たらないままにはしない */
+export function settle(B) {
+  B.quiet = B.apart = B.air = B.f.invul = B.f.away = false;
+  B.tipT = null;
+  B.f.mod = 1;
+  pose(B, 0);
 }
 /** 弧を描いて跳び、n ティックで場所 l に降りる。h は、いちばん高い所 */
 export function* leap(B, l, n, h = 4) {
@@ -273,8 +312,58 @@ export function blink(B, l, c = 'purple', h = 0) {
   fx.burst('burst', up(q, h + 1.4), c, 18, 0.8);
   snd('mob.endermen.portal', q, 0.8, 0.8);
 }
+/** 人のいる場所 l を走りぬける、でたらめな向き。壁ぎわでは、壁にそって走る線から逃げられなくなるので、壁へ向かうか、離れる向きにする */
+export const through = (B, l) =>
+  hd(l, B.A) < B.A.r * 0.55 ? rotY(EAST, rnd(360)) : rotY(dirTo(B.A, l), rnd(-50, 50) + (rnd() < 0.5 ? 180 : 0));
+/** 場所 c を、半径 r で囲む n か所。a は、はじめの向き */
+export const around = (B, c, r, n, a = rnd(360)) =>
+  Array.from({ length: n }, (_, i) => add(fl(B, c), rotY(EAST, a + (i * 360) / n), r));
+/** 場所 l が、壁・柱・段にかかるときは、舞台のまん中のほうへ寄せる */
+export function clearOf(B, l) {
+  const c = fl(B, B.A),
+    q = fl(B, clampA(B, l, 2.5)),
+    n = hd(q, c);
+  if (n < 1) return q;
+  const d = dirTo(c, q);
+  let len = free(c, d, n, 1.4, 0.6);
+  for (const s of B.props) if (s.solid && hd(s.l, add(c, d, len)) < 1.8) len = Math.max(0, len - 2.4);
+  return add(c, d, len);
+}
+/** いま出ている手下 */
+export const crowd = B => [...foes.values()].filter(f => f.room === B.D.k && f.ri === B.i && !f.boss && alive(f));
+/** 手下を n 体までふやすとき、あと何体か。仲間が1人ふえるごとに、2体ずつ多くする */
+export const lack = (B, n) => Math.max(0, Math.min(14, n + 2 * (B.f.n - 1)) - crowd(B).length);
+/**
+ * 手下を、場所 l に1体出す。d を向いて、床から起き上がる(rise が偽なら、その場に現れる)
+ *   大勢を出すので、1〜2発で倒れる体力 hp にして、囲まれる前に切りひらけるようにする
+ *   wait … 起き上がってから、動きだすまで
+ *   お金と素材は出さない。何度も呼ばせれば、いくらでも稼げてしまうため
+ */
+export function minion(B, type, l, { d, hp, rise = true, wait = 18 }) {
+  const f = spawnFoe(type, fl(B, l), {
+      room: B.D.k,
+      lv: B.f.lv - 2,
+      hpMul: hp,
+      expMul: 0.1,
+      loot: 0,
+      yaw: yawOf(d),
+      quiet: true,
+    }),
+    at = (n, g) => later(n, () => alive(f) && g(f.e));
+  f.ri = B.i;
+  if (!rise) return f;
+  // 現れた瞬間には、動きを始められないので、はじめは姿を消しておく
+  f.e.setProperty('aster:pose', 4);
+  at(2, e => {
+    e.setProperty('aster:pose', 0);
+    e.triggerEvent('aster:hold');
+    e.playAnimation('animation.aster.surface', { blendOutTime: 0.2 });
+  });
+  at(wait, e => e.triggerEvent('aster:go'));
+  return f;
+}
 export function summon(B, type, n, o = {}) {
-  const have = [...foes.values()].filter(f => f.room === B.D.k && f.ri === B.i && !f.boss && alive(f)).length;
+  const have = crowd(B).length;
   for (let k = have; k < Math.min(o.max ?? 4, have + n); k++) {
     const l = pick(B.R.spots);
     fx.burst('gather', up(l, 0.8), 'purple', 14, 1);
@@ -346,5 +435,6 @@ export {
   P,
   inside,
   hurtPlayer,
+  removeFoe,
   clamp,
 };

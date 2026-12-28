@@ -45,13 +45,26 @@ function look(who, log, room) {
     if (far > FAR) worst.set(who, Math.max(far, worst.get(who) ?? 0));
   });
 }
+/** 技の間も続く攻撃を、10回くり出す手順 */
+const once = always =>
+  function* (B) {
+    for (let i = 0; i < 10; i++) {
+      always.run(B);
+      yield 20;
+    }
+  };
 for (const type in BOSS) {
   reseed();
   const A = arena(type),
     { moves, phases } = BOSS[type],
     R = A.D.R[A.i],
     room = p => inRoom(R, { ...p, y: R.y0 + 1 }, -STEP),
-    all = [...Object.entries(moves), ...phases.map((p, i) => [`${i + 1}つめの変わり目`, p])];
+    { always } = BOSS[type],
+    all = [
+      ...Object.entries(moves),
+      ...phases.map((p, i) => [`${i + 1}つめの変わり目`, p]),
+      ...(always ? [['続く攻撃', { run: once(always) }]] : []),
+    ];
   // 壁ぎわの人をねらった線が、壁をかすめるだけの、短い線にならないか
   const edge = { x: A.B.A.x + A.B.A.r + 1, y: A.B.y, z: A.B.A.z },
     least = Math.min(...Array.from({ length: 36 }, (_, i) => across(A.B, edge, rotY(EAST, i * 10)).len));
@@ -59,7 +72,7 @@ for (const type in BOSS) {
   for (const [id, m] of all)
     for (let phase = 0; phase <= phases.length; phase++)
       for (const d of [4, 11]) {
-        const before = m.needs && moves[m.needs[2]].run;
+        const before = moves[m.needs?.[2] ?? m.many?.[1]]?.run;
         look(`${DATA.BOSSES[type].name}の ${id}`, perform(A, m.run, phase, d, { before, hit: true }).log, room);
       }
 }

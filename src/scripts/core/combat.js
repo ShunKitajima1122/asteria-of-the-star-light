@@ -93,6 +93,7 @@ export function spawnFoe(type, loc, o = {}) {
     mod: 1,
     next: now() + 40 + Math.random() * 60,
     expMul: o.expMul ?? 1,
+    loot: o.loot ?? 1, // お金と素材の倍率
   };
   e.setDynamicProperty('k', 'foe');
   foes.set(e.id, f);
@@ -199,7 +200,7 @@ export function hurtPlayer(p, src, mult = 1, o = {}) {
   const s = S(p),
     d = calcP(r, src, mult, s),
     g = r.guard > now();
-  probe.hurt?.(p, d, 'skill', mult);
+  probe.hurt?.(p, d, 'skill', mult, src);
   // 相手を渡すと、本体が、その相手から離れる向きへ弾く
   if (d)
     p.applyDamage(
@@ -264,7 +265,7 @@ export function initCombat() {
           const s = S(e),
             d = calcP(r, f, f.boss ? 0.5 : 1, s),
             g = r.guard > now();
-          probe.hurt?.(e, d, 'melee');
+          probe.hurt?.(e, d, 'melee', undefined, f);
           ev.damage = (d / s.maxHp) * hpC(e).effectiveMax;
           if (!d) ev.cancel = true;
           system.run(() =>
@@ -357,14 +358,18 @@ export function slain(f, l) {
         Math.round((f.def.exp ?? b.exp * (f.def.prop ? 0 : 0.6 + 0.4 * f.def.hp)) * (f.elite ? 3 : 1) * ez * f.expMul),
       ),
       gd = Math.round(
-        (f.def.gold > 20 ? f.def.gold : b.gold * (f.def.gold ?? 1)) * (f.elite ? 4 : 1) * s.gold * rnd(0.8, 1.2),
+        (f.def.gold > 20 ? f.def.gold : b.gold * (f.def.gold ?? 1)) *
+          (f.elite ? 4 : 1) *
+          s.gold *
+          rnd(0.8, 1.2) *
+          f.loot,
       );
     d.kills++;
     d.book[f.type] = (d.book[f.type] ?? 0) + 1;
     const got = [];
     for (const [m, c] of Object.entries(f.def.drops ?? {})) {
       let n = 0;
-      const q = c * s.drop * (f.elite ? 3 : 1);
+      const q = c * s.drop * (f.elite ? 3 : 1) * f.loot;
       n = Math.floor(q) + (Math.random() < q % 1 ? 1 : 0);
       if (n) {
         got.push(`§b${named(MATS[m].name, m in d.mats)}×${n}`);
@@ -372,7 +377,7 @@ export function slain(f, l) {
       }
     }
     gold(p, gd);
-    pop(p, `§a+${xp}EXP §e+${gd}G ${got.join(' ')}`);
+    pop(p, [`§a+${xp}EXP`, gd && `§e+${gd}G`, ...got].filter(Boolean).join(' '));
     gainExp(p, xp);
     dirty(p);
     for (const k of on.kill) safe(() => k(p, f), 'kill');

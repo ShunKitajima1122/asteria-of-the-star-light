@@ -42,6 +42,7 @@
     "fire.ignite",
     "item.book.page_turn",
     "item.shield.block",
+    "item.trident.hit_ground",
     "item.trident.return",
     "item.trident.riptide_1",
     "item.trident.riptide_2",

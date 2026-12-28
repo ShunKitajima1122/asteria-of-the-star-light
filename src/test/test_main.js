@@ -31,7 +31,8 @@ import { ACCS } from './data/items.js';
 import { objective, main, subState, subFinish, markOf, awaited, cleared } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
 import { base, BOSSES } from './data/enemies.js';
-import { pool } from './bosses/common.js';
+import { crowd, pool, props } from './bosses/common.js';
+import { BURN, molten } from './bosses/lava.js';
 const w = mc.world,
   sys = mc.system,
   log = (...a) => console.warn('[T] ' + a.map(x => (typeof x === 'string' ? x : JSON.stringify(x))).join(' '));
@@ -99,11 +100,14 @@ const signals = id => {
 };
 /** 音ごとに、直前の合図から何ティックおくれて鳴ったか */
 const lateness = (sounds, beats) => sounds.map(s => s.t - Math.max(...beats.filter(t => t <= s.t)));
-const took = { skill: 0, melee: 0, n: 0, max: 0, dark: 0, back: 0 };
-probe.hurt = (p, d, k, m) => {
+const took = { skill: 0, melee: 0, n: 0, max: 0, dark: 0, back: 0, by: new Map() };
+probe.hurt = (p, d, k, m, f) => {
   took[k] += d;
   took.n++;
   took.max = Math.max(took.max, d / S(p).maxHp);
+  const key = `${f?.type ?? '?'} ${m ? '×' + m : 'なぐり'}`,
+    [sum = 0, n = 0] = took.by.get(key) ?? [];
+  took.by.set(key, [sum + d / S(p).maxHp, n + 1]);
   if (m === 3.4) took.dark++; // ノクス真体の、世界を呑む闇
 };
 probe.shot = o => {
@@ -215,6 +219,8 @@ const tp = async (p, l) => {
 /**
  * 予兆をよける賢さ dodge(0〜1) をもつ戦闘ボット。1回=2tick
  *   stay … この場所のそばを離れない  tight … stay だけが安全なので、予兆が見えてもそこへ行く  calm … 手を出さない
+ *   lava … 場所を渡すと、そこが溶岩の床かを返す。溶岩のほうへは走らず、踏んだら、いちばん近い足場へ出る
+ *   r … ボスの間の広さ
  */
 function bot(p, o = {}) {
   const r = P(p);
@@ -248,6 +254,16 @@ function bot(p, o = {}) {
       return f;
     }
   }
+  if (o.lava?.(l)) {
+    // 気づくまでの間は、予兆と同じ
+    B.burn ??= t + (Math.random() < (o.dodge ?? 0.75) ? 5 : 20) + Math.random() * 4;
+    if (t >= B.burn) {
+      const to = dry(l, o.lava);
+      if (to) p.moveToLocation(to, { speed: 1 });
+      B.walk = t;
+      return f;
+    }
+  } else B.burn = null;
   const z = zones.find(z => z.end > t && inside(z.s, l));
   if (z && !o.tight) {
     if (!B.seen.has(z)) {
@@ -264,14 +280,15 @@ function bot(p, o = {}) {
       } else if (s.k === 'ring') {
         const q = hd(l, s.l),
           a = dirTo(s.l, l),
-          k = q - s.r0 < s.r1 - q ? -1 : 1;
+          // 外がわが壁で行き止まりなら、内がわへ
+          k = q - s.r0 < s.r1 - q || s.r1 > (o.r ?? Infinity) ? -1 : 1;
         v = { x: a.x * k, z: a.z * k };
       } else if (s.k === 'cone') {
         const a = dirTo(s.l, l),
           c = s.d.x * a.z - s.d.z * a.x >= 0 ? 90 : -90;
         v = rotY(s.d, c);
       } else v = dirTo(s.l, l);
-      p.moveToLocation(add(l, v, 5), { speed: 1 });
+      p.moveToLocation(round(l, v, 5, o.lava), { speed: 1 });
       if (typeof p.isSprinting === 'boolean') p.isSprinting = true;
       B.walk = t;
       return f;
@@ -321,7 +338,13 @@ function bot(p, o = {}) {
         B.walk = t + 14;
         B.at = null;
       } /* 塀ぎわでは道探しが止まるので、まっすぐ歩き出す */ else if (t - B.walk > 6) {
-        p.navigateToEntity(f.e, 1);
+        // 道探しは、溶岩に見せた板を知らないので、間にあれば、わきを通る
+        const v = dirTo(l, q),
+          near = Math.min(5, dd - reach + 0.5);
+        // 相手が溶岩の中にいるときは、下がって、出てくるのを待つ
+        if (o.lava?.(q)) p.moveToLocation(round(l, { x: -v.x, z: -v.z }, 4, o.lava), { speed: 1 });
+        else if (dryUpTo(l, v, near, o.lava) < near) p.moveToLocation(round(l, v, 5, o.lava), { speed: 1 });
+        else p.navigateToEntity(f.e, 1);
         B.walk = t;
       }
     } else {
@@ -339,11 +362,36 @@ function bot(p, o = {}) {
     if (t - B.walk > 14) {
       B.walk = t;
       const v = dd < 6 ? dirTo(q, l) : dd > 14 ? dirTo(l, q) : rotY(dirTo(l, q), Math.random() < 0.5 ? 90 : -90);
-      p.moveToLocation(add(l, v, 4), { speed: 0.8 });
+      p.moveToLocation(round(l, v, 4, o.lava), { speed: 0.8 });
     }
   }
   return f;
 }
+/** 場所 l から v の向きへ、溶岩を踏まずに走れる長さ。len までで調べる */
+const dryUpTo = (l, v, len, lava) => {
+  let n = 0;
+  while (n < len && !lava?.(add(l, v, n + 1))) n++;
+  return Math.min(n, len);
+};
+/** 場所 l から v の向きへ len マス走るときの行き先。溶岩に入るなら、なるべく近い向きで、長く走れるほうへ変える */
+const round = (l, v, len, lava) => {
+  const ways = [0, 35, -35, 70, -70, 105, -105, 140, -140, 180].map(a => {
+      const d = rotY(v, a),
+        n = dryUpTo(l, d, len, lava);
+      return { d, n, worth: n - Math.abs(a) / 90 };
+    }),
+    best = ways.reduce((a, b) => (b.worth > a.worth ? b : a));
+  return add(l, best.d, best.n);
+};
+/** 溶岩の床から出る、いちばん近い足場 */
+const dry = (l, lava) => {
+  for (let r = 1; r < 9; r += 0.8)
+    for (let a = 0; a < 360; a += 30) {
+      const q = add(l, rotY({ x: 1, z: 0 }, a), r);
+      if (!lava(q) && !lava(add(l, rotY({ x: 1, z: 0 }, a), r + 0.8))) return q;
+    }
+  return null;
+};
 /** フェンリスの吹雪(bosses/fenris.js)をよける所。いちばん近い氷の柱の、外がわの陰。間に氷の柱があるときは、先に横へ回る */
 const shade = (B, p) => {
   const l = p.location,
@@ -1889,7 +1937,9 @@ const T = {
     log('保存サイズ', String(p.getDynamicProperty('aster:data')).length);
   },
   async dungeon(k, cls = 'bow', mode = 'walk', part = '0123') {
-    const real = mode === 'real';
+    const real = mode === 'real',
+      // dungeon:snow:bow:boss:0.93 のように書くと、よけるのがうまい人で、ボスの強さを測れる
+      dodge = part.includes('.') ? +part : 0.75;
     /* 補正なしで歩く(難しさを見る) */ if (real) mode = 'walk';
     {
       const R = MD.dungeons[k].rooms,
@@ -2044,7 +2094,7 @@ const T = {
       const orders = () => {
         const b = D.boss,
           t = b?.tipT ?? null;
-        if (t !== told) [told, heed] = [t, Math.random() < 0.75];
+        if (t !== told) [told, heed] = [t, Math.random() < dodge];
         if (!t) return {};
         // 世界を呑む闇が来る間は、灯籠を1つともして、そのそばで待つ
         if (R.lamps) return { stay: R.lamps.find((_, j) => b.lamps[j]) };
@@ -2069,7 +2119,7 @@ const T = {
           ok(true, '第一形態を倒す', { sec: (now() - t1) / 20, 挑戦: tries, 薬: P(p).B.pot });
           return;
         }
-        bot(p, { range: 60, ...orders() });
+        bot(p, { range: 60, dodge, r: D.boss?.A.r, lava: D.boss && (l => molten(D.boss, l)), ...orders() });
         await wait(2);
         if (now() > nx) {
           nx += 300;
@@ -2118,6 +2168,13 @@ const T = {
           最大: +took.max.toFixed(2),
         },
         使った技: [...seen].map(x => x.split('.')[1]),
+      });
+      // どの倍率の攻撃を、どれだけ受けたか。強さを調整するときに見る
+      log('  受けた傷の内わけ [相手と倍率, 最大HPの何本分か, 回数]', {
+        l: [...took.by]
+          .map(([k, [d, n]]) => [k, +d.toFixed(2), n])
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 14),
       });
       if (i === 5) ok(!took.dark, 'ともした灯籠のそばで待てば、世界を呑む闇を受けない', took.dark);
       if (i === 5 && cls !== 'sword') ok(took.back, '離れた所から攻撃すると、真体が撃ち返してくる', took.back);
@@ -4102,30 +4159,30 @@ const T = {
   /** ボスの技と変わり目を、1つずつ使わせる。dungeon:<迷宮>:<職業>:moves から動く。L は setup に渡す強さ */
   async moves(p, B, L) {
     const { f, K, D, A } = B,
-      q = await join('Ban', B.R.spots[0]),
-      hits = new Map([p, q].map(x => [x.id, []])),
+      both = [p],
+      // 2人とも、よけずに受け続ける。倒れるとボスの間から出されてしまうので、確かめる間は、いつも満タンにしておく
+      nurse = sys.runInterval(() => {
+        for (const x of both) if (x.isValid && P(x).d.cls) full(x);
+      }, 1),
+      q = await join('Ban', B.R.spots[0]);
+    both.push(q);
+    const hits = new Map(both.map(x => [x.id, []])),
       hurt = probe.hurt,
       things = () => d0().getEntities({ type: 'aster:scenery' }),
       last = K.phases.length;
     await begin(q);
     setup(q, 'bow', ...L);
-    probe.hurt = (x, d, k, m) => {
-      hurt(x, d, k, m);
+    probe.hurt = (x, d, k, m, src) => {
+      hurt(x, d, k, m, src);
       if (k === 'skill') hits.get(x.id)?.push(m);
     };
     await tp(q, add(A, { x: 0, y: 0, z: -1 }, 9));
     ok(await until(() => P(q).dg === D.k, 100), '2人目が加わる');
-    const heal = () => {
-      for (const x of [p, q]) {
-        P(x).ko = false;
-        full(x);
-      }
-    };
     /** いまの技が終わるまで待つ。each は、待つ間に2ティックごとに呼ぶ */
     const finish = async (what, each, max = 700) => {
       await until(() => B.busy, 60, 1);
       const t0 = now(),
-        done = await until(() => (heal(), each?.(now() - t0), !B.busy), max),
+        done = await until(() => (each?.(now() - t0), !B.busy), max),
         tick = now() - t0;
       // 性質(姿勢)の変更は、次のティックに届く
       await wait(2);
@@ -4147,7 +4204,8 @@ const T = {
       );
     };
     const only = async (id, what, each, max) => {
-      B.K = { ...K, moves: { [id]: { ...K.moves[id], when: () => true, needs: null, fill: null } } };
+      const free = { when: () => true, needs: null, fill: null, many: null, few: null, cool: 0 };
+      B.K = { ...K, moves: { [id]: { ...K.moves[id], ...free } } };
       B.last = null;
       for (const l of hits.values()) l.length = 0;
       f.next = 0;
@@ -4162,7 +4220,10 @@ const T = {
       await finish(`${n}つめの変わり目`, each, 1200);
       f.next = Infinity;
       setFoeR(f, n < last ? K.phases[n].at + 0.05 : 0.2);
-      // 呼ばれた敵は、技の確かめのじゃまになる
+      dismiss();
+    };
+    /** 呼ばれた敵を消す。ほかの技の確かめの、じゃまになるため */
+    const dismiss = () => {
       for (const x of [...foes.values()]) if (x !== f) removeFoe(x);
     };
     const got = (x, m) => hits.get(x.id).includes(m);
@@ -4187,9 +4248,13 @@ const T = {
         if (![0, 20].some(d => m.when(d, B))) continue;
         await tp(p, add(A, { x: 1, y: 0, z: 0.2 }, 5));
         await tp(q, add(A, { x: -0.3, y: 0, z: -1 }, 9));
-        if (m.needs) await only(m.needs[2], `段階${n + 1} ${id} の前の ${m.needs[2]}`);
+        const first = m.needs?.[2] ?? m.many?.[1];
+        if (first) await only(first, `段階${n + 1} ${id} の前の ${first}`);
+        if (m.many)
+          ok(await until(() => crowd(B).length >= m.many[0], 100), `${id} の前に、手下がそろう`, crowd(B).length);
         await only(id, `段階${n + 1} ${id}`);
         await wait(16);
+        dismiss();
       }
     }
     await T.traits(p, q, B, { only, got, hits });
@@ -4201,21 +4266,54 @@ const T = {
     await wait(10);
     strike(p, f, 1e6);
     ok(await until(() => !D.boss, 400), 'ボス撃破');
+    sys.clearRun(nurse);
     ok(await until(() => !things().length, 100), '舞台に出した物が、残らない', things().length);
   },
   /** ボスごとの、よけ方と反撃の決まり */
   async traits(p, q, B, { only, got, hits }) {
     const { f, A, type } = B,
       run = (x, l) => x.moveToLocation(l, { speed: 1 }),
-      at = (x, z) => ({ x: A.x + x, y: A.y, z: A.z + z });
+      at = (x, z) => ({ x: A.x + x, y: A.y, z: A.z + z }),
+      /** 呼んだ手下がそろうか。n は1人で戦うときの数で、2人なら2体ふえる。倒しても、お金と素材は出ない */
+      gang = async (kind, n) => {
+        const all = () => crowd(B).filter(x => x.type === kind),
+          { d } = P(p),
+          purse = () => JSON.stringify([d.gold, d.mats]);
+        ok(await until(() => all().length === n + 2, 100), `手下が${n + 2}体そろう`, all().length);
+        const [x] = all(),
+          had = purse();
+        strike(p, x, 1e6);
+        await until(() => !alive(x), 40);
+        ok(!alive(x) && purse() === had, '手下を倒しても、お金と素材は出ない', [had, purse()]);
+      };
+    // 技の間も続く攻撃は、ほかの確かめのじゃまになるので、さいごにまとめて見る
+    f.next = Infinity;
+    B.solo = true;
+    await wait(40);
     if (type === 'boss_anubir') {
+      await tp(p, at(5, 0));
+      await tp(q, at(-6, 0));
+      await only('army', '墓の軍勢');
+      await gang('mummy', 12);
+      // 1人のそばの兵は、破裂する前に倒す。もう1人のそばの兵は、残しておく
+      const [a, b, ...rest] = crowd(B);
+      for (const x of rest) removeFoe(x);
+      await tp(p, at(8, 0));
+      await tp(q, at(-8, 0));
+      a.e.teleport(at(9, 0));
+      b.e.teleport(at(-9, 0));
+      await only('ruin', '砂に還れ', t => t > 14 && alive(a) && strike(p, a, 1e6));
+      ok(!got(p, 2.1) && got(q, 2.1) && !crowd(B).length, '先に倒した兵は破裂せず、残った兵は破裂して消える', [
+        ...hits.values(),
+        crowd(B).length,
+      ]);
       // 流砂: 走り続けた人は逃げられ、立っていた人は噴き上げられる
       await tp(p, at(5, 0));
       await tp(q, at(-6, 0));
       f.e.teleport(at(0, 8));
       await only('quicksand', '流砂', t => t > 8 && run(p, at(16, 0)));
       await wait(40);
-      ok(!got(p, 2.1) && got(q, 2.1), '流砂は、走り続ければ逃げられる', [...hits.values()]);
+      ok(!got(p, 2.3) && got(q, 2.3), '流砂は、走り続ければ逃げられる', [...hits.values()]);
     }
     if (type === 'boss_fenris') {
       f.e.teleport(at(-7, 0));
@@ -4227,13 +4325,36 @@ const T = {
       let down = false;
       await only('dash', '氷の柱への突進', () => (down ||= f.mod > 1 && f.e.getProperty('aster:pose') === 2));
       ok(down && s.over && f.e.isValid, '突進が氷の柱にぶつかると、氷の柱が砕け、ひるむ', [down, s.over]);
+      await only('hunt', '群れの狩り');
+      await gang('frost_wolf', 9);
     }
     if (type === 'boss_volga') {
-      // なぐられると、押されて場所が変わる。確かめる間は、手の届かない所に止めておく
-      f.e.teleport(at(0, -5));
+      // なぐられると、傷のあとの無敵で焼かれず、押されて場所も変わる。確かめる間は、手の届かない所に止めておく
+      f.e.teleport(at(0, 0));
       f.e.triggerEvent('aster:hold');
+      // 溶岩に変わったふち: 立ち続けると焼かれ、すぐに出れば傷つかない
+      const burnt = async (x, l, n) => {
+        // 前の技で押されて、もう溶岩の上にいることがあるので、先に足場へ戻す
+        await tp(x, at(0, 8));
+        hits.get(x.id).length = 0;
+        for (let i = 0; i < n; i++) {
+          x.teleport(l);
+          await wait(1);
+        }
+        x.teleport(at(0, 8));
+        await wait(4);
+        return got(x, BURN);
+      };
+      ok(B.rim === 2 && !molten(B, at(8, 0)) && molten(B, at(11, 0)), '足場が、ふちから2段、溶岩に変わっている', B.rim);
+      ok(!(await burnt(p, at(12, 0), 5)), '溶岩の床は、すぐに出れば傷つかない', hits.get(p.id));
+      ok(await burnt(q, at(-12, 0), 14), '溶岩の床に立っていると、焼かれる', hits.get(q.id));
+      // 焼かれるたびにヴォルガから離れる向きへ弾かれると、奥へ押しもどされて、出られない
+      await tp(p, at(14, 0));
+      run(p, at(3, 0));
+      ok(await until(() => !molten(B, p.location), 40, 1), '焼かれても、走れば溶岩の床から出られる', hd(p.location, A));
+      p.stopMoving();
+      f.e.teleport(at(0, -5));
       await tp(p, at(0, 5));
-      full(p);
       hits.get(p.id).length = 0;
       pool(B, at(0, 5), 2, 40);
       await wait(34);
@@ -4242,20 +4363,49 @@ const T = {
         hd(p.location, at(0, 5)),
       ]);
       f.e.triggerEvent('aster:go');
+      // 溶岩の絵は、個体が消える前に、新しい物と入れかわる
+      const old = B.brim.map(b => b.s);
+      for (const b of B.brim) b.t -= 2000;
+      await wait(20);
+      ok(
+        old.every(s => s.over) && props(B, 'rim').length === 1 && props(B, 'rim2').length === 1,
+        '溶岩の絵が入れかわる',
+        [old.map(s => s.over), props(B, 'rim').length, props(B, 'rim2').length],
+      );
       f.e.teleport(at(0, 0));
-      await tp(p, at(11, 0));
-      await tp(q, at(-10, 0));
+      await tp(p, at(8.5, 0));
+      await tp(q, at(-6, 0));
       let far = 0;
       await only('gust', '翼の突風', t => {
         if (t > 8) run(p, at(0, 0));
         far = Math.max(far, hd(q.location, A));
       });
-      ok(!got(p, 2.3) && got(q, 2.3), '突風は、まん中へ走れば耐えられ、立っていると燃えるふちへ運ばれる', [
+      ok(!got(p, 2.7) && got(q, 2.7), '突風は、まん中へ走れば耐えられ、立っていると燃えるふちへ運ばれる', [
         ...hits.values(),
         far,
       ]);
     }
     if (type === 'boss_zephyr') {
+      f.e.teleport(at(0, 0));
+      await tp(p, at(3, 0));
+      await tp(q, at(-8, 0));
+      await only('muster', '黒騎士の召集');
+      ok(got(q, 2), '囲まれたまま立っていると、いっせいに突かれる', [...hits.values()]);
+      await gang('black_knight', 9);
+      for (const x of crowd(B)) removeFoe(x);
+      await only('muster', '黒騎士の召集をしりぞける', t => {
+        if (t > 14) for (const x of crowd(B)) strike(p, x, 1e6);
+      });
+      ok(!got(q, 2) && !crowd(B).length, '先に倒した騎士は、突いてこない', [...hits.values()]);
+      f.e.teleport(at(4, 0));
+      await tp(p, at(4, 3));
+      await tp(q, at(-5, 0));
+      let stuck = 0;
+      await only('toss', '投げ剣', () => (stuck = Math.max(stuck, props(B, 'blade').length)));
+      ok(stuck === 5 && got(q, 2.3) && got(q, 2.1), '投げた5本の剣が壁に刺さり、人をつらぬいて戻ってくる', [
+        stuck,
+        ...hits.values(),
+      ]);
       for (const hit of [true, false]) {
         f.e.teleport(at(0, 0));
         await tp(p, at(2.5, 0));
@@ -4273,12 +4423,23 @@ const T = {
         await wait(20);
         ok(mods.has(0.1) && poses.has(3), '受けの構えの間は、ほとんど効かない', [...mods]);
         ok(
-          hit ? got(p, 2.4) && !poses.has(2) : !got(p, 2.4) && mods.has(1.3) && poses.has(2),
+          hit ? got(p, 3) && !poses.has(2) : !got(p, 3) && mods.has(1.3) && poses.has(2),
           hit ? '構えに斬りかかると、背後から斬り返される' : '手を出さなければ、構えがくずれて攻めどきになる',
           [[...mods], [...poses], hits.get(p.id)],
         );
       }
     }
+    const [what, seen] = {
+      boss_anubir: ['ミイラ兵が、砂の中から起き上がる', () => crowd(B).length > 1],
+      boss_fenris: ['群れの幻が走りぬける', () => props(B, 'wolf').length],
+      boss_volga: ['噴石が降り続ける', () => B.falls.length > 1],
+      boss_zephyr: ['残影が斬りかかる', () => props(B, 'shade').length],
+    }[type] ?? [null];
+    if (!what) return;
+    for (const x of crowd(B)) removeFoe(x);
+    await until(() => !B.busy, 400);
+    B.solo = false;
+    ok(await until(seen, 160), `技を使っていない間も、${what}`);
   },
   async solve(p, D, i) {
     const R = D.R[i],

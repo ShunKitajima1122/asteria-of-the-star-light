@@ -133,7 +133,8 @@ const { errors, muted } = await load('core/util.js'),
   combat = await load('core/combat.js'),
   { fx } = await load('core/fx.js'),
   story = await load('systems/story.js'),
-  { startBoss } = await load('bosses/index.js');
+  { startBoss } = await load('bosses/index.js'),
+  { edge, settle } = await load('bosses/common.js');
 export const { DG } = await load('systems/dungeon.js'),
   { BOSS } = await load('bosses/moves.js'),
   { SPECIAL, SHOT, REACH } = await load('systems/ai.js'),
@@ -222,7 +223,7 @@ export function arena(type) {
   place({ x: c.x + 6, y: c.y, z: c.z }, k);
   const B = startBoss(type, D, i, [player]);
   run(400, () => !B.scene);
-  B.busy = true; // 技は、こちらで選んで動かす
+  B.busy = B.solo = true; // 技は、こちらで選んで動かす。solo を偽にすると、技の間も続く攻撃が始まる
   return { B, c, k, D, i };
 }
 /**
@@ -235,11 +236,12 @@ export function perform(A, f, phase, d, { before = null, hit = false, book = [] 
   combat.clearShots();
   for (const s of B.props) s.remove();
   B.props.clear();
-  Object.assign(B, { phase, air: false, tipT: null, home: null });
+  settle(B);
+  Object.assign(B, { phase, home: null, rim: B.K.rims ? phase : 0, brim: [], falls: [] });
   B.lampsOn();
-  B.f.mod = 1;
   B.f.e.teleport(c);
-  place({ x: c.x + d, y: c.y, z: c.z }, k);
+  // ふちが溶岩に変わっている段階では、足場の中から始める
+  place({ x: c.x + Math.min(d, edge(B) - 1.5), y: c.y, z: c.z }, k);
   /** 手順を終わりまで動かして、長さを返す */
   const play = f => {
     let len = null;
@@ -255,6 +257,7 @@ export function perform(A, f, phase, d, { before = null, hit = false, book = [] 
       if (hit) B.f.onHit?.(player);
       return len !== null;
     });
+    settle(B);
     return len;
   };
   if (before) {

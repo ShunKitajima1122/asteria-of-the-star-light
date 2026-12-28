@@ -2,7 +2,7 @@
 //   予兆を見てから走りだす人を、代用品の世界で動かし、ボスの範囲攻撃を、どれもよけきれるかを見る
 //   HPが1の「灯火モード」では、防ぎようのない攻撃が1つでもあると、先へ進めなくなる
 //   剣士の受け流しや、スキルの無敵は、使えない職業があるので数えない
-//   見ているのは、床に予兆の出る攻撃だけ。弾・跳んでよける衝撃波・手下の攻撃は数えない
+//   見ているのは、床に予兆の出る攻撃と、溶岩に変わった床だけ。弾・跳んでよける衝撃波・手下の攻撃は数えない
 //   --seeds 5 なら、乱数を変えて5とおり調べる。技の予兆や間を変えたときに使う。--seeds 6-10 なら、その番号だけ(分けて同時に動かせる)
 //   --why なら、よけきれなかったときの足どりと、まわりの攻撃も書き出す
 //   最後のボス(boss_nox・boss_nox2)は、跳びながらよける技が多く、この調べ方に合わないので、鍵を書いたときだけ見る
@@ -11,7 +11,8 @@ import { SOLID } from '../../src/scripts/data/scenery.js';
 const { hd } = await import('../../src/scripts/core/util.js'),
   { inside } = await import('../../src/scripts/core/combat.js'),
   { inRoom } = await import('../../src/scripts/systems/place.js'),
-  { props } = await import('../../src/scripts/bosses/common.js');
+  { props, settle } = await import('../../src/scripts/bosses/common.js'),
+  { BURN, molten } = await import('../../src/scripts/bosses/lava.js');
 import { args } from '../lib/files.mjs';
 const opt = args(process.argv.slice(2), ['why']),
   [only] = opt._,
@@ -58,8 +59,9 @@ const grow = (o, m) =>
         : { ...o, r: o.r + m, ang: o.ang + m * 25 };
 /** 升目の道では間に合わないときに、まっすぐ走ってよけられるかを、1ティックごとの場所で細かく調べる。
  *  升目の道は、走る速さの9割までしか出せず、余裕が2、3ティックしかないときに、よけられる攻撃を見落とすため。少し待ってから走る道も見る */
-function sprint(A, p, now, hits, open) {
-  const end = Math.max(...hits.map(h => h[0])) - now + 1;
+function sprint(A, p, now, hits, open, lava) {
+  const end = Math.max(...hits.map(h => h[0])) - now + 1,
+    dry = q => !lava(q) && !hits.some(([, o]) => o.lava && inside(o, q));
   for (const wait of [0, STEP, STEP * 2, STEP * 3, STEP * 4])
     for (let a = 0; a < 360; a += 7.5) {
       const x = Math.cos((a * Math.PI) / 180),
@@ -70,8 +72,8 @@ function sprint(A, p, now, hits, open) {
             return { x: p.x + x * q, y: A.y, z: p.z + z * q };
           },
           far = Math.min(end, wait + len / SPEED);
-        // 壁に入るなら、これより長く走る道もだめ
-        if (!open(at(Infinity))) break;
+        // 壁や溶岩に入るなら、これより長く走る道もだめ
+        if (!open(at(Infinity)) || !dry(at(Infinity))) break;
         if (far < wait + len / SPEED) break;
         if (hits.every(([t, o]) => !inside(o, at(t - now)) && !inside(o, at(t - now + 1))))
           return Array.from({ length: Math.ceil(end / STEP) + 1 }, (_, i) => at((i + 1) * STEP));
@@ -81,20 +83,26 @@ function sprint(A, p, now, hits, open) {
 }
 /** 舞台 A の場所 p から、分かっている攻撃 hits([当たる時, 範囲]の並び)をすべてよける、いちばん短い道。1つに STEP ティックかかる場所の並びを返す。
  *  当たる時の前後3ティックは、範囲から MARGIN マス離れているようにする。それでは道がないとき(tight)は、当たる時に外にいるだけでよい
- *  予兆の中には、なるべく長くいない(気づいたら、すぐ走りだす)。壁ぎわは、次の攻撃をよけにくいので、なるべく終わりにしない */
-function route(A, p, now, hits, open, tight = false) {
+ *  予兆の中には、なるべく長くいない(気づいたら、すぐ走りだす)。壁ぎわは、次の攻撃をよけにくいので、なるべく終わりにしない
+ *  lava(場所) が真の所は、溶岩の床。印 lava のある攻撃が当たったあとの床も、溶岩に変わる
+ *  溶岩は、踏んでもすぐに出れば傷つかないので、2歩続けては踏まないようにする */
+function route(A, p, now, hits, open, lava, tight = false) {
   const at = c => ({ x: p.x + ((c % SIDE) - HALF) * CELL, y: A.y, z: p.z + (Math.floor(c / SIDE) - HALF) * CELL }),
     mid = HALF * SIDE + HALF,
     steps = Math.ceil((Math.max(...hits.map(h => h[0])) - now) / STEP) + 1,
     slack = tight ? 0 : 3,
-    // 升目が通れるか。はじめて通るときに調べる
-    floor = [],
-    free = c => {
+    // 升目が、いつから溶岩か。いま溶岩なら0、ずっとふつうの床なら Infinity、通れない所は -1。はじめて通るときに調べる
+    floor = new Float32Array(SIDE * SIDE).fill(NaN),
+    look = c => {
       const x = c % SIDE,
         // ふちは、はみ出さないように空けておく
-        within = c >= SIDE * 2 && c < SIDE * (SIDE - 2) && x > 1 && x < SIDE - 2;
-      return (floor[c] ??= within && open(at(c)));
+        within = c >= SIDE * 2 && c < SIDE * (SIDE - 2) && x > 1 && x < SIDE - 2,
+        q = at(c);
+      if (!within || !open(q)) return (floor[c] = -1);
+      if (lava(q)) return (floor[c] = 0);
+      return (floor[c] = Math.min(Infinity, ...hits.filter(([, o]) => o.lava && inside(o, q)).map(([t]) => t)));
     },
+    since = c => (floor[c] === floor[c] ? floor[c] : look(c)),
     near = tight ? hits : hits.map(([t, o]) => [t, grow(o, MARGIN)]),
     // 升目ごとの、攻撃が当たる時刻。これも、はじめて通るときに調べる
     hitAt = [],
@@ -103,6 +111,8 @@ function route(A, p, now, hits, open, tight = false) {
       const q = at(c);
       return (hitAt[c] = near.filter(([, shape]) => inside(shape, q)).map(([t]) => t));
     },
+    // はじめから溶岩の上にいるときは、もう1歩だけ踏める
+    sunk = look(mid) === 0,
     from = [];
   let cost = new Float32Array(SIDE * SIDE).fill(Infinity),
     live = [mid]; // いま行ける升目
@@ -117,11 +127,15 @@ function route(A, p, now, hits, open, tight = false) {
       seen = [];
     for (const c of live) {
       const o = at(c),
+        burnt = since(c) <= t0 && !(sunk && s === 1),
         k = CELL / STEP;
       for (const w of WAYS) {
         const to = c + w.go,
-          v = cost[c] + w.cost;
-        if (v >= next[to] || !free(to)) continue;
+          kind = since(to),
+          burn = kind <= t1;
+        if (kind < 0 || (burn && burnt)) continue;
+        const v = cost[c] + w.cost + (burn ? 3 : 0);
+        if (v >= next[to]) continue;
         if (
           moving.some(([t, shape]) =>
             inside(shape, { x: o.x + w.x * k * (t - t0), y: A.y, z: o.z + w.z * k * (t - t0) }),
@@ -141,7 +155,7 @@ function route(A, p, now, hits, open, tight = false) {
     });
     // 逃げ場がなければ、ぎりぎりでよける。それもだめなら、行ける所まで
     if (!live.length) {
-      const way = tight ? sprint(A, p, now, hits, open) : route(A, p, now, hits, open, true);
+      const way = tight ? sprint(A, p, now, hits, open, lava) : route(A, p, now, hits, open, lava, true);
       if (way) return way;
       live = [...cost.keys()].filter(c => cost[c] < Infinity);
       break;
@@ -149,7 +163,7 @@ function route(A, p, now, hits, open, tight = false) {
     cost = next;
     from.push(back);
   }
-  const end = c => cost[c] + Math.max(0, hd(at(c), A) - A.r + 5);
+  const end = c => cost[c] + Math.max(0, hd(at(c), A) - A.r + 5) + (floor[c] < Infinity ? 40 : 0);
   let c = live.reduce((a, b) => (end(b) < end(a) ? b : a));
   const way = [];
   for (const back of from.reverse()) {
@@ -169,7 +183,8 @@ function dodge(A, f, phase, d, room) {
       room(p) &&
       [...A.B.props].every(
         s => !s.solid || Math.max(Math.abs(s.l.x - p.x), Math.abs(s.l.z - p.z)) > SOLID[0] / 2 + 0.3,
-      );
+      ),
+    lava = p => molten(A.B, { ...p, y: A.B.y });
   let t0 = null,
     seen = 0, // 気づいた予兆の数
     walls = 0, // 立っている柱の数
@@ -213,7 +228,7 @@ function dodge(A, f, phase, d, room) {
       walls = stood;
       since = t;
       // l は、1つ前のティックが終わったときの場所
-      way = hits.length ? route(A.B.A, l, t - 1, hits, open) : [];
+      way = hits.length ? route(A.B.A, l, t - 1, hits, open, lava) : [];
     }
     const q = { x: l.x + push.x, z: l.z + push.z };
     run = run * SLIP + 1 - SLIP;
@@ -232,7 +247,10 @@ function dodge(A, f, phase, d, room) {
     if (to) player.location = { x: to.x, y: l.y, z: to.z };
     if (opt.why) trail.push(player.location);
     for (const o of log)
-      if (SHAPES.includes(o.k) && o.mult && due(o) === t && inside(o, player.location))
+      if (
+        (SHAPES.includes(o.k) && o.mult && due(o) === t && inside(o, player.location)) ||
+        (o.k === 'hit' && o.mult === BURN && o.t === t - 1)
+      )
         failed.push({ ...o, why: opt.why && around(t, known, o) });
   };
   try {
@@ -250,8 +268,9 @@ for (let seed = first ?? 1; seed <= last; seed++)
   for (const type in BOSS) {
     if (only ? !type.includes(only) : type.startsWith('boss_nox')) continue;
     reseed(seed);
-    const A = arena(type),
-      { moves, phases, gap } = BOSS[type],
+    const A = arena(type);
+    A.B.solo = false; // 技の間も続く攻撃も、いっしょに受ける
+    const { moves, phases, gap } = BOSS[type],
       ids = Object.keys(moves),
       R = A.D.R[A.i],
       room = p => inRoom(R, { ...p, y: R.y0 + 1 }, -0.4),
@@ -265,12 +284,13 @@ for (let seed = first ?? 1; seed <= last; seed++)
         for (const d of [2, 5, 9, 13]) {
           if (m.when && !m.when(d, { phase })) continue;
           // 前の技の残り(石柱・流砂・種など)と重なることがあるので、ほかの技に続けて受ける
-          const can = ids.filter(k => k !== id && !moves[k].needs && moves[k].when(d, { phase })),
-            first = m.needs?.[2] ?? can[k++ % can.length],
+          const can = ids.filter(k => k !== id && !moves[k].needs && !moves[k].many && moves[k].when(d, { phase })),
+            first = m.needs?.[2] ?? m.many?.[1] ?? can[k++ % can.length],
             [o] = dodge(
               A,
               function* (B) {
                 yield* moves[first].run(B);
+                settle(B);
                 yield gap[phase];
                 // 物がそろっている間は使わない技は、本体(bosses/index.js の ready)でも、ここで選ばれない
                 if (m.fill && props(B, m.fill[0]).length >= m.fill[1]) return;
@@ -283,7 +303,7 @@ for (let seed = first ?? 1; seed <= last; seed++)
           n++;
           if (o)
             bad.push(
-              `${DATA.BOSSES[type].name}の ${id}: 予兆${Math.round(o.delay)}の ${o.k} をよけきれない(${first} に続けて受けたとき。段階${phase + 1}、${d}マス先)${o.why ? '\n' + o.why : ''}`,
+              `${DATA.BOSSES[type].name}の ${id}: ${o.k === 'hit' ? '溶岩の床' : `予兆${Math.round(o.delay)}の ${o.k}`} をよけきれない(${first} に続けて受けたとき。段階${phase + 1}、${d}マス先)${o.why ? '\n' + o.why : ''}`,
             );
         }
     }

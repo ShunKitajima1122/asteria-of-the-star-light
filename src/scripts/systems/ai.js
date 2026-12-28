@@ -11,7 +11,7 @@ const go = f =>
   });
 const face = (f, l) => safe(() => f.e.lookAt(up(l, 1)));
 /** 吹き飛ばしが効かない重い敵を、床の上ですべらせる */
-function glide(f, d, len, n) {
+export function glide(f, d, len, n) {
   const o = { ...f.e.location },
     h = dim().getBlockFromRay(up(o, 0.6), d, {
       maxDistance: len + 1.5,

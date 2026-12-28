@@ -8,10 +8,19 @@ import { banner, note, tell } from '../core/screen.js';
 import { fx, snd, VOICE } from '../core/fx.js';
 import { setLit } from '../systems/entities.js';
 import { BOSS } from './moves.js';
-import { hold, go, pose, anim, inA, tgt, shake, voice, loc, props } from './common.js';
-/** 舞台に出ている物の数が、技 m に合っているか */
-const ready = (B, { needs, fill }) =>
-  (!needs || props(B, needs[0]).length >= needs[1]) && (!fill || props(B, fill[0]).length < fill[1]);
+import { hold, go, pose, anim, inA, tgt, shake, voice, loc, props, crowd, settle } from './common.js';
+import { scorch } from './lava.js';
+/**
+ * 技 k が、いま使えるか
+ *   needs [物, 数, 出す技] … 舞台の物が、この数以上   fill [物, 数] … この数より少ない
+ *   many [数, 出す技] … 手下が、この数以上   few … この数以下   cool … 前に使ってからの間(ティック)
+ */
+const ready = (B, k, { needs, fill, many, few, cool }) =>
+  (!needs || props(B, needs[0]).length >= needs[1]) &&
+  (!fill || props(B, fill[0]).length < fill[1]) &&
+  (!many || crowd(B).length >= many[0]) &&
+  (few == null || crowd(B).length <= few) &&
+  (!cool || now() >= (B.used.get(k) ?? -cool) + cool);
 export function startBoss(type, D, i, ps, opt = {}) {
   const R = D.R[i],
     def = BOSSES[type],
@@ -42,10 +51,17 @@ export function startBoss(type, D, i, ps, opt = {}) {
     A: { x: R.x, z: R.z, y: c.y, r: R.shape === 'cyl' ? R.r : Math.min(R.x1 - R.x0, R.z1 - R.z0) / 2 },
     phase: 0,
     busy: false,
+    quiet: false, // 技の間も続く攻撃を、止めておく
+    apart: false, // 落ちてくる物を、人から離れた所にだけ落とす(common.js の gapFor)
+    solo: false, // 同じ。道具(tools/docs/game.mjs)が、技を1つずつ調べるときに使う
     scene: true,
     last: null,
     lamps: [1, 1, 1, 1],
+    used: new Map(), // 技を使った時刻
     props: new Set(), // 技で舞台に出した物(common.js の prop)
+    rim: 0, // ふちが溶岩に変わった段数と、その見た目(lava.js)
+    brim: [],
+    falls: [], // 落ちてくる途中の物(common.js の gapFor)
     track: type === 'boss_nox2' ? 'final' : 'boss',
   };
   B.lampsOff = () => {
@@ -80,11 +96,8 @@ export function startBoss(type, D, i, ps, opt = {}) {
         try {
           yield* g;
         } finally {
-          // 技が途中で止まっても、動かないまま、攻撃の当たらないままにはしない
-          B.busy = B.quiet = B.air = f.invul = f.away = false;
-          B.tipT = null;
-          f.mod = 1;
-          pose(B, 0);
+          B.busy = false;
+          settle(B);
           f.next = now() + gap;
         }
       })(),
@@ -124,6 +137,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
         if (!B.air && (hd(l, B.A) > B.A.r + 1.5 || l.y < B.y - 3 || l.y > B.y + 5 || (K.still && hd(l, home) > 0.6)))
           f.e.teleport(home);
         if (B.scene) return;
+        scorch(B);
         // 立てた柱に引っかかって動けなくならないよう、歩いてぶつかったら、砕いて進む
         if (!B.busy) for (const s of B.props) if (s.solid && hd(l, s.l) < f.def.box[0] / 2 + 1) s.shatter();
         // 離れた所から攻撃してきた人には、技の間も撃ち返す
@@ -131,6 +145,12 @@ export function startBoss(type, D, i, ps, opt = {}) {
           const q = inA(B).filter(p => now() - far.get(p.id) < 60);
           if (q.length) B.chaseAt = now() + K.chase.every(B);
           for (const p of q) K.chase.run(B, p);
+        }
+        // 技の間も、休みなく続く攻撃
+        if (K.always && !B.quiet && !B.solo && now() >= (B.alwaysAt ?? 0)) {
+          const n = K.always.every(B);
+          B.alwaysAt = now() + (n || 10);
+          if (n) K.always.run(B);
         }
         if (B.busy) return;
         if (B.phase < K.phases.length && foeR(f) <= K.phases[B.phase].at) {
@@ -146,7 +166,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
         }
         const d = hd(t.location, l);
         const o = Object.entries(B.K.moves)
-          .filter(([k, m]) => k !== B.last && m.when(d, B) && ready(B, m))
+          .filter(([k, m]) => k !== B.last && m.when(d, B) && ready(B, k, m))
           .map(([k, m]) => [k, m.w]);
         if (!o.length) {
           f.next = now() + 10;
@@ -154,6 +174,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
         }
         const k = wpick(o);
         B.last = k;
+        B.used.set(k, now());
         run(B.K.moves[k].run(B), K.gap[Math.min(B.phase, K.gap.length - 1)]);
       }, 'bossloop'),
     2,

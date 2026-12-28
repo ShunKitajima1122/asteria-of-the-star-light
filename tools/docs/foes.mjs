@@ -11,8 +11,8 @@ const tag = k => h`${pic(`e-${k}`)}<b>${ENEMIES[k].name}</b>`;
 // ---- 攻撃の記録を、文にする ----
 /** 同じ攻撃とみなすときに見る項目 */
 const KEYS = {
-    circle: ['r'],
-    ring: ['r0', 'r1'],
+    circle: ['r', 'lava'],
+    ring: ['r0', 'r1', 'lava'],
     line: ['w', 'speed'],
     cone: ['r', 'ang'],
     shock: ['max'],
@@ -108,6 +108,7 @@ function attacks(phases, who, count = true) {
           shape(g, who),
           g.delay > 0 && `予兆${many(g) ? range(span(wait)) : wait.join('→')}`,
           g.mult ? `×${g.mult}` : g.k !== 'summon' && 'ダメージなし',
+          g.lava && 'あとが溶岩になる',
         ];
       return h`<span class="atk ${g.k}">${join([...text, ...n], '・')}</span>`;
     });
@@ -257,11 +258,15 @@ const bosses = () =>
   );
 
 // ---- ボス ----
-/** 舞台に出ている物の数の条件を、文にする */
-const stock = ({ needs, fill }) => [
-  needs && `${NOTE.THINGS[needs[0]]}が${needs[1]}本以上`,
-  fill && `${NOTE.THINGS[fill[0]]}が${fill[1]}本になるまで`,
-];
+/** 舞台に出ている物と、手下の数の条件を、文にする */
+const some = (k, n) => `${NOTE.THINGS[k][0]}が${n}${NOTE.THINGS[k][1]}`,
+  stock = ({ needs, fill, many, few, cool }) => [
+    needs && `${some(...needs)}以上`,
+    fill && `${some(...fill)}になるまで`,
+    many && `手下が${many[0]}体以上`,
+    few != null && `手下が${few}体以下`,
+    cool && `前に使ってから${fix(cool / 20)}秒あと`,
+  ];
 /** 使うときの条件を、距離と段階を変えて確かめて、文にする */
 function when(m, n) {
   const one = phase => {
@@ -294,23 +299,29 @@ function boss(type) {
     at = [1, ...K.phases.map(p => p.at), 0];
   if (N?.phases.length !== K.phases.length)
     throw new Error(`tools/docs/notes.mjs の BOSSES.${type}.phases の数が、段階の変わり目の数と合いません`);
-  // 技の間も、決まった間隔で出す物。技と同じ表にのせる
+  // 技の間も、決まった間隔で出す物。技と同じ表にのせる。間隔が0の段階では、使わない
   const moves = { ...K.moves };
-  if (K.chase)
-    moves.chase = {
-      w: [...new Set(Array.from({ length: stages }, (_, phase) => K.chase.every({ phase })))].join('→') + 'ごと',
-      when: K.chase.when,
-      *run(B) {
-        K.chase.run(B, player);
-      },
-    };
+  for (const [k, o] of Object.entries({ chase: K.chase, always: K.always }))
+    if (o)
+      moves[k] = {
+        w:
+          [...new Set(Array.from({ length: stages }, (_, phase) => o.every({ phase })))].filter(Boolean).join('→') +
+          'ごと',
+        when: (d, B) => o.every(B) > 0 && (o.when?.(d) ?? true),
+        *run(B) {
+          o.run(B, player);
+        },
+      };
   const rows = Object.entries(moves).map(([k, m]) => {
     const n = N.moves[k];
     if (!n) throw new Error(`tools/docs/notes.mjs の BOSSES.${type}.moves に、技 ${k} の説明がありません`);
     const by = Array.from({ length: stages }, (_, p) =>
         m.when(0, { phase: p }) || m.when(20, { phase: p })
           ? repeat((d, i) =>
-              perform(A, m.run, p, d, { before: m.needs && moves[m.needs[2]].run, hit: i > 1 && !K.chase }),
+              perform(A, m.run, p, d, {
+                before: moves[m.needs?.[2] ?? m.many?.[1]]?.run,
+                hit: i > 1 && !K.chase,
+              }),
             )
           : [],
       ),
