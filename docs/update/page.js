@@ -12,7 +12,6 @@ function reset() {
   save.removeAttribute('href');
   input.value = '';
   $('file').hidden = true;
-  $('from').textContent = '全バージョン';
   for (const id of ['start', 'save', 'progress', 'reset']) $(id).hidden = true;
   $('choose').hidden = $('hint').hidden = false;
   $('choose').disabled = !release;
@@ -48,7 +47,6 @@ function select(files) {
     if (job !== worker) return;
     if (data.error) return error(data.error);
     if (data.ready) {
-      $('from').textContent = data.version;
       status.textContent = data.newMap
         ? data.version +
           ' の冒険記録を新しい地形に移します。祠か街から再開します。独自の建築やブロックの変更は引き継げません。'

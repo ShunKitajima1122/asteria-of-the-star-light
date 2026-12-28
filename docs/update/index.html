@@ -10,13 +10,12 @@
     />
     <title>ワールドの更新｜星灯のアステリア</title>
     <link rel="icon" href="./m_star.png" />
-    <link rel="stylesheet" href="./page.css" />
-    <script type="module" src="./page.js"></script>
+    <link rel="stylesheet" href="./page.css?v=2" />
+    <script type="module" src="./page.js?v=2"></script>
   </head>
   <body>
     <header>
       <div><img src="./m_star.png" width="32" height="32" alt="" />星灯のアステリア</div>
-      <a href="../spec.html">仕様書へ <span aria-hidden="true">→</span></a>
     </header>
     <main>
       <section class="hero" aria-labelledby="title">
@@ -26,14 +25,7 @@
           <p>今の冒険の続きを、最新版で。</p>
         </div>
         <div class="paper">
-          <div class="versions">
-            <div>更新できる配布版<strong id="from">全バージョン</strong></div>
-            <svg width="72" height="24" viewBox="0 0 72 24" aria-hidden="true">
-              <path d="M0 12H69L59 5M69 12L59 19" fill="none" stroke="currentColor" stroke-width="1.5" />
-              <path d="M27 12L32 6L37 12L32 18Z" fill="currentColor" />
-            </svg>
-            <div>更新後の配布版<strong id="to">1.4.0</strong></div>
-          </div>
+          <p class="version">更新後の配布版 <strong id="to">1.4.0</strong></p>
           <div id="drop">
             <img class="book" src="notebook.png" width="56" height="56" alt="" />
             <p id="file" hidden></p>
@@ -83,18 +75,24 @@
           </li>
         </ol>
         <details>
-          <summary>どのデータを引き継げますか？</summary>
+          <summary>どのバージョンに対応していますか？</summary>
           <p>
-            初回配布版1.0.0以降の全配布版に対応しています。冒険の記録、持ち物、星灯の解放状況を引き継ぎます。本編の進み具合は、次に遊ぶときに新しい章に合わせて調整されます。
+            初回の1.0.0から、これまでに配布したすべてのバージョンに対応しています。ファイルを選ぶと、バージョンを自動で判定します。
           </p>
           <p>
-            1.2系以前では地形が新しくなり、祠か街から再開します。星のかけらは取得数と受け取った報酬を保ち、開封済みの宝箱は今もあるものを引き継ぎます。独自の建築やブロックの変更は残りません。1.3.0の地形はそのままで、氷晶洞の照明は近づくと更新されます。
+            1.2系以前から更新すると、地形が新しくなり、祠か街から再開します。持ち物や星灯の解放状況、星のかけらの取得数と受け取った報酬は引き継げます。自分で建てたものやブロックの変更は残りません。
           </p>
+          <p>1.3.0から更新すると、今の地形で冒険を続けられます。氷晶洞の照明は近づくと更新されます。</p>
         </details>
         <details>
-          <summary>ファイルを選べないときは？</summary>
+          <summary>どのファイルを選べばいい？</summary>
           <p>
-            書き出したワールド本体が必要です。配布サイトからダウンロードしたばかりのファイルには、これまでの冒険が入っていません。書き出し機能のない端末、確認用や改変済みのワールド、ほかのパックが有効なワールドは対象外です。
+            Minecraftで遊んでいた『星灯のアステリア』をエクスポートし、書き出した
+            <strong>.mcworld</strong> ファイルを選んでください。ワールド本体をまとめた
+            <strong>.zip</strong> も使えます。どちらも256 MBまでです。
+          </p>
+          <p>
+            配布サイトからダウンロードしたままのファイルには、あなたの冒険の記録が入っていません。複数のセーブがある場合は、続きから遊びたいワールドを書き出してください。
           </p>
         </details>
         <details>

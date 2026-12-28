@@ -49,7 +49,7 @@ footer,
 }
 header,
 header div,
-.versions,
+.version,
 .privacy,
 .kicker,
 h2 {
@@ -58,7 +58,6 @@ h2 {
 }
 header {
   height: 80px;
-  justify-content: space-between;
   text-shadow: 0 1px 5px #08091c;
 }
 header div {
@@ -69,13 +68,6 @@ header div {
 img {
   image-rendering: pixelated;
 }
-header a {
-  color: #fff8ea;
-  text-decoration: none;
-  font-size: 0.91rem;
-  border-bottom: 1px solid #ffefce8c;
-}
-header a:hover,
 summary:hover {
   color: var(--gold);
 }
@@ -131,31 +123,19 @@ h1 {
   outline-offset: -6px;
   color: var(--ink);
 }
-.versions {
+.version {
   justify-content: center;
-  gap: clamp(12px, 5vw, 40px);
+  gap: 12px;
   margin: 0 0 18px;
-  font-size: 0.85rem;
+  font-size: 0.92rem;
   font-weight: 600;
   color: #555672;
 }
-.versions svg {
-  color: #ba903c;
-  width: clamp(36px, 10vw, 72px);
-}
-.versions strong {
-  display: block;
+.version strong {
   font:
     700 1.8rem/1.2 Georgia,
     serif;
   letter-spacing: 0.04em;
-  color: #34385a;
-}
-#from {
-  font-size: clamp(1rem, 3.6vw, 1.36rem);
-  line-height: 1.6;
-}
-.versions div:last-child strong {
   color: #995313;
 }
 #drop {
@@ -260,7 +240,6 @@ button:disabled {
   outline: 3px solid #ad601a;
   outline-offset: 4px;
 }
-header :focus-visible,
 summary:focus-visible {
   outline-color: var(--gold);
 }
@@ -340,9 +319,6 @@ footer {
     width: 26px;
     height: 26px;
   }
-  header a {
-    font-size: 0.8rem;
-  }
   body::before {
     height: 530px;
     background-position: 44% top;
@@ -357,11 +333,11 @@ footer {
     margin-top: 20px;
     padding: 20px 15px 18px;
   }
-  .versions {
-    font-size: 0.78rem;
+  .version {
+    font-size: 0.88rem;
     margin-bottom: 14px;
   }
-  .versions strong {
+  .version strong {
     font-size: 1.56rem;
   }
   #drop {
