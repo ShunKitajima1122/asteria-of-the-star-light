@@ -1,16 +1,10 @@
 // 夜が明けるまでの、空の明るさ。npm run check から使う
 //   日の高さと朝焼けの濃さを、空の時刻からゲームと同じ形の式で計算して、調べる
+import { DISC, angle, sunAt } from '../../generator/lib/sun.mjs';
 import { TIMES, NIGHT, SUNRISE, LIGHT_IDS } from '../../src/scripts/data/world.js';
 
-const DISC = 4.3, // 日の円の、半分の大きさ(度)
-  HILL = 9, // 見晴らしのよい丘から、地平線の下に見える深さ(度)。これより深い所は、高い山の上からしか見えない
+const HILL = 9, // 見晴らしのよい丘から、地平線の下に見える深さ(度)。これより深い所は、高い山の上からしか見えない
   TOWER = 22; // 城のいちばん高い所から見える深さ(度)
-const angle = t => {
-  const f = (((t / 24000 - 0.25) % 1) + 1) % 1;
-  return (f + (0.5 - Math.cos(Math.PI * f) / 2 - f) / 3) * 2 * Math.PI;
-};
-/** 地平線から測った、日の高さ(度) */
-export const sunAt = t => (Math.asin(Math.cos(angle(t))) * 180) / Math.PI;
 /** 地平線の朝焼け・夕焼けの濃さ(0〜1)。日が地平線の近くにあるほど濃い */
 export const glowAt = t => {
   const c = Math.cos(angle(t));

@@ -1,7 +1,7 @@
 // 物語の場面: はじまり・星灯の復活・光の橋・夜明け
 import { world, system, BlockPermutation, InputPermissionCategory, HudVisibility, HudElement } from '@minecraft/server';
 import MD from '../data/mapdata.js';
-import { LIGHTS, LIGHT_IDS, TIMES, NIGHT, SUNRISE, DUNGEONS } from '../data/world.js';
+import { LIGHTS, LIGHT_IDS, TIMES, NIGHT, SUNRISE, MORNING, DUNGEONS } from '../data/world.js';
 import { STEP, RELIC } from '../data/quests.js';
 import { P, WD, wdirty, dirty, save, saveAll } from '../core/store.js';
 import { reward, full } from '../core/stats.js';
@@ -374,9 +374,10 @@ export function ending(ps) {
     (function* () {
       yield 60;
       world.setTimeOfDay(SUNRISE);
-      for (const p of ps)
+      for (const [i, p] of ps.entries())
         if (p.isValid) {
-          p.teleport({ x: 0.5, y: MD.cape.y, z: MD.cape.z + 8 }, { rotation: { x: -6, y: -90 } });
+          const { at, yaw, pitch } = MD.sunrise;
+          p.teleport(at[i % at.length], { rotation: { x: pitch, y: yaw } });
           setRest(p, 'town', true);
         }
       yield 60;
@@ -396,11 +397,7 @@ export function ending(ps) {
               ['§eルーメンの街に', '§e窓を開ける音が、ひとつ、またひとつ。', 105],
               ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 105],
               ['§6星灯のアステリア', '§e― 夜明け ―', 115],
-              [
-                '§6おわり',
-                P(p).d.flags.frail ? '§e{灯火}ひとつの旅を、ありがとう。' : '§7遊んでくれて、ありがとう。',
-                110,
-              ],
+              ['§6おわり', '§7Thank you for playing!', 110],
             ]),
             () => p.isValid,
             'end',
@@ -414,7 +411,7 @@ export function ending(ps) {
       }
       system.clearRun(go);
       // 街では、東門の上に日が出てくるところ
-      world.setTimeOfDay(23800);
+      world.setTimeOfDay(MORNING);
       world.gameRules.doDayLightCycle = true;
       for (const p of ps) if (p.isValid) fade(p, 0.6, 1.4, 1.2);
       yield 14;

@@ -6,7 +6,8 @@ import { TOWN } from './layout.mjs';
 import { strand, leaks } from './walk.mjs';
 import { restless } from './flow.mjs';
 import { glow, spreadLight } from './lib/light.mjs';
-import { CHEST_FIXED } from '../src/scripts/data/world.js';
+import { DISC, sunAt } from './lib/sun.mjs';
+import { CHEST_FIXED, SUNRISE, MORNING } from '../src/scripts/data/world.js';
 
 /** 白い物が、茶色く見えない明かりの強さ */
 const PALE = 9;
@@ -414,6 +415,35 @@ export function audit(w, MD) {
   for (const [k, n] of Object.entries(MD.warps)) stand('星門の行き先 ' + k, n);
   stand('開始地点', MD.start);
   stand('岬', MD.cape);
+  // ---- 結末: 日の出を見る所に立てて、そこから日の円が見えること ----
+  /** 目から、真東から南へ az 度、上へ el 度の向きに、はじめに当たる物。海か、世界の外まで届けば null */
+  const sight = (o, az, el) => {
+    const [a, e] = [az, el].map(v => (v * Math.PI) / 180);
+    for (let s = 0.5; ; s += 0.2) {
+      const h = s * Math.cos(e),
+        q = [o.x + h * Math.cos(a), o.y + 1.62 + s * Math.sin(e), o.z + h * Math.sin(a)].map(Math.floor);
+      if (!w.inside(...q) || w.info(...q).liquid) return null;
+      if (!/^(air|light_block.*)$/.test(w.name(...q))) return `${q} ${w.name(...q)}`;
+    }
+  };
+  /** from から to までの間、日の円の、地平線から上のうち、少なくとも least の割合が見えるか */
+  const sunny = (k, o, from, to, least) => {
+    stand(k, o);
+    for (let t = from; t <= to; t += 100) {
+      const disc = [0.35, 0.7, 1].flatMap(r =>
+          Array.from({ length: 12 }, (_, i) => [
+            r * DISC * Math.cos((i * Math.PI) / 6),
+            sunAt(t) + r * DISC * Math.sin((i * Math.PI) / 6),
+          ]).filter(([, el]) => el > 0),
+        ),
+        off = disc.map(p => sight(o, ...p)).filter(Boolean);
+      if (off.length > disc.length * (1 - least))
+        hit('日の出が隠れる', o.x, o.y, o.z, `${k}: 時刻${t}に${off.length}/${disc.length} (${off[0]})`);
+    }
+  };
+  for (const o of MD.sunrise.at) sunny('日の出を見る所', o, SUNRISE, MORNING, 0.8);
+  // 街では、東門の屋根の上に、日が出てくるところ
+  for (const i of [0, 1, -1]) sunny('夜明けの街', { ...MD.dawn, z: MD.dawn.z + i }, MORNING, MORNING, 0.6);
   for (const c of MD.chests) {
     stand('宝箱 ' + c.id, c, { h: 0.8 });
     const a = (c.yaw * Math.PI) / 180,

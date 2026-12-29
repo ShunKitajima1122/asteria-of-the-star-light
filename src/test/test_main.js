@@ -3287,7 +3287,7 @@ const T = {
   /** 夜明けの朝: みんなで朝日を見て、長老と話すと、ふだんの暮らしに戻る */
   async morning() {
     await area('t', -72, -72, 72, 72);
-    await area('c', -24, -230, 24, -190);
+    await area('c', -24, -244, 24, -190);
     await wait(20);
     const { ending } = await import('./systems/story.js');
     const p = await join('Asa', MD.warps.town);
@@ -3303,7 +3303,20 @@ const T = {
     Object.assign(W.lights, d.clear);
     r.invul = now() + 1e6;
     ending([p]);
-    await wait(30);
+    // 日の出が見えるかは、世界の検査(generator/audit.mjs)が調べる。ここでは、そこへ立ち、日の出のほうを向くかを見る
+    const { at, yaw, pitch } = MD.sunrise;
+    let see;
+    ok(
+      await until(() => hd(p.location, at[0]) < 0.6 && (see = p.getRotation()), 200, 1),
+      '結末で、日の出の見える所へ移る',
+      p.location,
+    );
+    // 自動プレイの人は、上を向けても、1ティックに10度ずつ前へ向き直る。着いてすぐの向きを見る
+    ok(
+      Math.abs(p.location.y - at[0].y) < 0.6 && Math.abs(see?.y - yaw) < 3 && see.x < pitch + 11 && see.x > pitch - 1,
+      '日の出のほうを向いている',
+      [p.location, see],
+    );
     r.skip = true;
     ok(await until(() => d.main === STEP.DAWN && !r.scene, 900), '結末のあと、街へ戻る');
     r.skip = false;
