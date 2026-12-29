@@ -4285,6 +4285,7 @@ const T = {
   /** ボスごとの、よけ方と反撃の決まり */
   async traits(p, q, B, { only, got, hits }) {
     const { f, A, type } = B,
+      both = [p, q],
       run = (x, l) => x.moveToLocation(l, { speed: 1 }),
       at = (x, z) => ({ x: A.x + x, y: A.y, z: A.z + z }),
       /** 呼んだ手下がそろうか。n は1人で戦うときの数で、2人なら2体ふえる。倒しても、お金と素材は出ない */
@@ -4404,6 +4405,11 @@ const T = {
       await tp(q, at(-8, 0));
       await only('muster', '黒騎士の召集');
       ok(got(q, 2), '囲まれたまま立っていると、いっせいに突かれる', [...hits.values()]);
+      ok(
+        await until(() => both.some(x => got(x, 1.7) || got(x, 1.8)), 300),
+        '召集された騎士は、大きく払うか、長く突きぬける',
+        [...hits.values()],
+      );
       await gang('black_knight', 9);
       for (const x of crowd(B)) removeFoe(x);
       await only('muster', '黒騎士の召集をしりぞける', t => {

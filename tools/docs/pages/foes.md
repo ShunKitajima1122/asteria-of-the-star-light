@@ -152,6 +152,7 @@
 - **敵**: `data/enemies.js` の `ENEMIES` に足し、湧く地方は `SPAWNS`、迷宮の部屋は `data/world.js` の `waves` に書きます。姿は `generator/art/enemies.mjs` で描きます。
 - **敵の技**: `systems/ai.js` の `SPECIAL` に足し、`tools/docs/notes.mjs` の `SPECIALS` に名前と説明を書きます。予兆は `hazard` を通すと、範囲と威力が表に出ます。
 - **ボスの技**: `bosses/` の、ボスごとのファイル（`granbel.js` など）の `moves` に足し、`notes.mjs` の `BOSSES` に名前と説明を書きます。技の間も出し続ける物は、`moves` ではなく `always` か `chase` に書きます。石柱のように舞台に残る物の数で決めるときは、`when` ではなく `needs` と `fill` に、手下の数で決めるときは `many` と `few` に書きます。予兆が短すぎて走ってもよけられないと、`npm run check` が止まります。
+- **手下に持たせる技**: `systems/ai.js` の `SPECIAL` に足し、`minion` の `special` に名前を渡します。仕様書の表に出すには、`tools/docs/game.mjs` の `LENT` にも書きます。
 - **強さの式**: `core/combat.js` と `core/stats.js` を変えると、すべての戦いの難しさが変わります。この文書の式も、いっしょに直してください。
 
 # 樹王グランベル {boss-granbel b-granbel}

@@ -62,6 +62,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
     rim: 0, // ふちが溶岩に変わった段数と、その見た目(lava.js)
     brim: [],
     falls: [], // 落ちてくる途中の物(common.js の gapFor)
+    trail: new Map(), // 人ごとの、少し前からの足どり(common.js の ahead)
     track: type === 'boss_nox2' ? 'final' : 'boss',
   };
   B.lampsOff = () => {
@@ -137,6 +138,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
         if (!B.air && (hd(l, B.A) > B.A.r + 1.5 || l.y < B.y - 3 || l.y > B.y + 5 || (K.still && hd(l, home) > 0.6)))
           f.e.teleport(home);
         if (B.scene) return;
+        for (const p of inA(B)) B.trail.set(p.id, [...(B.trail.get(p.id) ?? []), { ...p.location }].slice(-3));
         scorch(B);
         // 立てた柱に引っかかって動けなくならないよう、歩いてぶつかったら、砕いて進む
         if (!B.busy) for (const s of B.props) if (s.solid && hd(l, s.l) < f.def.box[0] / 2 + 1) s.shatter();

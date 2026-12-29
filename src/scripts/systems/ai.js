@@ -1,6 +1,22 @@
 // 雑魚敵の「予兆つきの技」と、遠くから撃つ敵の弾
 import { foes, alive, hazard, hurtPlayer, foeR, inside, shoot } from '../core/combat.js';
-import { dim, now, players, d3, dirTo, add, up, safe, later, script, irnd, unit, clear } from '../core/util.js';
+import {
+  dim,
+  now,
+  players,
+  d3,
+  hd,
+  dirTo,
+  rotY,
+  add,
+  up,
+  safe,
+  later,
+  script,
+  irnd,
+  unit,
+  clear,
+} from '../core/util.js';
 import { P } from '../core/store.js';
 import { fx, snd, VOICE } from '../core/fx.js';
 const anim = (f, a) => safe(() => f.e.playAnimation('animation.aster.' + a, { blendOutTime: 0.15 }));
@@ -33,6 +49,7 @@ export function glide(f, d, len, n) {
     'glide',
   );
 }
+/** 敵の技。敵の表(data/enemies.js)の special と同じ名前。ボスの手下には、出すときに別の技を持たせられる(bosses/common.js の minion) */
 export const SPECIAL = {
   lunge: {
     range: [2.4, 8],
@@ -184,6 +201,42 @@ export const SPECIAL = {
       later(30, () => go(f));
     },
   },
+  /** ゼフィルが召集した黒騎士。舞台が広いので、近くの人は大きく払い、離れた人へは長く突きぬける */
+  squad: {
+    range: [0, 15],
+    cd: [110, 170],
+    run(f, p) {
+      const o = { ...f.e.location },
+        d = dirTo(o, p.location);
+      hold(f);
+      face(f, p.location);
+      if (hd(o, p.location) < 4.5) {
+        later(7, () => alive(f) && anim(f, 'swing'));
+        hazard(f, { k: 'cone', l: o, d, r: 6.5, ang: 160 }, 22, 1.7, {
+          kb: 0.8,
+          warn: 'item.trident.return',
+          pitch: 0.9,
+          then: () => {
+            for (const a of [-60, -20, 20, 60]) fx.slash(up(add(o, rotY(d, a), 4), 1), 'red', 1.8);
+            snd('item.trident.throw', o, 0.8, 0.7);
+          },
+        });
+      } else {
+        anim(f, 'thrust');
+        hazard(f, { k: 'line', l: o, d, len: 16, w: 1.7 }, 18, 1.8, {
+          kb: 0.9,
+          warn: 'item.trident.return',
+          pitch: 0.7,
+          then: () => {
+            glide(f, d, 12, 6);
+            for (let q = 1; q < 16; q += 1.6) fx.slash(up(add(o, d, q), 1), 'red', 1.6);
+            snd('item.trident.riptide_1', o, 0.8, 0.9);
+          },
+        });
+      }
+      later(34, () => go(f));
+    },
+  },
 };
 // ---- 弾 ---- 本体の弾は「撃った敵」が分からず、当たっても効かせられないので、こちらで撃つ
 /** 撃ち始める距離 */
@@ -284,7 +337,7 @@ export function tickAI() {
         continue;
       }
     }
-    const s = SPECIAL[f.def.special];
+    const s = SPECIAL[f.special ?? f.def.special];
     if (!s || t < f.next) continue;
     let b = null,
       bd = 1e9;

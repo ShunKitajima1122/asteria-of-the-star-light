@@ -1,5 +1,5 @@
 // 敵とボスの表。範囲・予兆・威力は、技を実際に動かした記録(game.mjs)から作る
-import { DATA, BOSS, SPECIAL, SHOT, REACH, arena, perform, player, special, foe } from './game.mjs';
+import { DATA, BOSS, SPECIAL, SHOT, REACH, LENT, arena, perform, player, special, foe } from './game.mjs';
 import * as NOTE from './notes.mjs';
 import { code, facts, h, join, link as goto, part, pic, row, table } from './html.mjs';
 import { dungeon, fix, foe as link, light, mat, num, pct, region } from './text.mjs';
@@ -15,13 +15,15 @@ const KEYS = {
     ring: ['r0', 'r1', 'lava'],
     line: ['w', 'speed'],
     cone: ['r', 'ang'],
-    shock: ['max'],
+    shock: [],
     sweep: ['arms'],
     shot: ['speed', 'homing'],
     hit: [],
     summon: ['id'],
   },
-  kind = o => [o.k, ...KEYS[o.k].map(x => o[x]), o.mult].join(),
+  // 人数などから計算した長さには、端数がある。走る線の速さは、距離で変わるので、走るかどうかだけを見る
+  round = (x, v) => (x === 'speed' && v ? 1 : typeof v === 'number' ? fix(v, 1) : v),
+  kind = o => [o.k, ...KEYS[o.k].map(x => round(x, o[x])), o.mult].join(),
   key = o => [kind(o), o.delay].join();
 /** 1回の記録を、同じ攻撃ごとに数える */
 function tally(log) {
@@ -32,7 +34,7 @@ function tally(log) {
     // 走る線(bosses/common.js の track)は、短い線に分けて出している。1本として数える
     if (!KEYS[o.k] || (o.k === 'hit' && known.has(o.mult)) || o.part) continue;
     const g = m.get(key(o)) ?? { ...o, n: 0, long: [Infinity, 0] },
-      len = o.whole ?? o.len;
+      len = o.whole ?? o.len ?? o.max;
     g.n++;
     g.long = [Math.min(g.long[0], len), Math.max(g.long[1], len)];
     m.set(key(o), g);
@@ -57,9 +59,9 @@ function times(by, unit) {
 function shape(g, who) {
   if (g.k === 'circle') return `円 半径${g.r}`;
   if (g.k === 'ring') return `輪 ${g.r0}〜${g.r1}マス`;
-  if (g.k === 'line') return `${g.speed ? '走る線' : '線'} 長さ${range(g.long)}・左右${g.w}`;
+  if (g.k === 'line') return `${g.speed ? '走る線' : '線'} 長さ${range(g.long)}・左右${fix(g.w, 1)}`;
   if (g.k === 'cone') return `扇 ${g.ang}度・半径${g.r}`;
-  if (g.k === 'shock') return `衝撃波 ${g.max}マスまで`;
+  if (g.k === 'shock') return `衝撃波 ${range(g.long)}マスまで`;
   if (g.k === 'sweep') return `回る光 ${g.arms}本・${fix(g.life, 1)}秒・1秒に${fix(g.turn)}度`;
   if (g.k === 'shot') return `${g.homing ? '追う弾' : '弾'} 速さ${g.speed}`;
   if (g.k === 'summon') return h`${link(g.id)}を呼ぶ`;
@@ -186,17 +188,19 @@ const specials = () =>
     ['技', '鍵', '使う敵', '間合い', '次までの間', '攻撃', '説明'],
     Object.entries(SPECIAL).map(([k, s]) => {
       const n = NOTE.SPECIALS[k],
-        who = Object.keys(ENEMIES).find(e => ENEMIES[e].special === k);
+        lent = LENT[k],
+        who = lent?.[0] ?? Object.keys(ENEMIES).find(e => ENEMIES[e].special === k);
       if (!n) throw new Error(`tools/docs/notes.mjs の SPECIALS に、敵の技 ${k} の説明がありません`);
+      if (!who) throw new Error(`tools/docs/game.mjs の LENT に、技 ${k} を使う手下がありません`);
       return row(
         `special-${k}`,
         h`<b>${n[0]}</b>`,
         code(k),
-        users(e => e.special === k),
+        lent ? h`${link(lent[1])}が呼んだ${link(who)}` : users(e => e.special === k),
         `${s.range.join('〜')}マス`,
         s.cd.join('〜'),
-        // 相手に当たる距離で動かす。突進は体がふれる近さ、ほかは範囲の中
-        attacks([[special(who, k === 'lunge' ? 1.2 : 2.5)]], k),
+        // 相手に当たる距離で動かす。突進は体がふれる近さ、ほかは範囲の中。手下に持たせる技は、離れた相手への分も見る
+        attacks([(lent ? [2.5, 8] : [k === 'lunge' ? 1.2 : 2.5]).map(d => special(who, d, k))], k, !lent),
         n[1],
       );
     }),

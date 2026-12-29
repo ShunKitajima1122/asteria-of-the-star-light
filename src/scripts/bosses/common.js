@@ -40,6 +40,15 @@ import { LAVA } from '../data/scenery.js';
 import { within } from '../systems/place.js';
 import { shake } from '../systems/skills.js';
 export const EAST = { x: 1, y: 0, z: 0 };
+/**
+ * 人の動き。よけられるかの点検(tools/check/dodge.mjs)と、自動プレイの人も、これを使う
+ *   RUN・WALK … 走る速さと歩く速さ(1ティックに進むマス。本体で測った値)
+ *   SEE … 予兆に気づいて動きだすまで(ティック)  START … 止まっている人が走りだすときの、いきおいがつくまでの遅れ(ティック)
+ */
+export const RUN = 0.28,
+  WALK = 0.216,
+  SEE = 8,
+  START = 1.2;
 export const loc = B => B.f.e.location;
 export const anim = (B, a) => safe(() => B.f.e.playAnimation('animation.aster.' + a, { blendOutTime: 0.2 }));
 /** 動きが始まってから、振りおろす・突き出すなどの瞬間までの長さ(ティック)。generator/art/anims.mjs に合わせる */
@@ -98,6 +107,44 @@ export function gapFor(B, r) {
   return null;
 }
 export const falling = (B, l, r, t) => B.falls.push({ l, r, t: now() + t });
+/** 人 p が、いまの動きのまま n ティック進んだときの場所。まっすぐ走り続けるだけでは、よけられないようにするために使う */
+export function ahead(B, p, n) {
+  // いちばん古い控えは、およそ4ティック前の場所(bosses/index.js)。飛んだときは、動いていないとみる
+  const l = fl(B, p.location),
+    w = B.trail.get(p.id)?.[0] ?? l,
+    d = hd(w, l);
+  return d < 0.2 || d > 3 ? l : clampA(B, add(l, dirTo(w, l), Math.min(d / 4, RUN * 1.2) * n), 0.6);
+}
+/**
+ * 範囲 shapes の予兆の長さ。中にいる人が、見てすぐに走りだせば外へ出られて、歩いたり、迷ったりすると間に合わない長さにする
+ *   気づくまでは、いまの動きのまま進むとみる  more … 走って出るまでの長さに足す、余り(ティック)  least … いちばん短い長さ
+ *   出口までが3マスより近いと、走っても歩いても、ほとんど変わらない。範囲は、出口まで4マスほど走る広さにする
+ */
+export function just(B, shapes, more = 4, least = 22) {
+  const all = [shapes].flat(),
+    out = q => !all.some(s => inside(s, q));
+  let far = 0;
+  for (const p of inA(B))
+    for (const q of [fl(B, p.location), ahead(B, p, SEE)]) {
+      if (out(q)) continue;
+      // 一度に大勢の分を調べるので、0.6マスおきにさがしてから、細かく寄せる
+      let near = 16;
+      for (let a = 0; a < 360; a += 20) {
+        const d = rotY(EAST, a);
+        for (let r = 0.6; r - 0.6 < near; r += 0.6) {
+          const e = add(q, d, r);
+          if (hd(e, B.A) > B.A.r - 0.4) break;
+          if (!out(e)) continue;
+          for (let s = 0.3; s > 0.05; s /= 2) if (out(add(q, d, r - s))) r -= s;
+          near = Math.min(near, r);
+          break;
+        }
+      }
+      far = Math.max(far, near);
+    }
+  // 余りが長いと、歩いても間に合うので、その手前で止める
+  return Math.max(least, SEE + Math.floor(Math.min(far / RUN + START + more, far / WALK)));
+}
 export const clampA = (B, l, m = 2) => {
   const d = hd(l, B.A),
     r = edge(B) - m;
@@ -336,10 +383,10 @@ export const lack = (B, n) => Math.max(0, Math.min(14, n + 2 * (B.f.n - 1)) - cr
 /**
  * 手下を、場所 l に1体出す。d を向いて、床から起き上がる(rise が偽なら、その場に現れる)
  *   大勢を出すので、1〜2発で倒れる体力 hp にして、囲まれる前に切りひらけるようにする
- *   wait … 起き上がってから、動きだすまで
+ *   wait … 起き上がってから、動きだすまで  special … ふだんの代わりに持たせる技(systems/ai.js の SPECIAL)
  *   お金と素材は出さない。何度も呼ばせれば、いくらでも稼げてしまうため
  */
-export function minion(B, type, l, { d, hp, rise = true, wait = 18 }) {
+export function minion(B, type, l, { d, hp, rise = true, wait = 18, special = null }) {
   const f = spawnFoe(type, fl(B, l), {
       room: B.D.k,
       lv: B.f.lv - 2,
@@ -351,6 +398,7 @@ export function minion(B, type, l, { d, hp, rise = true, wait = 18 }) {
     }),
     at = (n, g) => later(n, () => alive(f) && g(f.e));
   f.ri = B.i;
+  f.special = special;
   if (!rise) return f;
   // 現れた瞬間には、動きを始められないので、はじめは姿を消しておく
   f.e.setProperty('aster:pose', 4);

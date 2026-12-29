@@ -201,13 +201,15 @@ export function foe(type, o = {}) {
   combat.removeFoe(f);
   return f;
 }
-/** ふつうの敵の技を、相手が d マス先に立ったまま受けたときの記録 */
-export function special(type, d) {
+/** ボスが、手下に持たせる技(bosses/common.js の minion): 技 → [手下, 呼ぶボス] */
+export const LENT = { squad: ['black_knight', 'boss_zephyr'] };
+/** 敵 type の技を、相手が d マス先に立ったまま受けたときの記録。as は、持たせる技 */
+export function special(type, d, as = DATA.ENEMIES[type].special) {
   clean();
   place({ x: d, y: 0, z: 0 });
   const f = combat.spawnFoe(type, { x: 0, y: 0, z: 0 });
   return watch(() => {
-    SPECIAL[f.def.special].run(f, player);
+    SPECIAL[as].run(f, player);
     run(160);
   });
 }

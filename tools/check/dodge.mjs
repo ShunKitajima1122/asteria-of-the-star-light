@@ -11,15 +11,14 @@ import { SOLID } from '../../src/scripts/data/scenery.js';
 const { hd } = await import('../../src/scripts/core/util.js'),
   { inside } = await import('../../src/scripts/core/combat.js'),
   { inRoom } = await import('../../src/scripts/systems/place.js'),
-  { props, settle } = await import('../../src/scripts/bosses/common.js'),
+  { RUN, SEE, props, settle } = await import('../../src/scripts/bosses/common.js'),
   { BURN, molten } = await import('../../src/scripts/bosses/lava.js');
 import { args } from '../lib/files.mjs';
 const opt = args(process.argv.slice(2), ['why']),
   [only] = opt._,
   /** 予兆に気づいて動きだすまで(ティック) */
-  REACT = 8,
-  /** 走る速さ(1ティックに進むマス)。本体で測ると、走って0.28、歩いて0.22 */
-  SPEED = 0.28,
+  REACT = SEE,
+  SPEED = RUN,
   /** 道を選ぶ細かさ。STEP ティックごとに、CELL マスの升目を進む。桂馬の動きまで入れて、どの向きへも、走る速さの9割を出せるようにする */
   STEP = 3,
   CELL = 0.375,

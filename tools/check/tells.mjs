@@ -3,7 +3,7 @@
 //   予兆は、円を並べて描いている(core/combat.js の telegraph)。並べ方があらいと、光っていないのに当たる所ができる
 //   いっしょに、技が個体の性質に入れる値が、決めてある範囲に収まるかも見る。外れると、本体では例外になり、技が途中で止まる
 import path from 'path';
-import { BOSS, DATA, arena, live, perform, reseed, special } from '../docs/game.mjs';
+import { BOSS, DATA, LENT, arena, live, perform, reseed, special } from '../docs/game.mjs';
 import { ROOT, readJson, walk } from '../lib/files.mjs';
 const { inside } = await import('../../src/scripts/core/combat.js'),
   { inRoom } = await import('../../src/scripts/systems/place.js'),
@@ -78,6 +78,9 @@ for (const type in BOSS) {
 }
 for (const type in DATA.ENEMIES)
   if (DATA.ENEMIES[type].special) look(`${DATA.ENEMIES[type].name}の技`, special(type, 4), () => true);
+// ボスが手下に持たせる技。相手までの間で、出し方が変わる
+for (const [id, [type]] of Object.entries(LENT))
+  for (const d of [3, 9]) look(`${DATA.ENEMIES[type].name}の ${id}`, special(type, d, id), () => true);
 for (const [who, far] of worst) bad.push(`${who}: 光から${far.toFixed(1)}マス離れた所でも当たる(${FAR}マスまで)`);
 if (n < 1000) bad.push(`範囲攻撃を${n}個しか見ていない(tools/check/tells.mjs の見方を直す)`);
 console.log(bad.join('\n') || `範囲攻撃${n}個は、どれも、当たる所が光っています`);
