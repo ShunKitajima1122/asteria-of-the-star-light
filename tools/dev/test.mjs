@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { battleMeter } from '../../src/test/test_battle.js';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -194,4 +195,85 @@ test('点検後の再編集・削除と、配布前の更新データの作り�
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+test('撃破の瞬間のHPと時間を固定し、全回復と演出中の薬を数えない', () => {
+  const boss = { type: 'boss_fenris', scene: false, f: { dead: false } };
+  let state = { tick: 10, cls: 'bow', level: 19, deaths: 0, potions: 4, hits: 1, hpPercent: 100 };
+  const meter = battleMeter('boss', boss.type, () => ({ ...state }));
+  meter.observe(boss);
+  assert.equal(meter.result(true), null);
+  boss.f.dead = true;
+  Object.assign(state, { tick: 910, potions: 6, hits: 4, hpPercent: 31 });
+  meter.observe(boss);
+  Object.assign(state, { tick: 966, potions: 7, hpPercent: 100, level: 20 });
+  meter.observe(boss);
+  const battle = meter.result(true);
+  assert.deepEqual(battle, {
+    timing: 'before-reward',
+    boss: 'boss_fenris',
+    mode: 'boss',
+    cls: 'bow',
+    level: 19,
+    won: true,
+    ticks: 900,
+    deaths: 0,
+    potions: 2,
+    hits: 3,
+    hpPercent: 31,
+  });
+  const [group] = summary([{ battle, errors: [] }], [{ key: 'boss_fenris/boss/bow', seconds: 50 }]);
+  assert.equal(group.secondsDelta, null);
+  assert.equal(summary([{ battle, errors: [] }], [{ ...group, seconds: 50 }])[0].secondsDelta, -5);
+});
+test('ノクスの通し戦、第一形態、第二形態の計測範囲を分ける', () => {
+  let tick = 0;
+  const sample = () => ({ tick, cls: 'mage', level: 28, deaths: 0, potions: 0, hits: 0, hpPercent: 60 });
+  const first = { type: 'boss_nox', scene: false, f: { dead: false } },
+    second = { type: 'boss_nox2', scene: true, f: { dead: false } };
+  const meters = ['nox', 'nox1', 'nox2'].map(mode => battleMeter(mode, first.type, sample));
+  const observe = (boss, t) => {
+    tick = t;
+    for (const meter of meters) meter.observe(boss);
+  };
+  observe(first, 10);
+  first.f.dead = true;
+  observe(first, 400);
+  observe(second, 486);
+  assert.equal(meters[2].result(false), null);
+  second.scene = false;
+  observe(second, 560);
+  second.f.dead = true;
+  observe(second, 1200);
+  assert.deepEqual(
+    meters.map(m => m.result(true).ticks),
+    [1190, 390, 640],
+  );
+});
+test('再挑戦で消えたボスを倒した扱いにせず、二戦目の撃破を記録する', () => {
+  const first = { type: 'boss_granbel', f: { dead: false } },
+    next = { type: first.type, f: { dead: false } };
+  let tick = 0;
+  const meter = battleMeter('boss', first.type, () => ({
+    tick,
+    level: 7,
+    cls: 'sword',
+    deaths: tick > 200 ? 1 : 0,
+    potions: 0,
+    hits: 0,
+    hpPercent: 55,
+  }));
+  meter.observe(first);
+  first.f.dead = true;
+  tick = 200;
+  meter.observe(first);
+  tick = 300;
+  meter.observe(next);
+  assert.equal(meter.result(true), null);
+  assert.equal(meter.result(false).won, false);
+  next.f.dead = true;
+  tick = 740;
+  meter.observe(next);
+  assert.equal(meter.result(true).ticks, 740);
+  assert.equal(meter.result(true).deaths, 1);
 });

@@ -127,7 +127,15 @@ async function play(s, slot, again = '') {
     try {
       if (measured.length !== 1) throw Error('missing');
       battle = JSON.parse(measured[0].slice('BALANCE '.length));
-      if (!Number.isFinite(battle.ticks) || typeof battle.won !== 'boolean') throw Error('invalid');
+      if (
+        battle.timing !== 'before-reward' ||
+        typeof battle.won !== 'boolean' ||
+        ![battle.ticks, battle.potions, battle.deaths, battle.hits, battle.hpPercent].every(
+          v => Number.isInteger(v) && v >= 0,
+        ) ||
+        battle.hpPercent > 100
+      )
+        throw Error('invalid');
     } catch {
       errors.push('ボス戦の計測記録が不完全です');
     }
