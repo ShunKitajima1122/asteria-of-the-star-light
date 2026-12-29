@@ -13,6 +13,8 @@
 
 ## 2. 命令
 
+[共同開発の手順](docs/development.md)に、調べ方・変更に応じた点検・レビュー・撮影・計測をまとめています。作業別に `npm run task:start -- 42 npc-smith` で新しい場所を作れます。`npm run inspect -- npc smith --json` で対象と編集先を調べ、`npm run verify -- --plan` で試験の予定を確認します。
+
 | 命令 | すること |
 | --- | --- |
 | `npm ci` | 開発用の部品を入れる（最初に1回） |
@@ -57,7 +59,7 @@
 | `generator/packs.mjs` `textcheck.mjs` | パックの作成と、画面に出す文字の検査 |
 | `generator/art/` | モデル・アイコン・動き・粒子の絵 |
 | `generator/lib/` | ワールドの保存形式（LevelDB・NBT）、乱数、ブロックの検証、明かりの計算 |
-| `src/scripts/data/` | 物語・住人・敵・職業・装備・地方の表。文章と数値はここ。住人の日課は `life.js`、立ち話は `chats.js`、言葉の読みは `yomi.js` |
+| `src/scripts/data/` | 物語・住人・敵・職業・装備・地方の表。文章と数値はここ。台詞と日課は `npcs/住人ID.js`、頼みごとは `quests/依頼ID.js`、立ち話は `chats/`、言葉の読みは `yomi.js` |
 | `src/scripts/core/` | 戦闘、能力値、保存、画面、見た目と音、共通の部品 |
 | `src/scripts/systems/` | 迷宮の進行、敵のAI、住人の暮らし、会話、店、物語の場面、ワープなど |
 | `src/scripts/bosses/` | ボス戦の進行と技 |
@@ -82,12 +84,12 @@
 - **敵の弾**: 本体の弾は当たっても効かせられない。`core/combat.js` の `shoot` を使う。
 - **ダメージ**: `beforeEvents.entityHurt` の中で読む体力は、すでに引かれた値。ダメージはすべて `strike` と `hurtPlayer` を通す。
 - **配置**: 住人と仕掛けは `systems/entities.js` の `define` で置く。足りなければ出し、重複は消してくれる。
-- **住人の居場所**: 住人は日課で歩いていて、決まった所にはいない。いまの場所は `core/where.js` の `whereIs`、日課は `data/life.js`。日課や居場所を変えたら `npm run check` の「住人の一日」で確かめる（[しくみ](docs/architecture.md#住人の暮らし)）。
+- **住人の居場所**: 住人は日課で歩いていて、決まった所にはいない。いまの場所は `core/where.js` の `whereIs`、日課は `data/npcs/住人ID.js` の `life`。日課や居場所を変えたら `npm run check` の「住人の一日」で確かめる（[しくみ](docs/architecture.md#住人の暮らし)）。
 - **例外**: くり返しや遅らせる処理は `core/util.js` の `every`・`later`・`script`・`safe` を使う。例外が起きてもゲームは止まらず、試験では不合格になる。
 
 ## 6. 直したあと
 
-1. `npm run format`、（必要なら）`npm run build`、`npm run docs`、`npm run check` を、この順に通す。仕様書の手で書いた文（`tools/docs/pages/`）が、変えた所と合っているかも読み返す。
+1. `npm run format`、（必要なら）`npm run build`、`npm run docs`、`npm run check` を、この順に通す。仕様書のHTMLはGitに加えない。仕様書の手で書いた文（`tools/docs/pages/`）が、変えた所と合っているかも読み返す。
 2. 関係する試験を動かす。不具合を直したときは、それを見つけられる試験か検査を足し、直す前に戻すと不合格になることを確かめる。
 3. 形を変えたら `npm run preview` で絵を見る。地形を変えたら `npm run compare` で、思った所だけが変わったかを見る。
 4. 遊ぶ人に関わる変更は [CHANGELOG.md](CHANGELOG.md) の「次の版」に書く。

@@ -46,7 +46,7 @@ export function stubGame(more = {}) {
   register(
     js(`const M = ${JSON.stringify(map)};
 // src/debug のスクリプトは、作るときに src/scripts と同じ所へ置かれる。import も、その場所から見て書いてある
-const near = (s, c) => (/\\/src\\/debug\\//.test(c.parentURL) && s !== './debug.js' ? s.replace('./', '../scripts/') : s);
+const near = (s, c) => (/\\/src\\/debug\\//.test(c.parentURL) && !s.startsWith('./debug') ? s.replace('./', '../scripts/') : s);
 export const resolve = (s, c, next) => (M[s] ? { url: M[s], shortCircuit: true } : next(near(s, c), c));`),
   );
 }

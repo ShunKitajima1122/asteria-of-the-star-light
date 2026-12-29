@@ -25,7 +25,7 @@
 ```
 git clone https://github.com/ShunKitajima1122/asteria-of-the-star-light.git
 cd asteria-of-the-star-light
-npm ci
+npm run setup
 npm run build
 npm run check
 ```
@@ -35,13 +35,17 @@ npm run check
 
 | 命令 | すること | かかる時間 |
 | --- | --- | --- |
+| `npm run dev` | 保存したら試遊ワールドと仕様書を更新 | 変更による |
+| `npm run verify` | 変更に合わせて点検と試験を選ぶ | 変更による |
+| `npm run trial` | 自動で印を付けた試遊ワールドを作る | 約1分 |
+| `npm run review` | 画像、地形、会話などを比較する | 変更による |
 | `npm run build` | 世界・パック・ガイドをすべて作り直す | 30秒 |
 | `npm run build -- --trial 印` | 自分用や確認用のワールドを作る（名前に印が付き、配布版と混ざりません。手帳に[デバッグ機能](docs/testing.md#デバッグ機能)が付きます） | 30秒 |
 | `npm run check` | 書式、存在しない命令や音の名前、画面に出せない文字などを調べる | 5秒 |
 | `npm test` | 公式サーバーの中で、自動プレイの試験をすべて行う（[準備が必要です](docs/testing.md#npm-test)） | 5〜20分 |
 | `npm run preview -- models` | モデル・アイコン・地形を、ゲームを開かずに絵にする | 数秒 |
 | `npm run compare -- 前の版のフォルダー` | 前の版と違うブロックやファイルを一覧にする | 2秒 |
-| `npm run docs` | [仕様書](docs/spec.html)を、いまのコードから作り直す | 4秒 |
+| `npm run docs` | [仕様書](https://shunkitajima1122.github.io/asteria-of-the-star-light/spec.html)を、いまのコードから作り直す | 4秒 |
 | `npm run format` | コードの書式をそろえる | 2秒 |
 | `npm run package` | 配布ページにのせる物（ワールド・説明文・画像）を、1つのフォルダーにまとめる（作者向け） | 3秒 |
 
@@ -49,12 +53,12 @@ npm run check
 
 ## 変えたいものと場所
 
-いまの内容（台詞、日課、敵の能力、宝箱の中身など）は、[仕様書](https://shunkitajima1122.github.io/asteria-of-the-star-light/)で一覧にしています。物語の結末や謎解きの答えまで書いてあるので、先に遊ぶことをおすすめします。元のファイルは `docs/spec.html` で、取り出したフォルダーの中の物をブラウザーで開いても読めます。
+いまの内容（台詞、日課、敵の能力、宝箱の中身など）は、[仕様書](https://shunkitajima1122.github.io/asteria-of-the-star-light/)で一覧にしています。物語の結末や謎解きの答えまで書いてあるので、先に遊ぶことをおすすめします。手もとでは `npm run build` と `npm run docs` のあと、`docs/spec.html` をブラウザーで開いても読めます。
 
 | 変えたいもの | 場所 |
 | --- | --- |
-| 物語・クエスト・報酬 | `src/scripts/data/quests.js` |
-| 住人のセリフ | `src/scripts/data/npcs.js`、立ち話は `src/scripts/data/chats.js` |
+| 本編・報酬、個々の頼みごと | `src/scripts/data/quests.js`、`quests/` |
+| 住人の台詞と日課、立ち話 | `src/scripts/data/npcs/`、`src/scripts/data/chats/` |
 | 住人の日課 | `src/scripts/data/life.js`（[決まり](docs/architecture.md#住人の暮らし)） |
 | 敵やボスの強さ | `src/scripts/data/enemies.js` |
 | 職業・スキル | `src/scripts/data/classes.js` |
@@ -70,6 +74,7 @@ npm run check
 
 | 文書 | 内容 |
 | --- | --- |
+| [共同開発の進め方](docs/development.md) | 作業場所を分ける、関連する表を調べる、ひな形を作る、試験・画像比較・撮影・戦闘計測を行う |
 | [参加の手引き](CONTRIBUTING.md) | 不具合の知らせ方と、直してから提案するまでの手順 |
 | [利用条件](LICENSE.md) | 自由にできることと、禁止されていること |
 | [AGENTS.md](AGENTS.md) | AI向けの説明書（Claude CodeやCodexなどが自動で読みます） |

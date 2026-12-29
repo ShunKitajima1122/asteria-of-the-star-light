@@ -83,10 +83,10 @@
 | 決めること | 場所 |
 | --- | --- |
 | どこに、立つ・座る・眠る所があるか（居場所） | 建物を描く所。`rooms.mjs` の `spot`・`seat`・`bed` などで名前を付ける |
-| だれが、いつ、どの居場所で、何をするか（日課） | `src/scripts/data/life.js` の `LIFE` |
+| だれが、いつ、どの居場所で、何をするか（日課） | `src/scripts/data/npcs/住人ID.js` の `life` を `life.js` に集める |
 | 居場所どうしを結ぶ道 | `generator/life.mjs` が、できた地形から計算して `mapdata.json` に書く |
-| 会話 | `src/scripts/data/npcs.js`。本編の話（`talk`）、起きたことへの話（`news`）、いまいる所の話（`now`）、世間話（`chat`）の順に選ばれる |
-| 立ち話、灯守を迎える場面、朝の歌 | `src/scripts/data/chats.js` |
+| 会話 | `src/scripts/data/npcs/住人ID.js` の `npc`。本編の話（`talk`）、起きたことへの話（`news`）、いまいる所の話（`now`）、世間話（`chat`）の順に選ばれる |
+| 立ち話、灯守を迎える場面、朝の歌 | `src/scripts/data/chats/` と `src/scripts/data/chats.js` |
 | 頼みごとや星灯のあとに変わる、街のブロック | 建物を描く所の `turn`。何が起きたら変わるかを名前（`lamp2`・`gift_toto` など）で書く |
 | 大通りの洗濯ひもと、下がる物 | 張る所と並び順は `generator/yards.mjs` の `clothesline`。下がる物の絵は `generator/art/icons.mjs` の `LINE` |
 | 街灯を回る順と、時刻ごとに消えている街灯 | `src/scripts/data/life.js` の `PLAZA`・`AVENUE`・`OUT`。街灯の位置は、`squares.mjs` が `mapdata.json` に書く |

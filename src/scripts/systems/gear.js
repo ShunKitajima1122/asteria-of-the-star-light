@@ -23,9 +23,9 @@ export function giveBook(p) {
 }
 const SLOT = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, EquipmentSlot.Feet];
 /** force=true で説明文も含めて作り直す */
-export function gearSync(p, force) {
+export function gearSync(p, force, appearance = undefined) {
   const r = P(p),
-    d = r.d;
+    d = appearance ?? r.d;
   if (!d.cls) return;
   const c = inv(p),
     s = S(p),

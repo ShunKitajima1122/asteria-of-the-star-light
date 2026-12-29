@@ -105,3 +105,17 @@ test('範囲外のパス、名前の重複、途切れたZIPは受け付けな�
     assert.throws(() => openZip(fixture({ extra: { [name]: 'x' } })));
   assert.throws(() => openZip(fixture().subarray(0, -1)));
 });
+test('一度更新したワールドの照明用パックは公式の内容がそろう場合だけ次の版に引き継ぐ', async () => {
+  const src = await inspect(fixture(), release);
+  const bytes = new Uint8Array(await (await upgrade(src, sample)).arrayBuffer());
+  const ice = {
+    uuid: JSON.parse(patch.helper['manifest.json']).header.uuid,
+    files: Object.fromEntries(
+      Object.entries(patch.helper).map(([f, s]) => [f, createHash('sha256').update(s).digest('hex')]),
+    ),
+  };
+  const future = { ...release, to: '99.0.0', legacy: { ...release.legacy, ice, sameMap: [release.to] } };
+  assert.equal((await inspect(bytes, future)).active.BP.length, 2);
+  ice.files['scripts/main.js'] = 'invalid';
+  await assert.rejects(inspect(bytes, future), /配布版と内容/);
+});
