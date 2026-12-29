@@ -6332,6 +6332,7 @@ mark {
 <ul>
 <li>剣士が受け流している間は0.3倍、「鉄壁の誓い」の間は0.5倍です。両方なら、掛け合わせます。</li>
 <li>1度当たると、10ティックの間は次の攻撃を受けません。</li>
+<li>ノクスの大技は、当たればかならず倒れます（威力の代わりに <code>FATAL</code> を渡します）。受け流し・誓い・当たったあとの10ティックでは防げず、スキルの無敵だけが効きます。</li>
 <li>敵が近づいてなぐる攻撃は、ふつうの敵が×1、ボスが×0.5です。</li>
 <li>高い所から落ちたときの傷は半分、火と溶岩は0.7倍です。</li>
 </ul>
@@ -6351,6 +6352,7 @@ mark {
 </tbody></table></div>
 <ul>
 <li>円と線には、ふちに0.25マスの余りがあります。</li>
+<li>扇は、使った所から1マスの中では、向きに関係なく当たります。舞台の片側をうめる180度の扇だけは、さかいめの外では当たりません。</li>
 <li>高さが3.4マスより離れていれば当たりません。ボスの技は、5.5マスまで当たります。</li>
 </ul>
 <h3 id="foes/倒したとき">倒したとき</h3>
@@ -6497,12 +6499,14 @@ mark {
 </ol>
 <p>技は「使うとき」に合う物から、「選ばれやすさ」の数に比べて選びます。同じ技を続けては使いません。ねらうのは、72%がいちばん近い人、残りはでたらめに選んだ人です（<code>bosses/index.js</code> と <code>bosses/common.js</code>）。</p>
 <ul>
-<li>大技のあと、ボスはひざをつきます。その間は、受けるダメージが増え、画面の下に「今だ! 一気に攻めこめ!」と出ます。ノクスは、別の決まりで守りがくずれます。</li>
+<li>大技のあと、ボスはひざをつきます。その間は、受けるダメージが増え、画面の下に「今だ! 一気に攻めこめ!」と出ます。ノクスは、灯籠をともし直されたときや、闇が過ぎたあとにも、ひざをつきます。</li>
 <li>アヌビルの石柱とフェンリスの氷の柱は、しばらく舞台に残り、通りぬけられません。ボスが歩いてぶつかると、砕けます。</li>
 <li>アヌビル・フェンリス・ゼフィルが呼ぶ手下の数は、表の数まで補います。仲間が1人増えるごとに2体多くなり、多くて14体です。レベルはボスより2つ低く、経験値は10分の1で、お金と素材は落としません。</li>
 <li>ヴォルガの舞台は、段階が進むたびに、ふちから溶岩に変わります。戦いが終わるまで、元に戻りません。溶岩に0.5秒立っていると×0.8の傷を受け、そのあとも0.5秒ごとに受けます。</li>
 <li>技の間も続く攻撃（フェンリスの群れの幻、ヴォルガの噴石、ゼフィルの残影と飛剣）は、よける道のせまい技の間は、止まるか、人から離れた所にだけ落ちます。</li>
-<li>ノクスのほかの5体の技は、予兆に気づくまで8ティックかかっても、走ってよけられる長さにしてあります（<code>tools/check/dodge.mjs</code>）。弾と衝撃波は、この計算に入っていません。</li>
+<li>どのボスの技も、予兆に気づくまで8ティックかかっても、走ってよけられる長さにしてあります（<code>tools/check/dodge.mjs</code>）。弾と衝撃波は、この計算に入っていません。</li>
+<li>ノクスの技の予兆は、相手のいる所から外へ出るまでの長さに合わせて、ぎりぎりの長さになります（<code>bosses/common.js</code> の <code>just</code>）。見てすぐに走れば間に合い、歩いたり迷ったりすると当たります。ゼフィルの影わたりも、壁ぎわでは同じように延びます。</li>
+<li>ノクスの赤い予兆は、当たればかならず倒れる大技だけに使います。ほかの技は紫です。大技は、見出しと声で知らせてから出します。その間は、なぐる攻撃・弾・手下の攻撃を止めます。走り出る人を、押しもどさないようにするためです。</li>
 <li>舞台から落ちた人は、×0.7のダメージを受けて、舞台に引き戻されます。</li>
 <li>遅れて来た仲間や、倒れて戻った人は、閉じた扉に近づくか、光のゲートに触れると、中へ入れます。</li>
 <li>途中で人数が変わると、体力も変わります。残りの割合はそのままです。</li>
@@ -6811,7 +6815,8 @@ mark {
 <p class="up"><a href="#foes">敵とボス</a></p>
 <h1>夜喰いノクス</h1>
 <div class="stage"><i class="pic b-nox" aria-hidden="true"></i></div>
-<p>星を喰らい、朝を奪った者です。舞台の四隅に、星の灯籠が4つあります。段階が変わるたびに灯籠を消して闇をまとうので、触れて火をともし直します。体力がなくなると、30ティック後に真体が現れます。</p>
+<p>星を喰らい、朝を奪った者です。どのボスよりも強くしてあります。ふつうの技は、見てすぐに走りださないと間に合いません。大技の「影の檻」と「夜の牙」は、当たればかならず倒れます。</p>
+<p>舞台の四隅に、星の灯籠が4つあります。段階が変わるたびに灯籠を消して闇をまとうので、夜が満ちる前に、触れて火をともし直します。4つを走って回ると、およそ15秒です。体力がなくなると、30ティック後に真体が現れます。</p>
 <dl class="facts">
 <div><dt>鍵</dt><dd><code>boss_nox</code></dd></div>
 <div><dt>場所</dt><dd><a href="#dungeon-castle">常夜の城</a></dd></div>
@@ -6829,22 +6834,23 @@ mark {
 <div class="scroll"><table>
 <thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th class="l">変わり目にすること</th><th class="l">変わり目の攻撃</th></tr></thead>
 <tbody>
-<tr><td class="n">1</td><td class="s">100%〜70%</td><td class="n">10</td><td class="l">（はじまり）</td><td class="l"></td></tr>
-<tr><td class="n">2</td><td class="s">70%〜35%</td><td class="n">8</td><td class="l">四つの灯籠が消え、受けるダメージが0.12倍になる。四つともすか、45秒たつまで、弾・円・線をくり返す。解けると5.5秒、1.35倍になる</td><td class="l"><span class="atk shot">弾 速さ0.42・×0.8</span><span class="atk circle">円 半径2.4・予兆22・×1.2</span><span class="atk line">線 長さ21・左右1.2・予兆22・×1.3</span></td></tr>
-<tr><td class="n">3</td><td class="s">35%〜0%</td><td class="n">6</td><td class="l">同じ</td><td class="l"><span class="atk shot">弾 速さ0.42・×0.8</span><span class="atk circle">円 半径2.4・予兆22・×1.2</span><span class="atk line">線 長さ21・左右1.2・予兆22・×1.3</span></td></tr>
+<tr><td class="n">1</td><td class="s">100%〜70%</td><td class="n">8</td><td class="l">（はじまり）</td><td class="l"></td></tr>
+<tr><td class="n">2</td><td class="s">70%〜35%</td><td class="n">5</td><td class="l">四つの灯籠が消え、受けるダメージが0.12倍になる。ともし終わるまで、弾・円・線をくり返す。35秒のうちに四つともともせば、5.5秒ひざをつき、受けるダメージが1.35倍になる。ともせないと夜が満ちて、全員がかならず倒れる</td><td class="l"><span class="atk shot">弾 速さ0.42・×1.3</span><span class="atk circle">円 半径3.6・予兆26・×2</span><span class="atk line">線 長さ21・左右1.8・予兆24・×2</span><span class="atk hit">灯籠を四つともせないまま、夜が満ちると・かならず倒れる</span></td></tr>
+<tr><td class="n">3</td><td class="s">35%〜0%</td><td class="n">3</td><td class="l">同じ</td><td class="l"><span class="atk shot">弾 速さ0.42・×1.3</span><span class="atk circle">円 半径3.6・予兆26・×2</span><span class="atk line">線 長さ21・左右1.8・予兆24・×2</span><span class="atk hit">灯籠を四つともせないまま、夜が満ちると・かならず倒れる</span></td></tr>
 </tbody></table></div>
 <h2>技</h2>
 <div class="scroll"><table>
-<thead><tr><th>技</th><th class="n">選ばれやすさ</th><th class="s">使うとき</th><th class="l">攻撃</th><th class="s">技の長さ</th><th class="l">説明</th></tr></thead>
+<thead><tr><th>技</th><th class="s">選ばれやすさ</th><th class="l">使うとき</th><th class="l">攻撃</th><th>技の長さ</th><th class="l">説明</th></tr></thead>
 <tbody>
-<tr><td><b>うず</b> <code>spiral</code></td><td class="n">3</td><td class="s">9マスより近い</td><td class="l"><span class="atk shot">弾 速さ0.42・×0.55・48→63→104発</span></td><td class="s">64→84→104</td><td class="l">少しずつ向きを変えながら、いくつかの向きへ同時に弾を放つ</td></tr>
-<tr><td><b>夜の呪い</b> <code>curse</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径2.4・予兆16・×1.1・4→5→6回</span></td><td class="s">42→51→60</td><td class="l">全員の足もとに、続けて円が出る</td></tr>
-<tr><td><b>夜の手</b> <code>hands</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk line">線 長さ40・左右1.2・予兆20・×1.3・6→9→12本</span></td><td class="s">38→54→70</td><td class="l">相手のいる所を通る線と、その両側5マスの線</td></tr>
-<tr><td><b>追う影</b> <code>orbs</code></td><td class="n">4</td><td class="s">5マスより遠い</td><td class="l"><span class="atk shot">追う弾 速さ0.45・×1.6・4→5→6発</span></td><td class="s">48→60→72</td><td class="l">相手を追い続ける弾。4人まで、全員をねらう</td></tr>
-<tr><td><b>入れかわり</b> <code>swap</code></td><td class="n">3</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径5・予兆15・×1.5</span><span class="atk ring">輪 5〜10マス・予兆16・×1.4</span></td><td class="s">37</td><td class="l">いちばん遠い人の4マス先へ現れ、まわりの円、続けて外側の輪</td></tr>
-<tr><td><b>夜渡り</b> <code>rift</code></td><td class="n">7</td><td class="s">4マスより遠い</td><td class="l"><span class="atk circle">円 半径3.2・予兆27・×1・3→4→5回</span><span class="atk cone">扇 90度・半径6・予兆17・×1.3・3→4→5回</span><span class="atk circle">円 半径5.5・予兆21・×1.6</span></td><td class="s">83→102→121</td><td class="l">相手のすぐそばへ現れて斬る。去った所には影が残り、あとから破裂する。さいごに、まわりを大きく打つ</td></tr>
-<tr><td><b>影の檻</b> <code>cage</code></td><td class="n">4</td><td class="s">5マスより遠い</td><td class="l"><span class="atk ring">輪 3.6〜8.2マス・予兆24・×1.3・4→5→6回</span><span class="atk shot">弾 速さ0.5・×1.4・3→4→6発</span><span class="atk circle">円 半径4.2・予兆24・×1.7</span></td><td class="s">90→104→118</td><td class="l">いちばん遠い人を輪で囲み、離れた所から中へ弾を撃つ。輪が消えたあと、内側が破裂する</td></tr>
-<tr><td><b>夜の大鎌</b> <code>cleave</code></td><td class="n">4</td><td class="s">13マスより近い</td><td class="l"><span class="atk cone">扇 180度・半径13・予兆22・×1.45・2→3→4回</span></td><td class="s">52→75→98</td><td class="l">半円を払う。左右を入れかえるので、反対の側へ回りこんでよける</td></tr>
+<tr><td><b>うず</b> <code>spiral</code></td><td class="s">4</td><td class="l">10マスより近い</td><td class="l"><span class="atk circle">円 半径9・予兆26〜35・×2.6</span><span class="atk shot">弾 速さ0.46・×1.2・24→36→64発</span></td><td>58〜67→74〜83→90〜99</td><td class="l">まわりの影を吸いこんで大きくはじけ、続けて、少しずつ向きを変えながら弾を放つ</td></tr>
+<tr><td><b>夜の呪い</b> <code>curse</code></td><td class="s">4</td><td class="l">いつでも</td><td class="l"><span class="atk circle">円 半径4.2・予兆28・×2.2・5→7→9回</span></td><td>90→122→154</td><td class="l">全員に、続けて円が出る。いる所と、走っていく先を、代わるがわるねらう</td></tr>
+<tr><td><b>夜の手</b> <code>hands</code></td><td class="s">4</td><td class="l">いつでも</td><td class="l"><span class="atk line">線 長さ40・左右4.2・予兆28〜29・×2.3・9→12→15本</span></td><td>80〜83→104〜107→128〜130</td><td class="l">舞台を横切る3本の線が、向きを変えながら続く。いる所と、走っていく先を、代わるがわるねらう</td></tr>
+<tr><td><b>入れかわり</b> <code>swap</code></td><td class="s">5</td><td class="l">いつでも</td><td class="l"><span class="atk circle">円 半径8.5・予兆32〜38・×2.4</span><span class="atk ring">輪 4〜17マス・予兆22・×2.4</span><span class="atk circle">円 半径8.5・予兆32・×2.6・段階2から</span></td><td>52→84〜90→84</td><td class="l">いちばん遠い人のそばへ現れ、まわりの円、続けて外側の輪。段階2からは、さいごにもう一度、まわりの円</td></tr>
+<tr><td><b>夜渡り</b> <code>rift</code></td><td class="s">6</td><td class="l">4マスより遠い</td><td class="l"><span class="atk circle">円 半径3.8・予兆33・×2・3→4→5回</span><span class="atk cone">扇 120度・半径10.5・予兆30〜31・×2.3・3→4→5回</span><span class="atk circle">円 半径9・予兆25・×2.8</span></td><td>129〜130→161〜163→193〜196</td><td class="l">相手のすぐそばへ現れて、大きく払う。去った所には影が残り、あとから破裂する。さいごに、まわりを大きく打つ</td></tr>
+<tr><td><b>夜の大鎌</b> <code>cleave</code></td><td class="s">5</td><td class="l">13マスより近い</td><td class="l"><span class="atk cone">扇 180度・半径16・予兆26〜35・×2.5・2→3→4回</span></td><td>62〜78→89〜112→116〜146</td><td class="l">半円を払う。左右を入れかえるので、反対の側へ回りこんでよける。すぐそばの相手には、ノクスの後ろまで届く</td></tr>
+<tr><td><b>影の檻</b> <code>cage</code></td><td class="s">6</td><td class="l">4マスより遠い、前に使ってから22秒あと、戦いが始まってから10秒あと</td><td class="l"><span class="atk ring">輪 3.6〜8.6マス・予兆24・×2.2・4→5→6回</span><span class="atk shot">弾 速さ0.5・×1.8・3→5→6発</span><span class="atk circle">円 半径12・予兆62・かならず倒れる</span></td><td>176→190→204</td><td class="l">大技。いちばん遠い人を輪で囲み、離れた所から中へ弾を撃つ。さいごの輪が消えると、檻ごとにぎりつぶす。そのあと2秒ひざをつき、受けるダメージが1.3倍になる</td></tr>
+<tr><td><b>夜の牙</b> <code>fangs</code></td><td class="s">6</td><td class="l">前に使ってから22秒あと、戦いが始まってから10秒あと</td><td class="l"><span class="atk cone">舞台の片側・予兆30〜52・かならず倒れる・1→1→2回</span></td><td>115→115→148〜170</td><td class="l">大技。床から巨大な牙が突き出て、舞台の片側をかみくだく。安全な側とのさかいめは、いちばん奥にいる人から9.5マスほどの所。段階3では、続けて反対の側も。そのあと2秒ひざをつき、受けるダメージが1.3倍になる</td></tr>
+<tr><td><b>撃ち返す影</b> <code>chase</code></td><td class="s">52→44→36ごと</td><td class="l">10マスより遠い</td><td class="l"><span class="atk shot">追う弾 速さ0.5・×1.8</span></td><td>0</td><td class="l">離れた所から攻撃してきた人へ、3秒の間、追う弾を撃ち返す。ほかの技の間も止まらない。大技の間と、灯籠が消えている間は、撃たない</td></tr>
 </tbody></table></div>
 <h2>台詞</h2>
 <div class="scroll"><table class="talk">
@@ -6854,10 +6860,8 @@ mark {
 <tr><td class="s"></td><td>星は冷たくて甘い。灯守の灯は……もっと甘い。</td></tr>
 <tr><td class="s"></td><td>さあ、小さな灯よ。夜の底へおいで。</td></tr>
 <tr><td class="s">段階2になるとき</td><td>ふっ……ほら、もう暗い。</td></tr>
-<tr><td class="s"></td><td>ぐっ……その光を消せ……!</td></tr>
 <tr><td class="s">段階3になるとき</td><td>まだともすのか。何度でも喰ってやる。</td></tr>
-<tr><td class="s"></td><td>ぐっ……その光を消せ……!</td></tr>
-<tr><td class="s">画面の下に出る助言</td><td>弾のすき間を歩いて抜けよう</td></tr>
+<tr><td class="s">画面の下に出る助言</td><td>床が光ったら、すぐ走れ! 赤い光は、当たれば倒れる</td></tr>
 </tbody></table></div>
 <nav class="turn"><a href="#boss-zephyr">← 常夜の騎士ゼフィル</a><a href="#boss-nox2">夜喰いノクス・真体 →</a></nav>
 </section>
@@ -6865,7 +6869,7 @@ mark {
 <p class="up"><a href="#foes">敵とボス</a></p>
 <h1>夜喰いノクス・真体</h1>
 <div class="stage"><i class="pic b-nox2" aria-hidden="true"></i></div>
-<p>歩きませんが、床へ沈んで、べつの所から現れます。離れた所から攻撃してくる人には、技の間も、追う弾を撃ち返します。段階が進むと、予兆が短くなり、床の技に、足もとの円と弾が重なります。経験値とお金は、ここでまとめてもらえます。倒すと、<a href="#story/結末">結末</a>へ進みます。</p>
+<p>歩きませんが、床へ沈んで、べつの所から現れます。離れた所から攻撃してくる人には、技の間も、追う弾を撃ち返します。段階が進むと、技のあとの間が短くなり、床の技に、足もとの円と弾が重なります。大技の「喰らった星」と「夜の牙」、変わり目の「世界を呑む闇」は、当たればかならず倒れます。経験値とお金は、ここでまとめてもらえます。倒すと、<a href="#story/結末">結末</a>へ進みます。</p>
 <dl class="facts">
 <div><dt>鍵</dt><dd><code>boss_nox2</code></dd></div>
 <div><dt>場所</dt><dd><a href="#dungeon-castle">常夜の城</a></dd></div>
@@ -6883,26 +6887,27 @@ mark {
 <div class="scroll"><table>
 <thead><tr><th class="n">段階</th><th class="s">残りの体力</th><th class="n">技のあとの間</th><th class="l">変わり目にすること</th><th class="l">変わり目の攻撃</th></tr></thead>
 <tbody>
-<tr><td class="n">1</td><td class="s">100%〜75%</td><td class="n">12</td><td class="l">（はじまり）</td><td class="l"></td></tr>
-<tr><td class="n">2</td><td class="s">75%〜50%</td><td class="n">10</td><td class="l">「世界を呑む闇」。灯籠がすべて消え、受けるダメージが0.4倍になる。7.5秒後、ともした灯籠の4.8マス以内にいない人へ大きなダメージ。そのあと4.5秒、受けるダメージが1.25倍になる</td><td class="l"><span class="atk hit">火のある灯籠のそばにいないと・×3.4</span></td></tr>
-<tr><td class="n">3</td><td class="s">50%〜25%</td><td class="n">8</td><td class="l">同じ。待っている間も、足もとに円が出る</td><td class="l"><span class="atk circle">円 半径2・予兆24・×1.1・2回</span><span class="atk hit">火のある灯籠のそばにいないと・×3.4</span></td></tr>
-<tr><td class="n">4</td><td class="s">25%〜0%</td><td class="n">5</td><td class="l">同じ</td><td class="l"><span class="atk circle">円 半径2・予兆24・×1.1・2回</span><span class="atk hit">火のある灯籠のそばにいないと・×3.4</span></td></tr>
+<tr><td class="n">1</td><td class="s">100%〜75%</td><td class="n">8</td><td class="l">（はじまり）</td><td class="l"></td></tr>
+<tr><td class="n">2</td><td class="s">75%〜50%</td><td class="n">6</td><td class="l">「世界を呑む闇」。灯籠がすべて消え、受けるダメージが0.4倍になる。7.5秒後、ともした灯籠の4.8マス以内にいない人は、かならず倒れる。そのあと4.5秒ひざをつき、受けるダメージが1.25倍になる</td><td class="l"><span class="atk hit">ともした灯籠のそばにいないと・かならず倒れる</span></td></tr>
+<tr><td class="n">3</td><td class="s">50%〜25%</td><td class="n">4</td><td class="l">同じ。闇は6.5秒後に来る。待っている間も、足もとに円が出る</td><td class="l"><span class="atk circle">円 半径2.6・予兆24・×2・2回</span><span class="atk hit">ともした灯籠のそばにいないと・かならず倒れる</span></td></tr>
+<tr><td class="n">4</td><td class="s">25%〜0%</td><td class="n">3</td><td class="l">同じ。闇は5.5秒後に来る</td><td class="l"><span class="atk circle">円 半径2.6・予兆24・×2</span><span class="atk hit">ともした灯籠のそばにいないと・かならず倒れる</span></td></tr>
 </tbody></table></div>
 <h2>技</h2>
 <div class="scroll"><table>
-<thead><tr><th>技</th><th>選ばれやすさ</th><th class="s">使うとき</th><th class="l">攻撃</th><th>技の長さ</th><th class="l">説明</th></tr></thead>
+<thead><tr><th>技</th><th>選ばれやすさ</th><th>使うとき</th><th class="l">攻撃</th><th>技の長さ</th><th class="l">説明</th></tr></thead>
 <tbody>
-<tr><td><b>夜の波</b> <code>waves</code></td><td>3</td><td class="s">いつでも</td><td class="l"><span class="atk shock">衝撃波 23マスまで・×0.75・4→5→6→7回</span><span class="atk circle">円 半径2.2・予兆19→18→17・×0.95・段階2から・2回</span></td><td>94→104→110→112</td><td class="l">舞台の外まで届く衝撃波が、続けて来る</td></tr>
-<tr><td><b>星くず</b> <code>stars</code></td><td>4</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径2.4・予兆20→19→18→17・×1.1・16→22→28→34回</span></td><td>70→94→90→108</td><td class="l">3つに1つは相手の足もと、ほかはそのまわりに落ちる</td></tr>
-<tr><td><b>夜の柱</b> <code>rays</code></td><td>4</td><td class="s">いつでも</td><td class="l"><span class="atk line">線 長さ21・左右1.3・予兆20→19→18→17・×1.3・24→30→36→42本</span><span class="atk shot">弾 速さ0.5・×0.75・段階2から・2→3→3発</span><span class="atk circle">円 半径2.2・予兆19→18→17・×0.95・段階2から・1→2→2回</span></td><td>70→81→90→97</td><td class="l">6本の線が、20度ずつ回っていく。はじめの1本は、いちばん遠い人へ向く</td></tr>
-<tr><td><b>弾の雨</b> <code>storm</code></td><td>1.5</td><td class="s">9マスより近い</td><td class="l"><span class="atk shot">弾 速さ0.4・×0.4・72→96→120→144発</span></td><td>78→104→130→156</td><td class="l">全部の向きへ、続けて放つ</td></tr>
-<tr><td><b>大きな爪</b> <code>claws</code></td><td>7</td><td class="s">5マスより遠い</td><td class="l"><span class="atk cone">扇 44度・半径16・予兆26→25→24→23・×1.9・3→3→4→4回</span><span class="atk circle">円 半径2.2・予兆19→18→17・×0.95・段階2から・1→2→2回</span></td><td>81→78→100→96</td><td class="l">相手をねらい直しながら、前を遠くまで裂く。大きく吹き飛ばす</td></tr>
-<tr><td><b>しもべ</b> <code>servants</code></td><td>1.5</td><td class="s">段階2から</td><td class="l"><span class="atk summon"><a href="#foe-night_soldier">常夜の兵士</a>を呼ぶ・2体</span></td><td>24</td><td class="l">常夜の兵士を呼ぶ（3体まで、体力は半分）</td></tr>
-<tr><td><b>夜に沈む</b> <code>dive</code></td><td>8</td><td class="s">4マスより遠い</td><td class="l"><span class="atk circle">円 半径5・予兆28・×1.8</span><span class="atk shock">衝撃波 14マスまで・×0.9</span><span class="atk cone">扇 44度・半径16・予兆26→25→24→23・×1.9</span></td><td>79→78→77→76</td><td class="l">床へ沈み、いちばん遠い人の足もとから突き出る。衝撃波が広がり、続けて爪をのばす。沈んでいる間は、攻撃が当たらない</td></tr>
-<tr><td><b>なぎ払う光</b> <code>beams</code></td><td>4</td><td class="s">いつでも</td><td class="l"><span class="atk sweep">回る光 3本・4.5秒・1秒に40度・予兆26・×1.3・段階2まで</span><span class="atk sweep">回る光 4本・4.5秒・1秒に40度・予兆26・×1.3・段階3から</span><span class="atk circle">円 半径2.2・予兆20→19→18→17・×0.95・3回</span></td><td>110</td><td class="l">自分を中心に、光の筋が回る。よける人の足もとにも、円が出る</td></tr>
-<tr><td><b>喰らった星</b> <code>comet</code></td><td>4</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径5.5・予兆32→31→30→29・×1.85・1→2→2→3回</span><span class="atk shock">衝撃波 14マスまで・×0.9・1→2→2→3回</span><span class="atk shot">弾 速さ0.38・×0.75・7→16→18→30発</span></td><td>39→76→74→108</td><td class="l">大きな星を落とす。落ちた所から、衝撃波と、星のかけらが飛び散る</td></tr>
-<tr><td><b>夜のさざなみ</b> <code>ripples</code></td><td>4</td><td class="s">いつでも</td><td class="l"><span class="atk circle">円 半径5・予兆21→20→19→18・×1.3・2→2〜3→3→3〜4回</span><span class="atk ring">輪 10〜15マス・予兆21→20→19→18・×1.3・2→2〜3→3→3〜4回</span><span class="atk ring">輪 20〜25マス・予兆21→20→19→18・×1.3・2→2〜3→3→3〜4回</span><span class="atk ring">輪 5〜10マス・予兆21→20→19→18・×1.3・2→2〜3→3→3〜4回</span><span class="atk ring">輪 15〜20マス・予兆21→20→19→18・×1.3・2→2〜3→3→3〜4回</span><span class="atk shot">弾 速さ0.5・×0.75・段階3から・3→4発</span><span class="atk circle">円 半径2.2・予兆19→18→17・×0.95・段階2から・2→3→3回</span></td><td>70→81→90→97</td><td class="l">幅5マスの輪が、1つおきに光る。次は、いま光っていない輪の番</td></tr>
-<tr><td><b>撃ち返す影</b> <code>chase</code></td><td>44→38→32→26ごと</td><td class="s">8マスより遠い</td><td class="l"><span class="atk shot">追う弾 速さ0.5・×1.3</span></td><td>0</td><td class="l">離れた所から攻撃してきた人へ、3秒の間、追う弾を撃ち返す。技の間も止まらない。沈んでいる間と、闇が落ちる前からあとの攻めどきまでは、撃たない</td></tr>
+<tr><td><b>夜の波</b> <code>waves</code></td><td>3</td><td>いつでも</td><td class="l"><span class="atk circle">円 半径8・予兆26〜32・×2.6</span><span class="atk shock">衝撃波 23マスまで・×1.6・4→5→6→7回</span><span class="atk circle">円 半径3.4・予兆25・×2・段階2から・2回</span></td><td>106〜112→116〜122→122〜128→124〜130</td><td class="l">まわりを大きく打ち、続けて、舞台の外まで届く衝撃波が来る</td></tr>
+<tr><td><b>星くず</b> <code>stars</code></td><td>5</td><td>いつでも</td><td class="l"><span class="atk circle">円 半径3.4・予兆24・×2.3・10→14→18→22回</span></td><td>94→126→158→190</td><td class="l">足もと、走っていく先、離れた所の順に、続けて落ちる</td></tr>
+<tr><td><b>夜の柱</b> <code>rays</code></td><td>5</td><td>いつでも</td><td class="l"><span class="atk line">線 長さ21・左右3.2・予兆24〜26・×2.4・20→25→30→35本</span><span class="atk shot">弾 速さ0.5・×1.3・段階2から・2→3→3発</span></td><td>92〜100→113〜123→134〜146→155〜169</td><td class="l">5本の線が、まわりへ伸びる。毎回、相手のいる所か、走っていく先へ、1本を向け直す</td></tr>
+<tr><td><b>弾の雨</b> <code>storm</code></td><td>3</td><td>10マスより近い</td><td class="l"><span class="atk circle">円 半径9.5・予兆26〜37・×2.6</span><span class="atk shot">弾 速さ0.42・×1.1・48→72→96→120発</span><span class="atk circle">円 半径3.4・予兆25・×2・2→3→4→5回</span></td><td>78〜89→104〜115→130〜141→156〜167</td><td class="l">まわりを大きく打ち、続けて、全部の向きへ弾を放つ</td></tr>
+<tr><td><b>大きな爪</b> <code>claws</code></td><td>7</td><td>5マスより遠い</td><td class="l"><span class="atk cone">扇 60度・半径32・予兆29〜39・×2.8・3→3→4→4回</span></td><td>93〜113→93〜113→124〜149→124〜149</td><td class="l">前を遠くまで裂き、大きく吹き飛ばす。相手のいる所と、走っていく先を、代わるがわるねらう</td></tr>
+<tr><td><b>しもべ</b> <code>servants</code></td><td>2</td><td>段階2から</td><td class="l"><span class="atk summon"><a href="#foe-night_soldier">常夜の兵士</a>を呼ぶ・3体</span></td><td>24</td><td class="l">常夜の兵士を3体呼ぶ。いる数は、段階ごとに4体、5体、6体まで。体力はふつうの0.4倍</td></tr>
+<tr><td><b>夜に沈む</b> <code>dive</code></td><td>7</td><td>4マスより遠い</td><td class="l"><span class="atk circle">円 半径6・予兆36・×3</span><span class="atk shock">衝撃波 20マスまで・×1.6</span><span class="atk cone">扇 60度・半径32・予兆29・×2.8</span></td><td>87</td><td class="l">床へ沈み、いちばん遠い人の足もとから突き出る。衝撃波が広がり、続けて爪をのばす。沈んでいる間は、攻撃が当たらない</td></tr>
+<tr><td><b>なぎ払う光</b> <code>beams</code></td><td>3</td><td>いつでも</td><td class="l"><span class="atk sweep">回る光 3本・4.5秒・1秒に40度・予兆26・×2.2・段階2まで</span><span class="atk sweep">回る光 4本・4.5秒・1秒に40度・予兆26・×2.2・段階3から</span><span class="atk circle">円 半径3.4・予兆25・×2・4回</span></td><td>114</td><td class="l">自分を中心に、光の筋が回る。よける人の足もとにも、円が出る</td></tr>
+<tr><td><b>夜のさざなみ</b> <code>ripples</code></td><td>5</td><td>いつでも</td><td class="l"><span class="atk circle">輪が並ぶ 1つの幅8.4マス・予兆27〜28・×2.3・4→5→6→7回</span><span class="atk shot">弾 速さ0.5・×1.3・段階3から・3→4発</span></td><td>104〜108→128〜133→152〜158→176〜183</td><td class="l">幅8.4マスの輪が、4マスおきに光る。毎回、相手のいる所が、光る輪のまん中に来る</td></tr>
+<tr><td><b>喰らった星</b> <code>comet</code></td><td>6</td><td>前に使ってから22秒あと、戦いが始まってから10秒あと</td><td class="l"><span class="atk circle">円 半径10・予兆54・かならず倒れる・1→1→2→2回</span><span class="atk shock">衝撃波 24マスまで・×1.6</span><span class="atk shot">弾 速さ0.38・×1.4・7→8→9→10発</span></td><td>128→128→194→194</td><td class="l">大技。相手の所へ、大きな星を落とす。段階3からは、続けて2つ。さいごの1つが落ちた所から、衝撃波と、星のかけらが飛び散る。そのあと2秒ひざをつき、受けるダメージが1.3倍になる</td></tr>
+<tr><td><b>夜の牙</b> <code>fangs</code></td><td>6</td><td>前に使ってから22秒あと、戦いが始まってから10秒あと</td><td class="l"><span class="atk cone">舞台の片側・予兆30〜52・かならず倒れる・2→2→3→3回</span></td><td>148〜162→148〜163→203〜225→197〜211</td><td class="l">大技。床から巨大な牙が突き出て、舞台の片側をかみくだく。続けて、反対の側も。段階3からは3度。安全な側とのさかいめは、いちばん奥にいる人から9.5マスほどの所。そのあと2秒ひざをつき、受けるダメージが1.3倍になる</td></tr>
+<tr><td><b>撃ち返す影</b> <code>chase</code></td><td>44→38→32→26ごと</td><td>8マスより遠い</td><td class="l"><span class="atk shot">追う弾 速さ0.5・×2</span></td><td>0</td><td class="l">離れた所から攻撃してきた人へ、3秒の間、追う弾を撃ち返す。ほかの技の間も止まらない。沈んでいる間と、大技の間、闇が来る前からあとの攻めどきまでは、撃たない</td></tr>
 </tbody></table></div>
 <h2>台詞</h2>
 <div class="scroll"><table class="talk">
@@ -6913,7 +6918,7 @@ mark {
 <tr><td class="s">段階2になるとき</td><td>まずは、灯籠の火からだ。</td></tr>
 <tr><td class="s">段階3になるとき</td><td>足りぬ……もっと、もっとだ!</td></tr>
 <tr><td class="s">段階4になるとき</td><td>なぜだ……なぜ、その灯だけが消えぬ!</td></tr>
-<tr><td class="s">画面の下に出る助言</td><td>波と光は跳び越え、赤い印からは離れよう</td></tr>
+<tr><td class="s">画面の下に出る助言</td><td>波と光は跳び越えろ! 赤い光は、当たれば倒れる</td></tr>
 </tbody></table></div>
 <nav class="turn"><a href="#boss-nox">← 夜喰いノクス</a></nav>
 </section>
@@ -7525,7 +7530,7 @@ mark {
 <li>印は、保存データの <code>flags.frail</code> です。レベル・「体」・装飾品で何を足しても、最大HPは1のままです。</li>
 <li>傷を1つ受けると、大きさにかかわらず倒れます。敵の攻撃のほか、落下・溶岩・火・マグマブロック・サボテン・息切れも同じです。歩いて落ちるだけなら、3段までは傷つきません。</li>
 <li>閉まる扉にはさまれたときだけは、よけようがないので倒れません。</li>
-<li>剣士の受け流しは、敵の攻撃を完全に防ぎます。0.3倍に減らすだけでは、受け流しても倒れるからです。</li>
+<li>剣士の受け流しは、敵の攻撃を完全に防ぎます。0.3倍に減らすだけでは、受け流しても倒れるからです。ノクスの大技だけは、ほかの遊び方と同じで、受け流せません。</li>
 <li>回復する物と守りを高める物は、効きません。手帳の「おまかせで割りふる」も、「体」には点を使いません。</li>
 <li>倒れたときに失う物は、ふつうの遊び方と同じです。</li>
 <li>傷つかない歩き方だけで、すべての目的地へ行って戻れることを、世界を作るたびに調べます（<code>generator/walk.mjs</code>）。</li>

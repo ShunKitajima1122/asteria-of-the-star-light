@@ -1,4 +1,4 @@
-// 点検: npm run check   (先に npm run build。10秒ほどで終わる)
+// 点検: npm run check   (先に npm run build。30秒ほどで終わる)
 //   書式・型・パックの中の参照・粒子・スクリプトの読み込み・仕様書・リポジトリの中身を調べ、1つでも問題があれば失敗で終わる
 //   本体のファイルと照らし合わせて名前の一覧を更新する: npm run check -- --vanilla "<本体のリソースパックのフォルダー>"
 import fs from 'fs';

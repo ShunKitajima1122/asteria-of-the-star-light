@@ -4,7 +4,8 @@ import * as NOTE from './notes.mjs';
 import { code, facts, h, join, link as goto, part, pic, row, table } from './html.mjs';
 import { dungeon, fix, foe as link, light, mat, num, pct, region } from './text.mjs';
 import { bossLines } from './lines.mjs';
-const { ENEMIES, BOSSES, SPAWNS, LIGHTS, DUNGEONS, base } = DATA;
+const { ENEMIES, BOSSES, SPAWNS, LIGHTS, DUNGEONS, base } = DATA,
+  { FATAL } = await import('../../src/scripts/core/combat.js');
 /** 絵つきの名前 */
 const tag = k => h`${pic(`e-${k}`)}<b>${ENEMIES[k].name}</b>`;
 
@@ -23,7 +24,7 @@ const KEYS = {
   },
   // 人数などから計算した長さには、端数がある。走る線の速さは、距離で変わるので、走るかどうかだけを見る
   round = (x, v) => (x === 'speed' && v ? 1 : typeof v === 'number' ? fix(v, 1) : v),
-  kind = o => [o.k, ...KEYS[o.k].map(x => round(x, o[x])), o.mult].join(),
+  kind = o => (o.band ? ['band', o.band, o.mult] : [o.k, ...KEYS[o.k].map(x => round(x, o[x])), o.mult]).join(),
   key = o => [kind(o), o.delay].join();
 /** 1回の記録を、同じ攻撃ごとに数える */
 function tally(log) {
@@ -57,9 +58,11 @@ function times(by, unit) {
   ].filter(Boolean);
 }
 function shape(g, who) {
+  if (g.band) return `輪が並ぶ 1つの幅${g.band}マス`;
   if (g.k === 'circle') return `円 半径${g.r}`;
   if (g.k === 'ring') return `輪 ${g.r0}〜${g.r1}マス`;
   if (g.k === 'line') return `${g.speed ? '走る線' : '線'} 長さ${range(g.long)}・左右${fix(g.w, 1)}`;
+  if (g.side) return '舞台の片側';
   if (g.k === 'cone') return `扇 ${g.ang}度・半径${g.r}`;
   if (g.k === 'shock') return `衝撃波 ${range(g.long)}マスまで`;
   if (g.k === 'sweep') return `回る光 ${g.arms}本・${fix(g.life, 1)}秒・1秒に${fix(g.turn)}度`;
@@ -82,7 +85,8 @@ function attacks(phases, who, count = true) {
         ),
       ]),
     // 手前から順に当たるなど、予兆の長さがいくつもある物は、1つにまとめて「予兆22〜34」と書く
-    many = g => waits(g).some(d => d.length > 2),
+    // ノクスの予兆は、相手のいる所で決まる(bosses/common.js の just)ので、2つでもまとめる
+    many = g => waits(g).some(d => d.length > (who.startsWith('boss_nox') ? 1 : 2)),
     // 段階ごとに予兆だけが変わる物は、1つにまとめて「予兆25→24」と書く
     id = g => (many(g) || waits(g).every(d => d.length < 2) ? kind(g) : key(g));
   for (const m of sums.flat())
@@ -109,7 +113,7 @@ function attacks(phases, who, count = true) {
         text = [
           shape(g, who),
           g.delay > 0 && `予兆${many(g) ? range(span(wait)) : wait.join('→')}`,
-          g.mult ? `×${g.mult}` : g.k !== 'summon' && 'ダメージなし',
+          g.mult === FATAL ? 'かならず倒れる' : g.mult ? `×${g.mult}` : g.k !== 'summon' && 'ダメージなし',
           g.lava && 'あとが溶岩になる',
         ];
       return h`<span class="atk ${g.k}">${join([...text, ...n], '・')}</span>`;
@@ -264,12 +268,13 @@ const bosses = () =>
 // ---- ボス ----
 /** 舞台に出ている物と、手下の数の条件を、文にする */
 const some = (k, n) => `${NOTE.THINGS[k][0]}が${n}${NOTE.THINGS[k][1]}`,
-  stock = ({ needs, fill, many, few, cool }) => [
+  stock = ({ needs, fill, many, few, cool, late }) => [
     needs && `${some(...needs)}以上`,
     fill && `${some(...fill)}になるまで`,
     many && `手下が${many[0]}体以上`,
     few != null && `手下が${few}体以下`,
     cool && `前に使ってから${fix(cool / 20)}秒あと`,
+    late && `戦いが始まってから${fix(late / 20)}秒あと`,
   ];
 /** 使うときの条件を、距離と段階を変えて確かめて、文にする */
 function when(m, n) {

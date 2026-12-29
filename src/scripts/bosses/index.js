@@ -13,14 +13,16 @@ import { scorch } from './lava.js';
 /**
  * 技 k が、いま使えるか
  *   needs [物, 数, 出す技] … 舞台の物が、この数以上   fill [物, 数] … この数より少ない
- *   many [数, 出す技] … 手下が、この数以上   few … この数以下   cool … 前に使ってからの間(ティック)
+ *   many [数, 出す技] … 手下が、この数以上   few … この数以下
+ *   cool … 前に使ってからの間(ティック)   late … 戦いが始まってから、使いはじめるまでの間(ティック)
  */
-const ready = (B, k, { needs, fill, many, few, cool }) =>
+const ready = (B, k, { needs, fill, many, few, cool, late }) =>
   (!needs || props(B, needs[0]).length >= needs[1]) &&
   (!fill || props(B, fill[0]).length < fill[1]) &&
   (!many || crowd(B).length >= many[0]) &&
   (few == null || crowd(B).length <= few) &&
-  (!cool || now() >= (B.used.get(k) ?? -cool) + cool);
+  (!cool || now() >= (B.used.get(k) ?? -cool) + cool) &&
+  (!late || now() >= B.began + late);
 export function startBoss(type, D, i, ps, opt = {}) {
   const R = D.R[i],
     def = BOSSES[type],
@@ -57,6 +59,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
     scene: true,
     last: null,
     lamps: [1, 1, 1, 1],
+    began: 0, // 動きはじめた時刻
     used: new Map(), // 技を使った時刻
     props: new Set(), // 技で舞台に出した物(common.js の prop)
     rim: 0, // ふちが溶岩に変わった段数と、その見た目(lava.js)
@@ -120,6 +123,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
       }
       f.invul = false;
       B.scene = false;
+      B.began = now();
       if (!K.still) go(B);
       f.next = now() + 24;
     })(),

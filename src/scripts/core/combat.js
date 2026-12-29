@@ -185,21 +185,25 @@ export const aoe = (p, l, r, mult, o = {}) => {
 export const slow = (f, ticks, amp) =>
   safe(() => f.e.addEffect('slowness', ticks, { amplifier: f.boss ? Math.min(1, amp) : amp, showParticles: false }));
 const mitig = r => (r.guard > now() ? 0.3 : 1) * (r.oath > now() ? 0.5 : 1);
+/** 威力の代わりに渡すと、当たった人は、かならず倒れる(ノクスの大技)。受け流しも、傷を受けたすぐあとの無敵も効かない。スキルの無敵は効く */
+export const FATAL = 99;
 /** 灯火モードの人が受け流している間は、0(当たらない)を返す。どの攻撃でも倒れるので、減らすだけでは受け流せない */
 const calcP = (r, src, mult, s) => {
+  if (mult === FATAL) return s.maxHp;
   if (r.d.flags.frail && r.guard > now()) return 0;
   const k = K(src.lv);
   return Math.max(1, Math.round(((src.atk * mult * k) / (k + s.def)) * variance() * mitig(r)));
 };
 /** 敵→プレイヤー(技によるもの)。o.floor は、立っている間くり返し焼く床の傷。弾くと、奥へ押しもどされて出られなくなる */
 export function hurtPlayer(p, src, mult = 1, o = {}) {
-  const r = P(p);
-  if (!p.isValid || r.invul > now() || r.ko || !r.d.cls || r.mercy > now()) return 0;
+  const r = P(p),
+    fatal = mult === FATAL;
+  if (!p.isValid || r.invul > now() || r.ko || !r.d.cls || (r.mercy > now() && !fatal)) return 0;
   r.mercy = now() + 10;
   r.foe = src;
   const s = S(p),
     d = calcP(r, src, mult, s),
-    g = r.guard > now();
+    g = r.guard > now() && !fatal;
   probe.hurt?.(p, d, 'skill', mult, src);
   // 相手を渡すと、本体が、その相手から離れる向きへ弾く
   if (d)
@@ -494,8 +498,9 @@ export function tickShots() {
   }
   if (shots.length > 260) shots.splice(0, shots.length - 260);
 }
-export const clearShots = () => {
-  shots.length = 0;
+/** 飛んでいる弾を消す。敵 f を渡すと、その敵が撃った弾だけ */
+export const clearShots = f => {
+  for (let i = shots.length - 1; i >= 0; i--) if (!f || shots[i].src === f) shots.splice(i, 1);
 };
 // ---- 予兆つきの範囲攻撃 ----
 export function inside(s, p) {
@@ -509,7 +514,8 @@ export function inside(s, p) {
   const u = dx * s.d.x + dz * s.d.z,
     v = Math.abs(dx * s.d.z - dz * s.d.x);
   if (s.k === 'line') return u >= -0.5 && u <= s.len && v <= s.w + 0.25;
-  if (s.k === 'cone') return d <= s.r && (d < 1 || u / d >= Math.cos(((s.ang / 2) * Math.PI) / 180));
+  // 扇のかなめ(敵の体)のすぐそばは、向きに関係なく当たる。半円では、さかいめの外の、光っていない所まで当たってしまうので、数えない
+  if (s.k === 'cone') return d <= s.r && ((d < 1 && s.ang < 180) || u / d >= Math.cos(((s.ang / 2) * Math.PI) / 180));
   return false;
 }
 /** area(場所) が偽を返す所には、描かない */

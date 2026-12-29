@@ -307,7 +307,8 @@ export function* slide(B, d, len, ticks, each) {
 }
 /** 技の間だけの決まりを、すべて元に戻す。技が途中で止まっても、動かないまま、攻撃の当たらないままにはしない */
 export function settle(B) {
-  B.quiet = B.apart = B.air = B.f.invul = B.f.away = false;
+  B.quiet = B.apart = B.air = B.f.invul = false;
+  for (const f of [B.f, ...crowd(B)]) f.away = false;
   B.tipT = null;
   B.f.mod = 1;
   pose(B, 0);

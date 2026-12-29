@@ -39,6 +39,7 @@ export const SCENERY = {
   rim2: { move: 'close', in: 16, out: 20 }, // その内がわ
   blade: { move: 'dash', in: 5, out: 6 }, // 宙で待ち、ねらった所へ飛ぶ剣
   whirl: { move: 'run', speed: 1.6, model: 'blade' }, // 投げられて、回りながら飛ぶ剣
+  fang: { move: 'rise', in: 3, out: 8, deep: 62, peek: 0.16 }, // ノクスの牙
 };
 /** ぶつかる物にしたときの大きさ [幅, 高さ](マス) */
 export const SOLID = [1.2, 4];

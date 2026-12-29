@@ -5,12 +5,14 @@
 import path from 'path';
 import { BOSS, DATA, LENT, arena, live, perform, reseed, special } from '../docs/game.mjs';
 import { ROOT, readJson, walk } from '../lib/files.mjs';
-const { inside } = await import('../../src/scripts/core/combat.js'),
+const { inside, FATAL } = await import('../../src/scripts/core/combat.js'),
   { inRoom } = await import('../../src/scripts/systems/place.js'),
   { EAST, across } = await import('../../src/scripts/bosses/common.js'),
   { rotY } = await import('../../src/scripts/core/util.js');
 /** 光から、これより離れた所で当たってはいけない(マス)。円と円の間の、小さな切れこみは見のがす */
 const FAR = 1.5,
+  /** 当たればかならず倒れる大技は、もっときびしく見る。光の外へ出た人が、倒れてはいけない */
+  STRICT = 0.5,
   STEP = 0.5,
   worst = new Map(),
   bad = [];
@@ -42,7 +44,8 @@ function look(who, log, room) {
         if (!inside(s, p) || !room(p)) continue;
         far = Math.max(far, Math.min(...lit.map(c => Math.hypot(c.l.x - p.x, c.l.z - p.z) - c.r)));
       }
-    if (far > FAR) worst.set(who, Math.max(far, worst.get(who) ?? 0));
+    const most = s.mult === FATAL ? STRICT : FAR;
+    if (far > most) worst.set(who, [Math.max(far, worst.get(who)?.[0] ?? 0), most]);
   });
 }
 /** 技の間も続く攻撃を、10回くり出す手順 */
@@ -81,7 +84,8 @@ for (const type in DATA.ENEMIES)
 // ボスが手下に持たせる技。相手までの間で、出し方が変わる
 for (const [id, [type]] of Object.entries(LENT))
   for (const d of [3, 9]) look(`${DATA.ENEMIES[type].name}の ${id}`, special(type, d, id), () => true);
-for (const [who, far] of worst) bad.push(`${who}: 光から${far.toFixed(1)}マス離れた所でも当たる(${FAR}マスまで)`);
+for (const [who, [far, most]] of worst)
+  bad.push(`${who}: 光から${far.toFixed(1)}マス離れた所でも当たる(${most}マスまで)`);
 if (n < 1000) bad.push(`範囲攻撃を${n}個しか見ていない(tools/check/tells.mjs の見方を直す)`);
 console.log(bad.join('\n') || `範囲攻撃${n}個は、どれも、当たる所が光っています`);
 process.exitCode = bad.length ? 1 : 0;
