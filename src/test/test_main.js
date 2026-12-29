@@ -31,7 +31,7 @@ import { ACCS } from './data/items.js';
 import { objective, main, subState, subFinish, markOf, awaited, cleared } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
 import { base, BOSSES } from './data/enemies.js';
-import { crowd, pool, props } from './bosses/common.js';
+import { RUN, crowd, pool, props } from './bosses/common.js';
 import { BURN, molten } from './bosses/lava.js';
 const w = mc.world,
   sys = mc.system,
@@ -148,6 +148,18 @@ const zones = [];
 probe.hazard = (s, d, m) => {
   if (m) zones.push({ s, end: now() + d + 2, m });
 };
+/** 広がる衝撃波 */
+const shocks = [];
+probe.shock = (l, max, speed, m) => {
+  if (m) shocks.push({ l, max, speed, t0: now() });
+};
+/** n ティックあとに l を通る衝撃波。広がりきった物は捨てる(core/combat.js の shock) */
+const rolling = (l, n) => {
+  const t = now(),
+    size = (s, k) => 1 + s.speed * (t + k - s.t0);
+  while (shocks.length && size(shocks[0], 0) > shocks[0].max) shocks.shift();
+  return shocks.find(s => size(s, n) <= s.max && Math.abs(hd(l, s.l) - size(s, n)) < s.speed + 0.35);
+};
 /** 床をなぎ払う光。いちばん新しい1つ */
 let beam = null;
 probe.sweep = o => (beam = { ...o, t0: now() });
@@ -217,10 +229,31 @@ const tp = async (p, l) => {
   await wait(12);
 };
 /**
+ * 床の予兆のうち、気づいていて、これから当たる物 [当たるまでのティック, 範囲]。B は、その人の控え
+ *   dodge の割合で気づき、光ってから5〜9ティックで動きだす。残りは、最後まで見のがす
+ */
+const noticed = (B, dodge = 0.75) => {
+  const t = now(),
+    l = [];
+  for (const z of zones) {
+    const left = z.end - 2 - t;
+    if (left < 0) continue;
+    if (!B.seen.has(z)) {
+      B.seen.set(z, Math.random() < dodge ? t + 5 + Math.random() * 4 : 1e9);
+      if (B.seen.size > 120) B.seen.delete(B.seen.keys().next().value);
+    }
+    if (t >= B.seen.get(z)) l.push([left, z.s]);
+  }
+  return l;
+};
+/** 場所 l から d の向きへ n マス走って止まるとき、気づいた予兆 known の、どれにも当たらないか。走りだしは遅いので、当たる2ティック前にも外にいるようにする */
+const passes = (known, l, d, n) =>
+  known.every(([left, s]) => [left, left - 2].every(k => !inside(s, add(l, d, Math.min(n, Math.max(0, k) * RUN)))));
+/**
  * 予兆をよける賢さ dodge(0〜1) をもつ戦闘ボット。1回=2tick
  *   stay … この場所のそばを離れない  tight … stay だけが安全なので、予兆が見えてもそこへ行く  calm … 手を出さない
  *   lava … 場所を渡すと、そこが溶岩の床かを返す。溶岩のほうへは走らず、踏んだら、いちばん近い足場へ出る
- *   r … ボスの間の広さ
+ *   A … ボスの間。まん中の場所と、広さ r
  */
 function bot(p, o = {}) {
   const r = P(p);
@@ -254,6 +287,12 @@ function bot(p, o = {}) {
       return f;
     }
   }
+  // 衝撃波は、来る直前に跳ぶ。走っている向きは、そのまま
+  const roll = p.isOnGround && (rolling(l, 3) ?? rolling(l, 4));
+  if (roll) {
+    if (!B.seen.has(roll)) B.seen.set(roll, Math.random() < (o.dodge ?? 0.75));
+    if (B.seen.get(roll)) p.jump();
+  }
   if (o.lava?.(l)) {
     // 気づくまでの間は、予兆と同じ
     B.burn ??= t + (Math.random() < (o.dodge ?? 0.75) ? 5 : 20) + Math.random() * 4;
@@ -264,39 +303,35 @@ function bot(p, o = {}) {
       return f;
     }
   } else B.burn = null;
-  const z = zones.find(z => z.end > t && inside(z.s, l));
-  if (z && !o.tight) {
-    if (!B.seen.has(z)) {
-      B.seen.set(z, Math.random() < (o.dodge ?? 0.75) ? t + 5 + Math.random() * 4 : 1e9);
-      if (B.seen.size > 60) B.seen.delete(B.seen.keys().next().value);
-    }
-    if (t >= B.seen.get(z)) {
-      let v;
-      const s = z.s;
-      if (s.k === 'line') {
-        const n = { x: -s.d.z, z: s.d.x },
-          side = (l.x - s.l.x) * n.x + (l.z - s.l.z) * n.z >= 0 ? 1 : -1;
-        v = { x: n.x * side, z: n.z * side };
-      } else if (s.k === 'ring') {
-        const q = hd(l, s.l),
-          a = dirTo(s.l, l),
-          // 外がわが壁で行き止まりなら、内がわへ
-          k = q - s.r0 < s.r1 - q || s.r1 > (o.r ?? Infinity) ? -1 : 1;
-        v = { x: a.x * k, z: a.z * k };
-      } else if (s.k === 'cone') {
-        const a = dirTo(s.l, l),
-          c = s.d.x * a.z - s.d.z * a.x >= 0 ? 90 : -90;
-        v = rotY(s.d, c);
-      } else v = dirTo(s.l, l);
-      p.moveToLocation(round(l, v, 5, o.lava), { speed: 1 });
-      if (typeof p.isSprinting === 'boolean') p.isSprinting = true;
-      B.walk = t;
-      return f;
-    }
+  const known = o.tight ? [] : noticed(B, o.dodge),
+    run = (to, speed = 1) => {
+      B.to = to;
+      p.moveToLocation(to, { speed });
+      if (speed === 1 && typeof p.isSprinting === 'boolean') p.isSprinting = true;
+    },
+    /** 行き先 to へ走る。まっすぐ行くと当たるなら、光を回りこむ。それもできなければ、当たり終わるまで、手前で待つ */
+    go = (to, speed) => {
+      if (passes(known, l, dirTo(l, to), hd(l, to))) return run(to, speed);
+      const { d, n } = wayOut(known, l, o.A, o.lava, to),
+        q = add(l, d, n);
+      if (hd(q, to) < hd(l, to) - 0.5) run(q);
+      else halt();
+    },
+    halt = () => {
+      B.to = null;
+      p.stopMoving();
+    },
+    stay = o.stay && hd(l, o.stay) > (o.tight ? 0.6 : 3) ? o.stay : null;
+  if (!passes(known, l, { x: 0, z: 0 }, 0)) {
+    const { d, n } = wayOut(known, l, o.A, o.lava, stay);
+    run(round(l, d, n + 0.8, o.lava));
+    B.walk = t;
+    return f;
   }
+  if (B.to && !passes(known, l, dirTo(l, B.to), hd(l, B.to))) halt();
   if (o.stay) {
-    if (hd(l, o.stay) > (o.tight ? 0.6 : 3)) p.moveToLocation(o.stay, { speed: 1 });
-    else p.stopMoving();
+    if (stay) go(stay);
+    else halt();
     B.walk = t;
     if (f && r.d.cls !== 'sword') {
       p.lookAtEntity(f.e);
@@ -306,7 +341,7 @@ function bot(p, o = {}) {
   }
   if (!f) return null;
   if (o.calm) {
-    p.stopMoving();
+    halt();
     B.walk = -999;
     return f;
   }
@@ -334,7 +369,7 @@ function bot(p, o = {}) {
         B.since = t;
       }
       if (t - B.since > 40) {
-        p.moveToLocation(add(l, dirTo(l, q), 6), { speed: 1 });
+        go(add(l, dirTo(l, q), 6));
         B.walk = t + 14;
         B.at = null;
       } /* 塀ぎわでは道探しが止まるので、まっすぐ歩き出す */ else if (t - B.walk > 6) {
@@ -342,14 +377,17 @@ function bot(p, o = {}) {
         const v = dirTo(l, q),
           near = Math.min(5, dd - reach + 0.5);
         // 相手が溶岩の中にいるときは、下がって、出てくるのを待つ
-        if (o.lava?.(q)) p.moveToLocation(round(l, { x: -v.x, z: -v.z }, 4, o.lava), { speed: 1 });
-        else if (dryUpTo(l, v, near, o.lava) < near) p.moveToLocation(round(l, v, 5, o.lava), { speed: 1 });
-        else p.navigateToEntity(f.e, 1);
+        if (o.lava?.(q)) go(round(l, { x: -v.x, z: -v.z }, 4, o.lava));
+        else if (dryUpTo(l, v, near, o.lava) < near) go(round(l, v, 5, o.lava));
+        else if (passes(known, l, v, near)) {
+          p.navigateToEntity(f.e, 1);
+          B.to = add(l, v, near);
+        } else go(add(l, v, near));
         B.walk = t;
       }
     } else {
       if (t - B.walk < 900) {
-        p.stopMoving();
+        halt();
         B.walk = -999;
       }
       if (t - B.atk >= 11) {
@@ -362,11 +400,47 @@ function bot(p, o = {}) {
     if (t - B.walk > 14) {
       B.walk = t;
       const v = dd < 6 ? dirTo(q, l) : dd > 14 ? dirTo(l, q) : rotY(dirTo(l, q), Math.random() < 0.5 ? 90 : -90);
-      p.moveToLocation(round(l, v, 4, o.lava), { speed: 0.8 });
+      go(round(l, v, 4, o.lava), 0.8);
     }
   }
   return f;
 }
+/**
+ * 気づいた予兆 known をよけて走る、向き d と長さ n。ボスの間 A の壁で、行き止まりになる向きは選ばない
+ *   行き先 to があれば、光が消える時に、いちばん行き先に近づいている道。なければ、いちばん短い道
+ *   どこへ走っても当たるときは、いちばん早く当たる範囲から、いちばん近い出口へ向かう
+ */
+const wayOut = (known, l, A, lava, to) => {
+  // 四角い間のすみなど、もう外がわにいるときは、いまより外へ出ない向きを選ぶ
+  const far = A ? Math.max(A.r - 0.6, hd(l, A) + 0.1) : Infinity,
+    ways = Array.from({ length: 16 }, (_, i) => rotY({ x: 1, z: 0 }, i * 22.5)),
+    find = (fine, worth) => {
+      let best = null,
+        most = Infinity;
+      for (let n = 0.8; n < 14; n += 0.8)
+        for (const d of ways) {
+          const q = add(l, d, n);
+          if ((A && hd(q, A) > far) || lava?.(q) || !fine(d, n, q)) continue;
+          const v = worth?.(n, q);
+          if (v === undefined) return { d, n };
+          if (v < most) [best, most] = [{ d, n }, v];
+        }
+      return best;
+    },
+    // 光が消えるまでに走れる長さ
+    reach = Math.max(...known.map(([left]) => left)) * RUN,
+    [, s] = known.filter(([, s]) => inside(s, l)).reduce((a, b) => (b[0] < a[0] ? b : a), known[0]);
+  return (
+    (to &&
+      find(
+        (d, n) => n <= reach && passes(known, l, d, n),
+        (n, q) => hd(q, to) + n * 0.01,
+      )) ||
+    (passes(known, l, { x: 0, z: 0 }, 0) && { d: { x: 0, z: 0 }, n: 0 }) ||
+    find((d, n) => passes(known, l, d, n)) ||
+    find((d, n, q) => !inside(s, q)) || { d: dirTo(s.l, l), n: 4 }
+  );
+};
 /** 場所 l から v の向きへ、溶岩を踏まずに走れる長さ。len までで調べる */
 const dryUpTo = (l, v, len, lava) => {
   let n = 0;
@@ -2119,7 +2193,7 @@ const T = {
           ok(true, '第一形態を倒す', { sec: (now() - t1) / 20, 挑戦: tries, 薬: P(p).B.pot });
           return;
         }
-        bot(p, { range: 60, dodge, r: D.boss?.A.r, lava: D.boss && (l => molten(D.boss, l)), ...orders() });
+        bot(p, { range: 60, dodge, A: D.boss?.A, lava: D.boss && (l => molten(D.boss, l)), ...orders() });
         await wait(2);
         if (now() > nx) {
           nx += 300;
