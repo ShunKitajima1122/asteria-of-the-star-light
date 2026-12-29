@@ -33,10 +33,14 @@ export function summary(rows, baseline = []) {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, ms]) => {
       const wins = ms.filter(m => m.won);
-      const previous = baseline.find(x => x.key === key);
+      const timing = ms[0].timing ?? 'after-reward';
+      if (ms.some(m => (m.timing ?? 'after-reward') !== timing))
+        throw Error('計測の終了時点が異なる記録は分けて集計してください');
+      const previous = baseline.find(x => x.key === key && (x.timing ?? 'after-reward') === timing);
       const sec = mean(wins.map(m => m.ticks / 20));
       return {
         key,
+        timing,
         level: ms[0].level,
         runs: ms.length,
         wins: wins.length,
@@ -56,6 +60,9 @@ export function markdown(report) {
     '## ボス戦の計測',
     '',
     '職業別。勝利秒と残りHPは勝った回、ほかの平均は全戦。戦闘中のやり直しを含みます。試験の再実行とサーバー異常は集計から除きます。',
+    report.groups.every(g => g.timing === 'before-reward')
+      ? 'ボスの撃破を検出した時の値です。撃破後の演出と報酬による回復は含みません。'
+      : '報酬を受け取った後に計測した古い記録が含まれます。',
     '',
     '| 対戦 / 区間 / 職業 | Lv | 勝利 | 勝率% | 初回勝利 | 勝利秒 | 秒の差 | 倒れた回数 | 薬 | 被弾 | 残りHP% |',
     '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
