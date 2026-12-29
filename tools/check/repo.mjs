@@ -27,7 +27,7 @@ const headings = file => {
   return heads.get(file);
 };
 
-export function checkRepo() {
+export function checkRepo({ packs = true } = {}) {
   const bad = [],
     files = listed().filter(f => f && fs.existsSync(at(f)));
   for (const f of files) {
@@ -40,6 +40,8 @@ export function checkRepo() {
     if (fs.statSync(at(f)).size > 3e6) bad.push(`${f}: 大きすぎます(3MBまで)`);
     if (BINARY.test(f)) continue;
     const t = fs.readFileSync(at(f), 'utf8');
+    if (/^(?:src|generator)\//.test(f) && /^\s*\/\/ @asteria-draft/m.test(t))
+      bad.push(f + ' に書きかけのひな形が残っています');
     for (const [m] of t.matchAll(/[a-z]:[\\/]+users[\\/]+[^\\/\s'"<>%]+|\/(?:home|Users)\/(?!runner\b)[a-z][\w.-]*/gi))
       bad.push(`${f}: 特定のパソコンの場所が書いてあります ${m}`);
     for (const [m] of t.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g))
@@ -61,6 +63,7 @@ export function checkRepo() {
   if (saved.trim() !== scoreHash())
     bad.push('曲の譜面(generator/music.mjs)が、書き出してある曲と合いません。npm run music で書き出してください');
   // 型を調べる版と、ゲームに求める版がずれていると、存在しない命令を見のがす
+  if (!packs) return bad;
   const types = readJson(at('package.json')).devDependencies;
   for (const { module_name: m, version: v } of readJson(at('build/BP/manifest.json')).dependencies)
     if (m && types[m] !== v)

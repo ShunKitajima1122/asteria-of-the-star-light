@@ -25,7 +25,7 @@
 2. 点検の結果を見ます。「作り直しと点検」を開き、左の「Summary」を選ぶと、次の物があります。
    - 前の版と違うブロック・配置・ファイルの一覧
    - 自動プレイの試験の合否（不合格のときは、記録も付きます）
-   - 「Artifacts」に、その提案の内容で遊べるワールド（14日で消えます）
+   - 「Artifacts」に、その提案の内容で遊べるワールドと、画像付きの比較結果 `review`（ゲームに関わる変更があるとき、14日で消えます）
 3. ワールドを開いて、変わった所を遊びます。
 4. よければ、「Files changed」で承認（Approve）し、「Squash and merge」で取り込みます。直してほしい所があれば、「Files changed」の行に書きこみます。
 5. 取り込んだら、その枝を消します。中身は `main` に入っているので、残しておくと、どれが途中の物か分からなくなります。GitHubでは、取り込んだ提案の「Delete branch」を押します。手もとの枝は `git branch -D 枝の名前` で消します。ほかの人のフォークにある枝は、そのままでかまいません。
@@ -43,39 +43,23 @@ npm test
 
 ## 新しい版を出す
 
-1. [変更の記録](../CHANGELOG.md)の「次の版」を、版の番号の見出しに変えます。
-2. `generator/packs.mjs` の `VERSION` を上げます（例:`[1, 0, 1]`）。`UUID` は変えません。
-3. 配布ページの説明文（`tools/release/page/description.txt`）の「更新履歴」に、新しい版の行を、日時を付けて足します（例:`v1.0.1（2026/12/24 15:03）　変わったこと`。日時のあとは全角の空白）。忘れていると、点検で見つかります。
-4. 作り直して、点検と試験を通します。
+### 公開前に行うこと
 
-   ```
-   npm ci
-   npm run build
-   npm run docs
-   npm run check
-   npm test
-   ```
+1. 遊ぶ人に知らせる変更を[変更の記録](../CHANGELOG.md)の「次の版」にまとめ、作者が新しい番号を決めます。
+2. `npm run release:next -- 新しい版 --text "更新履歴の短い文"` で下書きを作ります。`--text` を省くと「次の版」から作ります。版は数字3つを点で区切ります。現在の版以下にはできません。
+3. `build/next/` にできた版番号、変更履歴、配布ページの説明（日本時間）、更新ページ、更新データを確認します。出力は元と同じフォルダー構成です。中身をリポジトリの同じ場所に反映して、版を上げる提案にします。コマンドは追跡中のファイルを書きかえません。以前の版の更新データは残してください。`build/next/` に下書きが残っている場合は上書きを防ぐために処理を止めます。
+4. 新しい版のコードで `npm run release:prepare` を実行します。通常はコミット済みの状態と公式サーバーが必要です。新しい版では更新用データと生成した地形、パックの中身も照合します。ローカルの動作確認だけなら `npm run release:prepare -- --rehearsal` が自動プレイ以外の処理を行います。
+5. main に取り込むと更新ページも切り替わります。配布を始める日時と合わせてください。GitHubでの準備は作者が Actions の「点検」で Run workflow を開き、main と `release` を選びます。全試験の合格後、そのコミットの試験記録を照合し、配布物を作り直します。
+6. `dist/Asteria_v版/` にワールド、ZIP、ガイド、説明文、サムネイルと記事用の画像が入ります。`build/release/` に確認表と更新履歴、ファイルのSHA-256、移行結果、戦闘記録が入ります。GitHubでは `candidate-` で始まる添付ファイルを7日以内に取得します。配布済みのタグや動作確認用の表示があれば公開せず、版を確認してください。
+7. 作者が実機で新しい冒険と再開を確認し、配布ページを更新します。配布したコミットにだけ `git tag v版 コミット` と `git push origin v版` でタグを付けます。コマンドやワークフローはタグの作成、GitHub Releasesの発行、配布先への投稿を行いません。
 
-5. 配布ページ用のファイルをまとめます。`dist/Asteria_v版/` に、mcworld・zip・あそびかた.html・説明文.txt・サムネイル.png・記事用の画像がそろいます。
-
-   ```
-   npm run package
-   ```
-
-6. できたmcworldを実際のゲームで開いて、遊べることを確かめます。
-7. 配布ページのファイルと説明文を入れかえます。
-8. 版の番号のタグを付けて送ります。版のもとになった枝は、もう使わないので消します。
-
-   ```
-   git tag v1.0.1
-   git push origin v1.0.1
-   ```
+下書きの自動作成は、地形と保存形式が同じで、パックの変更をJavaScriptとJSONの追加・変更で表せる場合に対応します。既存のファイルを削除した場合や画像・地形が変わる場合は、移行手順の設計が必要です。更新ツールは元のワールドの音源を引き継ぎます。音源の変更も必要なら個別の対応を決めます。
 
 配布ファイルをそのまま開くと、新しいワールドが作られます。遊んだ記録の引き継ぎには[更新ページ](https://shunkitajima1122.github.io/asteria-of-the-star-light/update/)を使います。
 
 ### 更新ページを作り直す
 
-初回配布版から1.4.0までの全配布版を対象にしています。更新データを作るには、1.3.0と1.4.0を別のフォルダーで開き、どちらも確認用の印を付けずに `npm run build` してから、新しいほうで次を実行します。
+以下は公開済みの1.4.0の更新データを再現する手順です。1.4.0のタグのソースと当時の配置・パックを使います。通常の新しい版には上記の下書きを使います。更新データを作るには、1.3.0と1.4.0を別のフォルダーで開き、どちらも確認用の印を付けずに `npm run build` してから、新しいほうで次を実行します。
 
 ```
 node tools/update/build.mjs ../asteria-v130
@@ -119,11 +103,11 @@ node --test tools/update/test.mjs tools/update/legacy-test.mjs
 
 ## 仕様書のページ
 
-仕様書（`docs/spec.html`）は、GitHub Pagesで https://shunkitajima1122.github.io/asteria-of-the-star-light/ に公開しています。`main` に入ると、数分で新しくなります。
-公開元は、GitHubの「Settings → Pages」で、`main` の `docs` フォルダーにしてあります。次の2つは、そのための物なので消さないでください。
+公開元は Settings の Pages にある GitHub Actions です。main で「結果」が合格すると、同じコミットで生成した[仕様書](https://shunkitajima1122.github.io/asteria-of-the-star-light/spec.html)と[更新ページ](https://shunkitajima1122.github.io/asteria-of-the-star-light/update/)をまとめて公開します。公開し直すときは「点検」の手動実行で main と `pages` を選びます。提案と定期点検では公開しません。
 
-- `docs/index.html`: 上の場所を開いたときに、仕様書へ移す
-- `docs/.nojekyll`: 空の印。GitHubが `docs` の文書を作りかえるのを止め、ファイルをそのまま出す
+- `docs/index.html` はルートから仕様書へ案内します。
+- `npm run docs` で作る `docs/spec.html` はGitに入れません。手で書く本文は `tools/docs/pages/` にあります。
+- `npm run pages` は公開するファイルだけを `build/pages` に集め、更新データの版とSHA-256を確認します。`build/pages-hashes.json` は手もとで公開後の内容を比較するための記録です。
 
 ## 新しいMinecraftに合わせる
 
@@ -135,7 +119,7 @@ node --test tools/update/test.mjs tools/update/legacy-test.mjs
 
 ## GitHubでの自動プレイの試験
 
-提案のたびに、GitHubのパソコンに公式サーバーをダウンロードして、自動プレイの試験をすべて動かします。作者が[Minecraftの利用規約](https://www.minecraft.net/eula)と[プライバシーポリシー](https://go.microsoft.com/fwlink/?LinkId=521839)に同意しているので、有効にしてあります。
+提案では影響する試験を選び、mainへの取り込み後と定期・手動実行では全件を動かします。作者が[Minecraftの利用規約](https://www.minecraft.net/eula)と[プライバシーポリシー](https://go.microsoft.com/fwlink/?LinkId=521839)に同意しているので、有効にしてあります。
 やめるときは、`.github/minecraft-eula.txt` の `eula=true` を `eula=false` に変えてください。手もとの `npm test` は、この設定に関わらず使えます。
 
 戦いの試験は運に左右されるため、まれに不合格になることがあります。提案と関係のなさそうな不合格は、点検のページの「Re-run failed jobs」でもう一度動かして確かめてください。

@@ -88,7 +88,28 @@ export async function inspect(bytes, release) {
     version === release.from || release.legacy.versions.includes(version) || release.legacy.sameMap.includes(version),
     'このワールドは ' + version + ' です。星灯のアステリアの配布版を選んでください。',
   );
-  ensure(active.BP.length === 1 && active.RP.length === 1, 'ほかのパックが有効なワールドには対応していません。');
+  // 1.3.0から一度更新した記録には、照明を直す補助パックが残る。既知の内容と一致するときだけ引き継ぐ。
+  const helper = release.legacy.ice;
+  const keep =
+    helper &&
+    release.legacy.sameMap.includes(version) &&
+    active.BP.length === 2 &&
+    id(active.BP[0]?.pack_id) === release.bp &&
+    id(active.BP[1]?.pack_id) === helper.uuid &&
+    ver(active.BP[1]?.version) === '1.0.0';
+  if (keep) {
+    const dir = 'behavior_packs/Asteria_Ice140/';
+    ensure(
+      [...zip.keys()].filter(k => k.startsWith(dir) && !k.endsWith('/')).length === Object.keys(helper.files).length,
+      modified,
+    );
+    for (const [name, expected] of Object.entries(helper.files))
+      ensure((await digest(await small(zip.get(dir + name), modified))) === expected, modified);
+  }
+  ensure(
+    (active.BP.length === 1 || keep) && active.RP.length === 1,
+    'ほかのパックが有効なワールドには対応していません。',
+  );
   ensure(
     zip.has(paths.BP + 'scripts/main.js') &&
       !zip.has(paths.BP + 'scripts/test_main.js') &&

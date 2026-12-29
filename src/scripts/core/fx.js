@@ -1,6 +1,6 @@
 // 見た目と音
 import { world, MolangVariableMap, TextPrimitive } from '@minecraft/server';
-import { dim, rnd } from './util.js';
+import { dim, rnd, suspended } from './util.js';
 export const COL = {
   red: [1, 0.22, 0.16],
   orange: [1, 0.55, 0.15],
@@ -28,6 +28,7 @@ const vars = (c, o) => {
   return m;
 };
 const sp = (id, l, m) => {
+  if (suspended.has('particles')) return;
   try {
     dim().spawnParticle('aster:' + id, l, m);
   } catch {}

@@ -720,6 +720,46 @@ const T = {
     }
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
+  /** 撮影を終えたとき、元の時刻と装備に戻る。記録に仮の装備は残さない */
+  async photo() {
+    await area('t', -24, -24, 24, 40);
+    await wait(20);
+    const { startPhoto, endPhoto, takingPhoto, frame, installPhotos } = await import('./debug_photo.js');
+    const { suspended } = await import('./core/util.js');
+    const p = await join('Photo', MD.warps.town);
+    await begin(p);
+    await tp(p, MD.warps.town);
+    setup(p, 'bow', 10, 3, 1, 2, 0);
+    installPhotos();
+    const original = w.getAbsoluteTime(),
+      slot = p.selectedSlotIndex,
+      chest = () => p.getComponent('minecraft:equippable').getEquipment(mc.EquipmentSlot.Chest)?.typeId;
+    const camera = frame(p, 1, 5, null);
+    ok(hd(camera.location, p.location) > 4, '背後から見る');
+    try {
+      ok(startPhoto(p, { camera, fov: 60, time: 3, duration: 3, gear: true }), '撮影開始');
+      await wait(4);
+      ok(
+        takingPhoto() && suspended.has('life') && suspended.has('particles') && w.getTimeOfDay() === 6000,
+        '時刻と日課を止める',
+      );
+      ok(chest() === 'aster:chest_1' && P(p).d.aT === 2 && P(p).d.wT === 3, '最初の装備の見た目と実際の記録を分ける');
+    } finally {
+      endPhoto();
+    }
+    ok(
+      !takingPhoto() &&
+        !suspended.size &&
+        w.getAbsoluteTime() === original &&
+        chest() === 'aster:chest_2' &&
+        p.selectedSlotIndex === slot,
+      '撮影前の状態に戻す',
+    );
+    startPhoto(p, { camera, fov: 70, duration: 1, particles: true });
+    await wait(26);
+    ok(!takingPhoto() && !suspended.size, '時間で戻る');
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
   /** デバッグの画面で、お金・強さ・持ち物・頼みごとなどを決める */
   async debugSet() {
     await area('t', -24, -24, 24, 40);
@@ -1917,6 +1957,20 @@ const T = {
         setFoeR(B.f, 0.004);
       }
       const t1 = now();
+      const before = { deaths: d.dead, potions: P(p).B?.pot ?? 0, hits: took.n, level: d.lv };
+      const measure = won =>
+        log('BALANCE', {
+          boss: mode === 'nox2' ? 'boss_nox2' : n,
+          mode,
+          cls,
+          level: before.level,
+          won: !!won,
+          ticks: now() - t1,
+          deaths: d.dead - before.deaths,
+          potions: (P(p).B?.pot ?? 0) - before.potions,
+          hits: took.n - before.hits,
+          hpPercent: Math.round(hpR(p) * 100),
+        });
       let dd = d.dead,
         tries = 1;
       const seen = new Set();
@@ -1936,6 +1990,8 @@ const T = {
       // 最後のボスは、2つの形態を続けて倒すので長い(剣で3分ほど)
       while (!D.beaten[i] && now() - t1 < 20 * (i === 5 ? 340 : 150)) {
         if (mode === 'nox1' && D.boss?.type === 'boss_nox2') {
+          sys.clearRun(watch);
+          measure(true);
           ok(true, '第一形態を倒す', { sec: (now() - t1) / 20, 挑戦: tries, 薬: P(p).B.pot });
           return;
         }
@@ -1975,6 +2031,7 @@ const T = {
         }
       }
       sys.clearRun(watch);
+      measure(D.beaten[i]);
       ok(D.beaten[i], `ボス ${n} 撃破`, {
         sec: (now() - t1) / 20,
         挑戦: tries,

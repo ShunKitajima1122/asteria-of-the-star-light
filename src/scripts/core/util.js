@@ -48,7 +48,9 @@ let errs = 0;
 export const errors = [],
   muted = new Map(); // muted: 読み込み外・消えた相手など、無視してよいはずの例外(テストで中身を確認する)
 /** 例外をログに残して処理を続ける */
+export const suspended = new Set();
 export const safe = (f, tag = '') => {
+  if (suspended.has(tag)) return;
   try {
     const r = f();
     if (r && typeof r.catch === 'function') r.catch(e => report(e, tag));
@@ -88,6 +90,10 @@ export function script(gen, alive = () => true, tag = 'script') {
   let stop = false;
   const step = () => {
     if (stop || !alive()) return;
+    if (suspended.has(tag)) {
+      system.runTimeout(step, 1);
+      return;
+    }
     let r;
     try {
       r = gen.next();

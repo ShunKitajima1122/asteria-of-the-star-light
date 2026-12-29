@@ -34,7 +34,10 @@ export async function rebuild(source, patch, release, progress = () => {}) {
       throw Error('更新データの版が違います。');
     for (const [k, v] of Object.entries(files)) out.set(paths[kind] + k, plain(decode(v)));
     const ref = kind === 'BP' ? 'world_behavior_packs.json' : 'world_resource_packs.json';
-    out.set(ref, plain(JSON.stringify([{ ...active[kind][0], version: header.version }], null, 1)));
+    out.set(
+      ref,
+      plain(JSON.stringify([{ ...active[kind][0], version: header.version }, ...active[kind].slice(1)], null, 1)),
+    );
   }
   progress(100);
   return writeZip(out);
