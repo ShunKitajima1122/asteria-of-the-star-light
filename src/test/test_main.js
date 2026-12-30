@@ -15,6 +15,7 @@ import {
   setFoeR,
   strike,
   probe,
+  flying,
   inside,
   spawnFoe,
   removeFoe,
@@ -262,6 +263,26 @@ const noticed = (B, dodge = 0.75) => {
   }
   return l;
 };
+/** 飛んでくる弾のうち、気づいていて、そばを通る物。通る時にだけ当たる、小さな円とみる。気づく割合は、床の予兆と同じ */
+const incoming = (B, l, dodge = 0.75) => {
+  const t = now(),
+    out = [];
+  B.shots ??= new WeakMap();
+  for (const s of flying()) {
+    const h = Math.hypot(s.dir.x, s.dir.z);
+    if (s.owner || h < 0.1) continue;
+    if (!B.shots.has(s)) B.shots.set(s, Math.random() < dodge ? t + 5 + Math.random() * 4 : 1e9);
+    if (t < B.shots.get(s)) continue;
+    const d = { x: s.dir.x / h, z: s.dir.z / h },
+      far = (l.x - s.pos.x) * d.x + (l.z - s.pos.z) * d.z,
+      left = far / (s.speed * h);
+    if (left < 0 || left > Math.min(24, s.life - s.t)) continue;
+    const at = add(s.pos, { ...d, y: 0 }, far);
+    // 追ってくる弾は、ぎりぎりでよけて止まると当たる。通りすぎるまで、横へ走り続ける
+    if (hd(at, l) < 4) out.push([left, { k: 'circle', l: { ...at, y: l.y }, r: 0.5 + s.r + (s.homing ? 2 : 0) }]);
+  }
+  return out;
+};
 /** 場所 l から d の向きへ n マス走って止まるとき、気づいた予兆 known の、どれにも当たらないか。走りだしは遅いので、当たる2ティック前にも外にいるようにする */
 const passes = (known, l, d, n) =>
   known.every(([left, s]) => [left, left - 2].every(k => !inside(s, add(l, d, Math.min(n, Math.max(0, k) * RUN)))));
@@ -279,7 +300,8 @@ function bot(p, o = {}) {
   while (zones.length && zones[0].end < t - 40) zones.shift();
   r.B ??= { atk: 0, seen: new Map(), pot: 0, walk: 0 };
   const B = r.B;
-  if (hpR(p) < (o.pot ?? 0.4))
+  // 魔導士は、1発で半分ほど減るので、早めに飲む
+  if (hpR(p) < (o.pot ?? (r.d.cls === 'mage' ? 0.6 : 0.4)))
     for (const k of ['potion_l', 'potion_m', 'potion_s'])
       if (count(p, k) && consume(p, k)) {
         B.pot++;
@@ -319,7 +341,7 @@ function bot(p, o = {}) {
       return f;
     }
   } else B.burn = null;
-  const known = o.tight ? [] : noticed(B, o.dodge),
+  const known = o.tight ? [] : [...noticed(B, o.dodge), ...incoming(B, l, o.dodge)],
     run = (to, speed = 1) => {
       B.to = to;
       p.moveToLocation(to, { speed });

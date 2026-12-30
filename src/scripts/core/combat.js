@@ -389,6 +389,8 @@ export function slain(f, l) {
 }
 // ---- 弾 ----
 const shots = [];
+/** 飛んでいる弾。自動プレイの人(src/test)が、よけるために見る */
+export const flying = () => shots;
 export function shoot(o) {
   probe.shot?.(o);
   shots.push({ t: 0, r: 0.3, size: 0.25, life: 16, color: 'cyan', ...o, pos: { ...o.pos }, hit: new Set() });
