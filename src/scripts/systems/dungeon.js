@@ -14,6 +14,7 @@ import { spring, warpTo, placeOf } from './warp.js';
 import { DK, inRoom, within, roomAt, dungeonAt } from './place.js';
 import { startBoss } from '../bosses/index.js';
 import { onBossDown, lampTouched } from './story.js';
+import { initTravelers, tickTraveler, finishTravelers } from './travelers.js';
 const SEAL = 'aster:seal';
 export const DG = {};
 const define = o => put({ see: 48, ...o });
@@ -465,11 +466,11 @@ function boss(D, i, ps) {
   const type = i === 4 && D.k === 'castle' ? 'boss_zephyr' : D.k === 'castle' ? 'boss_nox' : LIGHTS[D.k].boss;
   D.bossRoom = i;
   D.out = 0;
-  D.boss = startBoss(type, D, i, q, { rematch: D.rematch, down: (f, l) => bossDown(D, i, f, l) });
+  D.boss = startBoss(type, D, i, q, { rematch: D.rematch, down: (f, l, B) => bossDown(D, i, f, l, B) });
   invite(D, i);
   syncGates(D, true);
 }
-function bossDown(D, i, f, l) {
+function bossDown(D, i, f, l, B) {
   D.beaten[i] = true;
   D.boss = null;
   for (const x of [...foes.values()]) if (x.room === D.k && x.ri === i) removeFoe(x);
@@ -478,6 +479,7 @@ function bossDown(D, i, f, l) {
   );
   /* 倒れて戻る途中の仲間もふくむ */ clearRoom(D, i, true);
   if (D.k === 'castle' && i === 4) setLit('pt_castle', 1);
+  safe(() => finishTravelers(B, ps, l), 'farewell');
   onBossDown(D, i, f, l, ps);
 }
 export function placeLamp(D, l, again) {
@@ -533,6 +535,7 @@ export function rematch(p, k) {
   tell(p, '§5あの日の戦いが、よみがえる……。');
 }
 export function initDungeons() {
+  initTravelers(DG);
   for (const k of DK) {
     const D = DG[k];
     D.R.forEach((R, i) => {
@@ -675,6 +678,7 @@ export function tickDungeon() {
     });
     for (const p of ps) safe(() => guide(D, p), 'guide');
   }
+  for (const p of players()) safe(() => tickTraveler(p, DG[P(p).dg]), 'traveler');
 }
 function guide(D, p) {
   const r = P(p),

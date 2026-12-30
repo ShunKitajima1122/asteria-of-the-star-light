@@ -112,6 +112,7 @@ export function calc(p, f, mult, o = {}) {
     t = now(),
     k = K(r.d.lv);
   let d = ((s.atk * mult * k) / (k + f.df)) * variance();
+  if (r.aid) d *= 1.3;
   if (r.bento > t) d *= 1.1;
   const crit = Math.random() < s.crit + (r.gale > t ? 0.2 : 0) + (o.crit ?? 0);
   if (crit) d *= s.critd;
@@ -183,7 +184,8 @@ export const aoe = (p, l, r, mult, o = {}) => {
 };
 export const slow = (f, ticks, amp) =>
   safe(() => f.e.addEffect('slowness', ticks, { amplifier: f.boss ? Math.min(1, amp) : amp, showParticles: false }));
-const mitig = r => (r.guard > now() ? 0.3 : 1) * (r.oath > now() ? 0.5 : 1);
+const mitig = r => (r.guard > now() ? 0.3 : 1) * (r.oath > now() ? 0.5 : 1) * (r.aid ? 0.7 : 1);
+const mercyTicks = r => (r.aid && !r.d.flags.frail ? 20 : 10);
 /** 灯火モードの人が受け流している間は、0(当たらない)を返す。どの攻撃でも倒れるので、減らすだけでは受け流せない */
 const calcP = (r, src, mult, s) => {
   if (r.d.flags.frail && r.guard > now()) return 0;
@@ -194,7 +196,7 @@ const calcP = (r, src, mult, s) => {
 export function hurtPlayer(p, src, mult = 1, o = {}) {
   const r = P(p);
   if (!p.isValid || r.invul > now() || r.ko || !r.d.cls || r.mercy > now()) return 0;
-  r.mercy = now() + 10;
+  r.mercy = now() + mercyTicks(r);
   const s = S(p),
     d = calcP(r, src, mult, s),
     g = r.guard > now();
@@ -258,7 +260,7 @@ export function initCombat() {
             ev.cancel = true;
             return;
           }
-          r.mercy = now() + 10;
+          r.mercy = now() + mercyTicks(r);
           const s = S(e),
             d = calcP(r, f, f.boss ? 0.5 : 1, s),
             g = r.guard > now();

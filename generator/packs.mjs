@@ -252,7 +252,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
             DEVICES.flatMap((_, i) => ['Texture.t' + i, 'Texture.o' + i]),
           ),
         },
-        materials: std.materials,
+        materials: [...std.materials, { spirit: 'Material.ghost' }],
         geometry: `Array.geos[${DI}]`,
         textures: [`Array.texs[${DI}]`],
         part_visibility: [{ '*': "q.property('aster:hide') < 0.5" }],
@@ -374,6 +374,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     { 'aster:touched': {}, ...goneE },
   );
   client('device', {
+    materials: { default: 'entity_emissive_alpha', ghost: 'entity_alphablend' },
     textures: Object.fromEntries(
       DEVICES.flatMap((n, i) => [
         ['t' + i, 'textures/aster/prop/dev_' + n],

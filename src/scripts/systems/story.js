@@ -15,6 +15,8 @@ import { shake } from './skills.js';
 import { syncEntities } from './entities.js';
 import { mark } from './town.js';
 import { gather, stage } from './life.js';
+import { TRAVELERS } from '../data/travelers.js';
+import { withZephyr } from './travelers.js';
 import G from '../data/glyph.js';
 export const HIDE = [HudElement.Health, HudElement.Hunger, HudElement.Armor];
 export const hudSet = (p, all) =>
@@ -394,8 +396,17 @@ export function ending(ps) {
             lines(p, [
               ['§e海の向こうに', '§e金色の線が、すっと伸びた。', 105],
               ['§eルーメンの街に', '§e窓を開ける音が、ひとつ、またひとつ。', 105],
-              ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 105],
-              ['§6星灯のアステリア', '§e― 夜明け ―', 115],
+              // 同時に見ている仲間と、鐘を鳴らす時刻と街に戻る時刻を合わせる
+              ...(withZephyr(P(p).d)
+                ? [
+                    ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 72],
+                    ['§bゼフィル', '§f' + TRAVELERS.boss_nox.last, 78],
+                    ['§6星灯のアステリア', '§e― 夜明け ―', 70],
+                  ]
+                : [
+                    ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 105],
+                    ['§6星灯のアステリア', '§e― 夜明け ―', 115],
+                  ]),
               [
                 '§6おわり',
                 P(p).d.flags.frail ? '§e{灯火}ひとつの旅を、ありがとう。' : '§7遊んでくれて、ありがとう。',

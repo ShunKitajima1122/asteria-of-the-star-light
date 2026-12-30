@@ -10,6 +10,7 @@
 | 立ち話・灯守を迎える場面・歌 | `src/scripts/data/chats.js` |
 | ボス | `src/scripts/bosses/moves.js`、倒したあとの言葉は `src/scripts/systems/story.js` |
 | 字幕 | `src/scripts/systems/story.js` |
+| 旅人の灯火 | `src/scripts/data/travelers.js` |
 
 - 「いつから」は、本編の段階です。次の話が出てくるまで、その話を使います。
 - 条件が並んでいるときは、条件に合う物のうち、いちばん下の物が使われます。
@@ -21,6 +22,10 @@
 話を聞いて進む段階の台詞を、進む順に並べています。ほかの段階ですることは[本編の表](#story/本編)にあります。
 
 {{台詞 本編}}
+
+## 旅人の灯火
+
+{{台詞 旅人}}
 
 ## 灯守を迎える場面
 

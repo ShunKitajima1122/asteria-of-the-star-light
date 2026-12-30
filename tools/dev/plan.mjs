@@ -6,7 +6,7 @@ const names = scenarios.map(s => s.name);
 if (new Set(names).size !== names.length || names.some(n => !/^[a-z][a-z0-9-]*$/.test(n)))
   throw Error('試験名は重複のない英小文字・数字・ハイフンにしてください');
 const town = 'town life- voices asks manners home morning npcs gate- forge story texts frail';
-const dungeons = 'dungeon- boss- walk- again- party door crater bridge field reload';
+const dungeons = 'dungeon- boss- walk- again- party door crater bridge field reload travelers debug-travelers';
 const rules = [
   [
     /^(?:README|AGENTS|CLAUDE|CONTRIBUTING|CHANGELOG|LICENSE|SECURITY|CODE_OF_CONDUCT)\.md$|^docs\/[^/]+\.md$|^\.github\/(?:ISSUE_TEMPLATE\/|pull_request_template\.md$)/,

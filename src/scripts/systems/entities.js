@@ -2,6 +2,7 @@
 import { world } from '@minecraft/server';
 import MD from '../data/mapdata.js';
 import { NPCS } from '../data/npcs.js';
+import { TRAVELERS } from '../data/travelers.js';
 import { CHEST_LOOT, CHEST_FIXED, REGIONS } from '../data/world.js';
 import { LIFE } from '../data/life.js';
 import { STARS } from '../data/stars.js';
@@ -38,6 +39,8 @@ export const DV = Object.fromEntries(
     'board',
     'bell',
     'sword',
+    'white_flower',
+    ...Object.keys(TRAVELERS).map(k => 'spirit_' + k),
   ].map((k, i) => [k, i]),
 );
 const NEAR = 72, // 遊ぶ人がこの距離まで近づいた物だけを置く
@@ -51,6 +54,7 @@ export const entOf = sid => {
 export const has = sid => defs.has(sid);
 /** def = {sid, type:'npc'|'device', v, loc, yaw, lit, name, see?, live?, use(p,e), view(p) → {lit?,hide?,mark?}}
  *   see  … その距離までで、さえぎる物がないときだけ名札を出す(迷宮の名札が地上から透けて見えないように)
+ *   when … 近くに姿を見る人がいる間だけ置く。hidden なら、view で本人に見せるまで姿を隠す
  *   live … 歩き回る住人。loc は systems/life.js が書きかえ続ける。個体は、どこにいても sid で見つけて引き取る。born(e) は、姿を伝え直す関数 */
 export function define(def) {
   defs.set(def.sid, { seen: 0, lit: 0, yaw: 0, ...def });
@@ -73,12 +77,34 @@ export const litOf = sid => defs.get(sid)?.lit;
 function dress(e, d) {
   e.setProperty('aster:v', d.v);
   if (d.type === 'device') e.setProperty('aster:lit', d.lit ? 1 : 0);
+  if (d.hidden) e.setProperty('aster:hide', 1);
   e.nameTag = d.see && !d.now ? '' : nameOf(d);
   e.setRotation({ x: 0, y: d.yaw });
   ents.set(d.sid, e);
   d.eid = e.id;
   d.vis = false;
+  if (d.hidden) {
+    // 本体の初期値を送るティックと、本人ごとの上書きを送るティックを分ける。
+    d.dressed = now();
+    later(
+      2,
+      () => {
+        if (entOf(d.sid) !== e) return;
+        for (const p of nearTo(players(), d.loc)) showTo(p, e, d, true);
+      },
+      'spiritView',
+    );
+  }
   d.born?.(e);
+}
+function showTo(p, e, d, force) {
+  const v = d.view(p),
+    r = P(p),
+    key = e.id + JSON.stringify(v);
+  r.ov ??= {};
+  if (!force && r.ov[d.sid] === key) return;
+  r.ov[d.sid] = key;
+  for (const k in v) safe(() => p.setPropertyOverrideForEntity(e, 'aster:' + k, v[k]), 'ov');
 }
 /** 名札の文。住人がしゃべっている間は、その言葉を上にのせる */
 const nameOf = d => (d.say ? `§f「${plain(d.say)}」\n` : '') + ruby(d.name ?? '', true);
@@ -116,6 +142,13 @@ export function syncEntities(force) {
   for (const d of defs.values()) {
     const nearP = nearTo(ps, d.loc);
     if (!nearP.length) continue;
+    if (d.when && !nearP.some(d.when)) {
+      const old = entOf(d.sid);
+      if (old) old.remove();
+      ents.delete(d.sid);
+      d.seen = 0;
+      continue;
+    }
     if (!loaded(d.loc)) {
       d.seen = 0;
       continue;
@@ -132,7 +165,7 @@ export function syncEntities(force) {
         e = l[0];
         dress(e, d);
         for (const x of l.slice(1)) x.remove();
-      } else if (d.seen >= 3) e = spawn(d);
+      } else if (d.when || d.seen >= 3) e = spawn(d);
       else continue;
     } else if (!d.live && d3(e.location, d.loc) > 0.3) e.teleport(d.loc, { rotation: { x: 0, y: d.yaw } });
     if (d.see) {
@@ -142,16 +175,7 @@ export function syncEntities(force) {
       const n = d.vis ? nameOf(d) : '';
       if (e.nameTag !== n) e.nameTag = n;
     }
-    if (d.view)
-      for (const p of nearP) {
-        const v = d.view(p),
-          r = P(p),
-          key = e.id + JSON.stringify(v);
-        r.ov ??= {};
-        if (!force && r.ov[d.sid] === key) continue;
-        r.ov[d.sid] = key;
-        for (const k in v) safe(() => p.setPropertyOverrideForEntity(e, 'aster:' + k, v[k]), 'ov');
-      }
+    if (d.view && d.dressed !== now()) for (const p of nearP) showTo(p, e, d, force);
   }
 }
 export function cleanup(e) {
@@ -161,7 +185,12 @@ export function cleanup(e) {
     if (t === 'aster:npc' || t === 'aster:device') {
       const sid = e.getDynamicProperty('sid'),
         d = defs.get(sid);
-      if (!d || (ents.get(sid)?.isValid && ents.get(sid).id !== e.id)) e.remove();
+      if (
+        !d ||
+        (ents.get(sid)?.isValid && ents.get(sid).id !== e.id) ||
+        (d.when && !nearTo(players(), d.loc).some(d.when))
+      )
+        e.remove();
       else if (d.live && ents.get(sid)?.id !== e.id) {
         // 前にいた場所で読み込まれた住人。いまいるはずの場所へ動かせないなら、いったん消す
         if (loaded(d.loc) && nearTo(players(), d.loc).length) dress(e, d);

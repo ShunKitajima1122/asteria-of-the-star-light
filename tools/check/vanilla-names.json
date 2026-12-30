@@ -1,5 +1,5 @@
 {
-  "material": ["entity_emissive_alpha"],
+  "material": ["entity_alphablend", "entity_emissive_alpha"],
   "texture": [
     "textures/blocks/beetroots_stage_3",
     "textures/blocks/carrots_stage_2",
