@@ -392,7 +392,7 @@ export const BOSSES = {
     gold: 2000,
   },
   boss_nox: {
-    name: '夜喰いノクス',
+    name: '星喰いノクス',
     title: '星を喰らう者',
     lv: 30,
     dungeon: 'castle',
@@ -405,7 +405,7 @@ export const BOSSES = {
     gold: 0,
   },
   boss_nox2: {
-    name: '夜喰いノクス・真体',
+    name: '星喰いノクス・真体',
     title: '終わらない夜',
     lv: 30,
     dungeon: 'castle',

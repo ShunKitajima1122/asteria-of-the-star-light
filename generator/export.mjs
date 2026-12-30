@@ -4,9 +4,10 @@ import path from 'path';
 import { B, I, L, F, Str, C, List, T } from './lib/nbt.mjs';
 import { levelDat } from './lib/world.mjs';
 import { BOUNDS, TOWN, SEA, FLOOR, REGION, CASTLE } from './layout.mjs';
+import { TIMES } from '../src/scripts/data/world.js';
 export const GAME_VERSION = [1, 26, 71];
 const V = a => List(T.Int, a.map(I));
-export function exportWorld(w, dir, { name, spawn, time = 13800, experiments = {}, cheats = false } = {}) {
+export function exportWorld(w, dir, { name, spawn, time = TIMES[0], experiments = {}, cheats = false } = {}) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(dir, 'db'), { recursive: true });
   const layers = [

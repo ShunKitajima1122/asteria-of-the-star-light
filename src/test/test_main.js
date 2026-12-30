@@ -472,6 +472,11 @@ const T = {
     const p = await join('Tomo');
     await wait(30);
     ok(P(p).scene, 'はじまりの演出が始まる');
+    ok(
+      w.getTimeOfDay() === NIGHT && !w.gameRules.doDayLightCycle,
+      '星灯が奪われた真夜中で止まっている',
+      w.getTimeOfDay(),
+    );
     P(p).skip = true;
     await until(() => !P(p).scene, 600);
     ok(P(p).d.flags.intro, '演出が終わり操作できる');
@@ -488,6 +493,8 @@ const T = {
     log('interact', it);
     await until(() => P(p).d.main === STEP.FIRST, 200);
     ok(P(p).d.cls === 'sword' && P(p).d.main === STEP.FIRST, '職業を選び、次の目的へ', [P(p).d.cls, P(p).d.main]);
+    const tale = read.map(plain).join();
+    ok(tale.includes('星喰いノクス') && tale.includes('夜のまま'), '演出を飛ばしても、トモリが常夜の由来を話す');
     await wait(10);
     const c = p.getComponent('minecraft:inventory').container;
     log(
@@ -717,7 +724,7 @@ const T = {
         '物語の前のほうへも戻れる',
         [W.dawn, W.bridge, W.done, lit()],
       );
-      ok(w.getTimeOfDay() === TIMES[0] && !w.gameRules.doDayLightCycle, '空も、はじめの夕暮れに戻る', w.getTimeOfDay());
+      ok(w.getTimeOfDay() === TIMES[0] && !w.gameRules.doDayLightCycle, '空も、はじめの真夜中に戻る', w.getTimeOfDay());
     }
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
