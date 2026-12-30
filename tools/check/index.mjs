@@ -15,6 +15,7 @@ import { checkBeat } from './beat.mjs';
 import { checkSky } from './sky.mjs';
 import { checkGifts } from './gifts.mjs';
 import { checkStars } from './stars.mjs';
+import { BOSSES } from '../../src/scripts/data/enemies.js';
 
 const opt = args(),
   BP = path.join(ROOT, 'build/BP'),
@@ -106,9 +107,10 @@ await Promise.all([
     const r = await node('tools/check/tells.mjs');
     return r.code ? r.out.split('\n') : [];
   }),
+  // 時間がかかるので、ボスごとに分けて、同時に動かす
   item('ボスの技を、予兆を見てから走ってよけられるか', async () => {
-    const r = await node('tools/check/dodge.mjs');
-    return r.code ? r.out.split('\n') : [];
+    const l = await Promise.all(Object.keys(BOSSES).map(k => node('tools/check/dodge.mjs', k)));
+    return l.flatMap(r => (r.code ? r.out.split('\n') : []));
   }),
   item('画面に渡す文の、「%」と長い行', async () => {
     const r = await node('tools/check/forms.mjs');

@@ -1,4 +1,4 @@
-// よけられるかの点検: node tools/check/dodge.mjs [ボスの鍵の一部] [--seeds 数]  (npm run check の中でも動く)
+// よけられるかの点検: node tools/check/dodge.mjs [ボスの鍵か、その一部] [--seeds 数]  (npm run check の中でも、ボスごとに分けて動く)
 //   予兆を見てから走りだす人を、代用品の世界で動かし、ボスの範囲攻撃を、どれもよけきれるかを見る
 //   HPが1の「灯火モード」では、防ぎようのない攻撃が1つでもあると、先へ進めなくなる
 //   剣士の受け流しや、スキルの無敵は、使えない職業があるので数えない
@@ -282,7 +282,7 @@ let n = 0;
 const [last, first] = `${opt.seeds ?? 1}`.split('-').reverse().map(Number);
 for (let seed = first ?? 1; seed <= last; seed++)
   for (const type in BOSS) {
-    if (only && !type.includes(only)) continue;
+    if (only && (only in BOSS ? type !== only : !type.includes(only))) continue;
     reseed(seed);
     const A = arena(type);
     A.B.solo = false; // 技の間も続く攻撃も、いっしょに受ける
