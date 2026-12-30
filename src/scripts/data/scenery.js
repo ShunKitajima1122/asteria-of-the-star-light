@@ -40,8 +40,11 @@ export const SCENERY = {
   blade: { move: 'dash', in: 5, out: 6 }, // 宙で待ち、ねらった所へ飛ぶ剣
   whirl: { move: 'run', speed: 1.6, model: 'blade' }, // 投げられて、回りながら飛ぶ剣
   fang: { move: 'rise', in: 3, out: 8, deep: 62, peek: 0.16 }, // ノクスの牙
+  maw: { move: 'still', in: 12, out: 8 }, // 床に開く、星喰いの口。開きはじめてから len の2倍のティックで、まわりの牙がかみ合う
 };
 /** ぶつかる物にしたときの大きさ [幅, 高さ](マス) */
 export const SOLID = [1.2, 4];
 /** 溶岩の床の広さ(マス)。magma は半径、rim と rim2 は [内がわ, 外がわ]。絵(generator/art/scenery.mjs)と、技(bosses/lava.js・volga.js)が共有する */
 export const LAVA = { magma: 3.4, rim: [12, 17], rim2: [9.5, 12] };
+/** 星喰いの口の広さ(マス)。大きさ1のときの半径 */
+export const MAW = 3.75;

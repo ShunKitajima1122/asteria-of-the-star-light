@@ -5,9 +5,11 @@ import { shade, blend, Canvas } from './canvas.mjs';
 import { hash3 } from '../lib/noise.mjs';
 import { M as FOES } from './enemies.mjs';
 import './bosses.mjs';
-import { SCENERY, LAVA } from '../../src/scripts/data/scenery.js';
+import { SCENERY, LAVA, MAW } from '../../src/scripts/data/scenery.js';
 export const M = {};
 const KINDS = Object.keys(SCENERY);
+/** 何も描かない所 */
+const NONE = [0, 0, 0, 0];
 /** どの形も、いちばん外の骨 stage を動かして出し入れする */
 const make = (id, o, f) => {
   const m = new Model('sc_' + id, { tex: 64, ...o });
@@ -135,15 +137,15 @@ make('vortex', { w: 14, h: 2, off: 0, tex: 256 }, m => {
     [-32, 0.6, -32],
     [64, 0.2, 64],
     (c, o) => {
-      if (o.f !== 'up' && o.f !== 'down') return [0, 0, 0, 0];
+      if (o.f !== 'up' && o.f !== 'down') return NONE;
       const x = o.u - 31.5,
         y = o.v - 31.5,
         r = Math.hypot(x, y),
         a = Math.atan2(y, x) * 3 + r * 0.26;
-      if (r > 30 + Math.sin(a) * 1.8) return [0, 0, 0, 0];
+      if (r > 30 + Math.sin(a) * 1.8) return NONE;
       const arm = Math.sin(a),
         edge = r > 24 && hash3(o.u, o.v, 8) < (r - 24) / 8;
-      if (edge) return [0, 0, 0, 0];
+      if (edge) return NONE;
       return shade(
         arm > 0.55 ? '#f0d694' : arm < -0.5 ? '#8a6230' : '#c79a54',
         (0.42 + (r / 30) * 0.6) * (0.92 + o.r * 0.14),
@@ -392,6 +394,38 @@ make('fang', { w: 6, h: 9, off: 3, tex: 128 }, m => {
     .box([-1.6, 41, -1.6], [3.2, 11, 3.2], 'bone', '#f0e6ff', { rot: [-8, 0, 0], pivot: [0, 41, 0] });
 });
 
+// ---- 星喰いの口 ---- 床に開いた、底のない口。喰らった星が、うずを巻いて落ちていく
+const JAW = 14; // まわりの牙の数
+make('maw', { w: 24, h: 12, off: 3, tex: 512 }, m => {
+  const R = MAW * 16;
+  m.bone('whirl', [0, 0, 0], 'stage').box(
+    [-64, 0.3, -64],
+    [128, 0.2, 128],
+    (c, o) => {
+      if (o.f !== 'up' && o.f !== 'down') return NONE;
+      const x = o.u - 63.5,
+        y = o.v - 63.5,
+        r = Math.hypot(x, y),
+        a = Math.atan2(y, x),
+        k = r / (R + Math.sin(a * 11) * 1.6);
+      if (k > 1) return NONE;
+      const arm = Math.sin(a * 5 - r * 0.13),
+        star = hash3(o.u, o.v, 91);
+      if (k < 0.93 && k > 0.12 && star < (arm > 0.4 ? 0.05 : 0.008)) return glow(star < 0.004 ? '#ffffff' : '#ffd766');
+      if (k > 0.94) return glow(blend('#5a2a9a', '#c98bff', (k - 0.94) / 0.06));
+      return arm > 0.7 ? glow(blend('#0a0518', '#4a2a86', k)) : blend('#050208', '#1d1236', k * (0.8 + o.r * 0.3));
+    },
+    '#000',
+  );
+  for (let i = 0; i < JAW; i++) {
+    m.bone('arm' + i, [0, 0, 0], 'stage', [0, (i * 360) / JAW, 0]);
+    m.bone('tooth' + i, [0, 0, -R], 'arm' + i)
+      .box([-6, -5, -R - 3], [12, 13, 7], tusk('#3a2f58'), '#8a7ab0')
+      .box([-4.4, 7, -R - 2], [8.8, 10, 5], tusk('#8a7ab0'), '#a898cc')
+      .box([-2.6, 16, -R - 1], [5.2, 9, 3.2], 'bone', '#f0e6ff');
+  }
+});
+
 // ---- 幻 ----  敵の形を借りて、色だけを塗りかえる
 const echo = (id, from, vis, paint) => {
   const src = FOES[from],
@@ -412,7 +446,6 @@ const echo = (id, from, vis, paint) => {
 };
 /** 1点おきに抜いて、すけて見えるようにする。半透明の材質は、奥の物との前後が入れかわるため使わない */
 const sheer = (x, y) => (x + y) & 1;
-const NONE = [0, 0, 0, 0];
 echo('wolf', 'frost_wolf', [90, 5, 1.2], (l, lit, x, y) =>
   lit ? glow('#ffffff') : sheer(x, y) ? NONE : glow(blend('#2f8fd0', '#eafcff', l ** 2)),
 );
@@ -512,7 +545,28 @@ act('topple', only('obelisk'), {
   hinge: { rotation: ['v.f * v.f * v.f * 86', 0, 0], position: [0, 'v.f * 2', 0] },
   root: { rotation: [0, `v.f > 0 ? ${N('len')} * -6 : 0`, 0] },
 });
-act('whirl', only('vortex'), { whirl: { rotation: [0, 'v.t * 8', 0] } });
+act(
+  'whirl',
+  is(k => k === 'vortex' || k === 'maw'),
+  { whirl: { rotation: [0, 'v.t * 8', 0] } },
+);
+// 外へ開いて待ち、時が来ると、まん中へ向かってかみ合う
+act(
+  'chomp',
+  only('maw'),
+  Object.fromEntries(
+    Array.from({ length: JAW }, (_, i) => [
+      'tooth' + i,
+      {
+        rotation: [
+          `28 * v.u + math.sin(v.t * 26 + ${i * 50}) * 5 - math.clamp((v.a - ${N('len')} * 2 + 3) / 3, 0, 1) * 106`,
+          0,
+          0,
+        ],
+      },
+    ]),
+  ),
+);
 act('open', only('coffin'), { lid: { rotation: [0, 'math.clamp((v.a - 14) / 8, 0, 1) * 118', 0] } });
 // 溶岩の絵を、順に見せる
 act(

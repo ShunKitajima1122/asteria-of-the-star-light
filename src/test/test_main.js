@@ -45,7 +45,7 @@ import { ACCS } from './data/items.js';
 import { objective, main, subState, subFinish, markOf, awaited, cleared } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
 import { base, BOSSES } from './data/enemies.js';
-import { RUN, crowd, pool, props } from './bosses/common.js';
+import { RUN, PULLED, crowd, mouths, pool, props } from './bosses/common.js';
 import { BURN, molten } from './bosses/lava.js';
 const w = mc.world,
   sys = mc.system,
@@ -165,13 +165,15 @@ probe.hazard = (s, d, m) => {
 };
 /** 広がる衝撃波 */
 const shocks = [];
-probe.shock = (l, max, speed, m) => {
-  if (m) shocks.push({ l, max, speed, t0: now() });
+probe.shock = (l, max, speed, m, stop) => {
+  if (m) shocks.push({ l, max, speed, t0: now(), stop });
 };
-/** n ティックあとに l を通る衝撃波。広がりきった物は捨てる(core/combat.js の shock) */
+/** n ティックあとに l を通る衝撃波。広がりきった物と、途中で消えた物は捨てる(core/combat.js の shock) */
 const rolling = (l, n) => {
   const t = now(),
     size = (s, k) => 1 + s.speed * (t + k - s.t0);
+  // もうない波を跳ぶと、その間は走れず、大技から逃げおくれる
+  for (const s of shocks) if (s.stop?.()) s.max = 0;
   while (shocks.length && size(shocks[0], 0) > shocks[0].max) shocks.shift();
   return shocks.find(s => size(s, n) <= s.max && Math.abs(hd(l, s.l) - size(s, n)) < s.speed + 0.35);
 };
@@ -443,8 +445,17 @@ function bot(p, o = {}) {
   }
   return f;
 }
+/** 場所 l から d の向きへ n マス走る間に、壁や柱にぶつからないか。体の幅の両はしで、段差より高い所を見る */
+const roomy = (l, d, n) =>
+  [0.3, -0.3].every(
+    s =>
+      !d0().getBlockFromRay({ x: l.x + d.z * s, y: l.y + 0.7, z: l.z - d.x * s }, d, {
+        maxDistance: n + 0.3,
+        includePassableBlocks: false,
+      }),
+  );
 /**
- * 気づいた予兆 known をよけて走る、向き d と長さ n。ボスの間 A の壁で、行き止まりになる向きは選ばない
+ * 気づいた予兆 known をよけて走る、向き d と長さ n。ボスの間 A の壁や、壁ぎわの柱で、行き止まりになる向きは選ばない
  *   行き先 to があれば、光が消える時に、いちばん行き先に近づいている道。なければ、いちばん短い道
  *   どこへ走っても当たるときは、いちばん早く当たる範囲から、いちばん近い出口へ向かう
  */
@@ -459,6 +470,7 @@ const wayOut = (known, l, A, lava, to) => {
         for (const d of ways) {
           const q = add(l, d, n);
           if ((A && hd(q, A) > far) || lava?.(q) || !fine(d, n, q)) continue;
+          if (A && Math.max(hd(l, A), hd(q, A)) > A.r - 4 && !roomy(l, d, n)) continue;
           const v = worth?.(n, q);
           if (v === undefined) return { d, n };
           if (v < most) [best, most] = [{ d, n }, v];
@@ -504,6 +516,20 @@ const dry = (l, lava) => {
     }
   return null;
 };
+/**
+ * ノクスの「星喰い」(bosses/nox.js の feast)で、走り続ける所 { stay }。吸いこまれている間は舞台の端、吐きだされている間はノクスのそば
+ *   赤い床から出たところで止まると、流されて、また中へ入ってしまう
+ */
+const stream = (B, p) => {
+  const o = B.f.last;
+  if (/吸いこまれるな/.test(B.tipT)) {
+    const d = hd(o, p.location) > 0.3 ? dirTo(o, p.location) : { x: 1, z: 0 };
+    return { stay: add(o, d, B.A.r - hd(o, B.A) - 1.5) };
+  }
+  return /そばへ走れ/.test(B.tipT) ? { stay: o } : null;
+};
+/** 大技の間の指示のとおりに動く。赤い床が光るのを待つ間は、手を出さない */
+const obey = (B, p) => ({ calm: /手を出すな|走り出ろ/.test(B.tipT ?? ''), ...stream(B, p) });
 /** フェンリスの吹雪(bosses/fenris.js)をよける所。いちばん近い氷の柱の、外がわの陰。間に氷の柱があるときは、先に横へ回る */
 const shade = (B, p) => {
   const l = p.location,
@@ -663,28 +689,36 @@ const T = {
     const p = await join('Push', MD.warps.town);
     await begin(p);
     const o = { x: 0.5, y: MD.warps.town.y, z: 6.5 },
-      d = { x: 0, z: 1 };
-    for (const run of [false, true])
+      d = { x: 0, z: 1 },
+      far = {}; // 1秒で走った長さ。押す強さごと
+    for (const run of [0, 1, 2])
       for (const [k, every] of [
         [0, 5],
         [0.22, 10],
         [0.22, 7],
+        [0.35, 5],
         [0.5, 10],
         [1, 20],
       ]) {
         await tp(p, o);
-        if (run) p.moveToLocation(add(o, d, 9), { speed: 1 });
+        if (run) p.moveToLocation(add(o, d, 20), { speed: 1 });
+        if (run > 1) p.isSprinting = true;
         await wait(6);
         const z0 = p.location.z,
           steps = [];
         for (let t = 0; t < 20; t++) {
           if (k && t % every === 0) p.applyKnockback({ x: 0, z: run ? -k : k }, 0);
+          if (run > 1) p.isSprinting = true;
           await wait(1);
           steps.push(+(p.location.z - z0).toFixed(2));
         }
         p.stopMoving();
-        log(run ? '走る人' : '立つ人', `強さ${k} ${every}ティックごと`, steps.join(' '));
+        p.isSprinting = false;
+        if (run > 1) far[k + '/' + every] = steps.at(-1);
+        log(['立つ人', '歩く人', '走る人'][run], `強さ${k} ${every}ティックごと`, steps.join(' '));
       }
+    const slow = +(far['0.35/5'] / far['0/5']).toFixed(2);
+    ok(Math.abs(slow - PULLED) < 0.05, '引き寄せに逆らって走る速さが、予兆の長さの計算(PULLED)と合う', slow);
     // 傷を与えると、本体が弾くか。10ティックごとに4回傷つける
     const foe = raise('ice', add(o, d, 12), { stay: Infinity });
     for (const run of [false, true])
@@ -2198,15 +2232,16 @@ const T = {
       const B = D.boss,
         n = B.type;
       await until(() => !D.boss?.scene, 400);
-      if (mode === 'moves' || mode === 'nox1moves') return void (await T.moves(p, B, L));
+      const part = /^nox.(moves|traits|doom)$/.exec(mode)?.[1];
+      if (mode === 'moves' || (part && mode.startsWith('nox1'))) return void (await T.moves(p, B, L, part));
       if (/^nox2/.test(mode)) {
         B.phase = B.K.phases.length;
         setFoeR(B.f, 0.004);
       }
-      if (mode === 'nox2moves') {
+      if (part) {
         strike(p, B.f, 1e6);
         await until(() => D.boss !== B && !D.boss.scene, 600);
-        return void (await T.moves(p, D.boss, L));
+        return void (await T.moves(p, D.boss, L, part));
       }
       const t1 = now();
       let dd = d.dead,
@@ -2236,7 +2271,7 @@ const T = {
         if (!heed) return {};
         if (/氷の柱の陰/.test(t)) return { stay: shade(b, p), tight: true };
         // 大技の見出しが出たら、攻めるのをやめて、赤い床が光るのを待つ
-        return { calm: /手を出すな|走り出ろ/.test(t) };
+        return { ...obey(b, p) };
       };
       const watch = sys.runInterval(() => {
         if (D.boss?.last) seen.add(D.boss.type + '.' + D.boss.last);
@@ -2322,7 +2357,7 @@ const T = {
       if (i === 5 && cls !== 'sword') ok(took.back, '離れた所から攻撃すると、真体が撃ち返してくる', took.back);
     };
     if (mode === 'walk') return;
-    if (mode === 'nox1' || /^nox.moves/.test(mode)) return void (await boss(5));
+    if (mode === 'nox1' || /^nox.(moves|traits|doom)/.test(mode)) return void (await boss(5));
     if (k === 'castle') {
       if (mode === 'moves') return void (await boss(4));
       if (mode === 'boss') {
@@ -4322,8 +4357,12 @@ const T = {
     ok(!built(), 'やり直したあとに岬へ行くと、光の橋はなくなっている', built());
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
-  /** ボスの技と変わり目を、1つずつ使わせる。dungeon:<迷宮>:<職業>:moves から動く。L は setup に渡す強さ */
-  async moves(p, B, L) {
+  /**
+   * ボスの技と変わり目を、1つずつ使わせる。dungeon:<迷宮>:<職業>:moves から動く。L は setup に渡す強さ
+   *   part … 'moves' なら技と変わり目だけ、'traits' なら、よけ方と反撃の決まりだけ。最後のボスは技が多く、時間がかかるので、2つに分けて同時に動かす
+   */
+  async moves(p, B, L, part) {
+    if (part === 'doom') return void (await T.doom(p, B));
     const { f, K, D, A } = B,
       nox = /nox/.test(B.type),
       both = [p],
@@ -4410,7 +4449,11 @@ const T = {
     f.next = Infinity;
     // 離れた所から撃つ人への撃ち返し(bosses/index.js)は、戦いの間、ずっと付いている。技の途中で見ると、構えの間だけの処理と取りちがえる
     const hook = f.onHit ?? null;
-    for (let n = 0; n <= last; n++) {
+    if (part === 'traits') {
+      B.phase = last;
+      setFoeR(f, 0.2);
+    }
+    for (let n = part === 'traits' ? Infinity : 0; n <= last; n++) {
       if (n) {
         let hid = false;
         // ノクスの変わり目: 奇数番めは灯籠をともし、偶数番めは何もしない。真体の闇では、1人だけが灯籠のそばにいる
@@ -4458,7 +4501,7 @@ const T = {
         await wait(16);
         dismiss();
         if (nox) {
-          const doom = ['cage', 'fangs', 'comet'].includes(id);
+          const doom = ['cage', 'fangs', 'comet', 'feast'].includes(id);
           ok(
             doom === fell.size > 0,
             doom ? '大技は、立っていると、かならず倒れる' : 'ふつうの技では、1度では倒れない',
@@ -4467,7 +4510,7 @@ const T = {
         }
       }
     }
-    await T.traits(p, q, B, { only, got, hits, fell });
+    if (part !== 'moves') await T.traits(p, q, B, { only, got, hits, fell });
     // 倒すと、舞台の物はみな片付く
     raise('root', add(A, { x: 1, z: 0 }, 6), { stay: 20 });
     f.next = Infinity;
@@ -4481,12 +4524,83 @@ const T = {
     on.knockout = ko;
     ok(await until(() => !things().length, 100), '舞台に出した物が、残らない', things().length);
   },
+  /**
+   * 最後のボスの大技を、ほかの技にまぜて、何度も使わせる。前の技の残り・鼓動・薬への喰らいつきが、どう重なっても、見てすぐに走る人は倒れない
+   *   traits の試験では、ほかの攻撃が何も残っていない所から始まるので、重なりは分からない
+   */
+  async doom(p, B) {
+    const { f, K, A } = B,
+      ko = on.knockout,
+      big = ['cage', 'fangs', 'comet', 'feast'],
+      caught = [],
+      steps = []; // さいごの2秒ほどの足どり
+    let n = 0,
+      last = null,
+      fell = false,
+      leaps = 0,
+      sip = now() + 60;
+    on.knockout = (x, src) => {
+      if (x.id !== p.id) return ko(x, src);
+      fell = true;
+      P(x).ko = false;
+    };
+    B.K = {
+      ...K,
+      moves: Object.fromEntries(
+        Object.entries(K.moves).map(([k, m]) => [k, big.includes(k) ? { ...m, w: 20, cool: 0, late: 0 } : m]),
+      ),
+    };
+    B.phase = K.phases.length;
+    const t0 = now();
+    while (now() - t0 < 20 * 150) {
+      setFoeR(f, 0.2);
+      full(p);
+      if (B.last !== last) {
+        last = B.last;
+        if (big.includes(last)) n++;
+      }
+      if (now() > sip && !B.quiet) {
+        sip = now() + 160;
+        give(p, 'potion_s', 1);
+        P(p).cd.item = 0;
+        consume(p, 'potion_s');
+      }
+      bot(p, { range: 60, dodge: 1, A, ...obey(B, p) });
+      const red = zones.some(z => z.m === FATAL && z.end > now() - 3),
+        air = !p.isOnGround;
+      if (red && air) leaps++;
+      steps.push(
+        [
+          now() - t0,
+          (p.location.x - A.x).toFixed(1),
+          (p.location.z - A.z).toFixed(1),
+          red ? '赤' : '',
+          air ? '跳' : '',
+        ].join(' '),
+      );
+      if (steps.length > 40) steps.shift();
+      if (fell) {
+        fell = false;
+        caught.push(last);
+        log('  倒れるまでの足どり [ティック, 場所]', last, B.tipT, steps.join(' / '));
+      }
+      await wait(2);
+    }
+    on.knockout = ko;
+    // 回数は、職業と技の順で変わる。何度も使わせていることが分かればよい
+    ok(n > 4 && !caught.length, '大技は、ほかの技にまざっても、見てすぐに走りだせば、かならずよけられる', {
+      大技: n,
+      倒れた: caught,
+      赤い間に跳んだ: leaps,
+    });
+  },
   /** ボスごとの、よけ方と反撃の決まり */
   async traits(p, q, B, { only, got, hits, fell }) {
     const { f, A, type } = B,
       both = [p, q],
       run = (x, l) => x.moveToLocation(l, { speed: 1 }),
       at = (x, z) => ({ x: A.x + x, y: A.y, z: A.z + z }),
+      beating = () => mouths(B).length && shocks.some(s => now() - s.t0 < 12),
       /** 呼んだ手下がそろうか。n は1人で戦うときの数で、2人なら2体ふえる。倒しても、お金と素材は出ない */
       gang = async (kind, n) => {
         const all = () => crowd(B).filter(x => x.type === kind),
@@ -4651,18 +4765,70 @@ const T = {
       // 大技は、なぐられる近さに立っていても、見てすぐに走りだせば、かならず逃げきれる
       const near = type === 'boss_nox' ? 2.4 : 3.6,
         caught = [];
-      for (const id of type === 'boss_nox' ? ['cage', 'fangs'] : ['comet', 'fangs'])
+      for (const id of [type === 'boss_nox' ? 'cage' : 'comet', 'fangs', 'feast'])
         for (let i = 0; i < 3; i++) {
           f.e.teleport(at(0, 0));
           await tp(p, at(near, 0));
           await tp(q, at(0, near));
           for (const x of both) P(x).B = null;
+          // 走りながら撃つので、倒してしまわないように、体力をもどす
+          setFoeR(f, 0.2);
           await only(id, `大技 ${id} を走ってよける`, () => {
-            for (const x of both) bot(x, { range: 60, dodge: 1, calm: true, A });
+            for (const x of both) bot(x, { range: 60, dodge: 1, calm: true, A, ...stream(B, x) });
           });
           if (fell.size) caught.push([id, i, ...both.map(x => fell.has(x.id))]);
         }
       ok(!caught.length, '大技は、見てすぐに走りだせば、かならずよけられる', caught);
+      const r = P(p),
+        top = B.K.phases.at(-1).at,
+        /** 残りの体力が from のとき、1度当てて、ふえた分 */
+        eaten = async (from, guard = 0) => {
+          setFoeR(f, from);
+          Object.assign(r, { mercy: 0, invul: 0, guard: guard && now() + guard });
+          hurtPlayer(p, f, 1);
+          await wait(2);
+          const n = foeR(f) - from;
+          r.guard = 0;
+          await wait(12);
+          return +n.toFixed(4);
+        },
+        fed = [await eaten(0.1), await eaten(0.1, 20), await eaten(top - 0.001), await eaten(top + 0.02)];
+      ok(
+        fed[0] > 0.002 && fed[1] === 0 && fed[2] > 0 && fed[2] < 0.002 && fed[3] === 0,
+        '攻撃が当たると、体力を取りもどす。受け流したときと、段階のはじまりまでもどったあとは、ふえない',
+        fed,
+      );
+      setFoeR(f, 0.2);
+      /** 薬を使う。足もとに開いた口の広さ(使った時と、技が終わったあと)と、追う弾が飛んできたか */
+      const drink = async o => {
+        give(p, 'potion_s', 1);
+        hpC(p).setCurrentValue(hpC(p).effectiveMax * 0.4);
+        Object.assign(r, { invul: now() + 60, cd: { ...r.cd, item: 0 } });
+        B.bites.length = 0;
+        Object.assign(B, o);
+        const l = { ...p.location },
+          open = () => mouths(B).find(s => hd(s.l, l) < 0.5)?.r ?? 0,
+          used = consume(p, 'potion_s'),
+          first = open();
+        await wait(8);
+        const shot = flying().some(s => s.target?.id === p.id);
+        Object.assign(B, { quiet: false, apart: false });
+        await wait(4);
+        const then = open();
+        await wait(40);
+        return used && [first, then, shot];
+      };
+      // 歩いて近づくと、撃たれない間合いに入ってしまうので、止めておく
+      f.e.teleport(at(0, 0));
+      f.e.triggerEvent('aster:hold');
+      await tp(p, at(10, 0));
+      B.sips?.clear();
+      const bit = [await drink({}), await drink({}), await drink({ apart: true }), await drink({ quiet: true })];
+      ok(
+        `${bit}` === '4.2,4.2,false,5.2,5.2,true,0,6.2,true,0,0,false',
+        '戦いの中で薬を使うと、喰らいついてくる。続けて使うと、大きな口が開き、追う弾も来る。逃げ道のせまい技の間は、終わってから口が開き、大技の間は、来ない',
+        bit,
+      );
     }
     if (type === 'boss_nox') {
       /** 大技を受けて倒れるか。k は、効かせておく守り */
@@ -4685,12 +4851,19 @@ const T = {
       boss_fenris: ['群れの幻が走りぬける', () => props(B, 'wolf').length],
       boss_volga: ['噴石が降り続ける', () => B.falls.length > 1],
       boss_zephyr: ['残影が斬りかかる', () => props(B, 'shade').length],
+      boss_nox: ['足もとに口が開き、影の波が広がる', beating],
+      boss_nox2: ['足もとに口が開き、影の波が広がる', beating],
     }[type] ?? [null];
     if (!what) return;
     for (const x of crowd(B)) removeFoe(x);
     await until(() => !B.busy, 400);
     B.solo = false;
     ok(await until(seen, 160), `技を使っていない間も、${what}`);
+    if (!/nox/.test(type)) return;
+    // ほかの技を使わせずに、大技の間と同じにする
+    B.busy = B.quiet = true;
+    await wait(50);
+    ok(!(await until(() => mouths(B).length || shocks.some(s => now() - s.t0 < 12), 160)), '大技の間は、鼓動が止まる');
   },
   async solve(p, D, i) {
     const R = D.R[i],

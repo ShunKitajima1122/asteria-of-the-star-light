@@ -84,7 +84,7 @@ export function spawnFoe(type, loc, o = {}) {
     elite: el,
     lv,
     maxHp,
-    atk: b.atk * (boss ? 1.15 : def.atk) * (el ? 1.25 : 1) * (o.atkMul ?? 1),
+    atk: b.atk * (def.atk ?? 1.15) * (el ? 1.25 : 1) * (o.atkMul ?? 1),
     df: b.def,
     room: o.room,
     field: !!o.field,
@@ -219,6 +219,7 @@ export function hurtPlayer(p, src, mult = 1, o = {}) {
       p.applyKnockback({ x: v.x * o.kb, z: v.z * o.kb }, o.up ?? 0.3);
     });
   o.each?.(p);
+  if (!g) src.onHurt?.(p, d / s.maxHp);
   return d;
 }
 function shown(p, d, g) {
@@ -276,6 +277,7 @@ export function initCombat() {
             safe(() => {
               if (!e.isValid) return;
               shown(e, d, g);
+              if (d && !g) f.onHurt?.(e, d / s.maxHp);
               if (f.def.poison && !g && Math.random() < 0.35) r.poison = { n: 5, src: f };
             }),
           );
@@ -548,8 +550,9 @@ export function telegraph(s, t, c, area) {
 }
 /** 攻撃の控え。自動プレイの試験(src/test)と、仕様書の表を作る道具(tools/docs)が、関数を入れて使う */
 export const probe = { hazard: null, shock: null, sweep: null, shot: null, hurt: null };
-/** src の攻撃を shape の範囲へ delay tick 後に当てる */
+/** src の攻撃を shape の範囲へ delay tick 後に当てる。src.due に、出した攻撃がすべて当たり終わる時を控える */
 export function hazard(src, shape, delay, mult, o = {}) {
+  src.due = Math.max(src.due ?? 0, now() + delay);
   if (src.boss) shape.h ??= 5.5;
   /* 台座や根の上へ逃げても当たる高さ */ probe.hazard?.(shape, delay, mult);
   if (!o.hidden) telegraph(shape, delay, o.color, o.area);
@@ -566,14 +569,14 @@ export function hazard(src, shape, delay, mult, o = {}) {
     'hazard',
   );
 }
-/** 広がる衝撃波。通りすぎる瞬間に地面にいると当たる(ジャンプでよける) */
+/** 広がる衝撃波。通りすぎる瞬間に地面にいると当たる(ジャンプでよける)。o.stop が真を返すと、途中で消える */
 export function shock(src, l, max, speed, mult, o = {}) {
-  probe.shock?.(l, max, speed, mult);
+  probe.shock?.(l, max, speed, mult, o.stop);
   let r = 1;
   const hit = new Set();
   const id = system.runInterval(() => {
     r += speed;
-    if (r > max || (src.e && !alive(src))) {
+    if (r > max || (src.e && !alive(src)) || o.stop?.()) {
       system.clearRun(id);
       return;
     }

@@ -65,6 +65,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
     rim: 0, // ふちが溶岩に変わった段数と、その見た目(lava.js)
     brim: [],
     falls: [], // 落ちてくる途中の物(common.js の gapFor)
+    bites: [], // 足もとに開いた口(nox.js の bite)
     trail: new Map(), // 人ごとの、少し前からの足どり(common.js の ahead)
     track: type === 'boss_nox2' ? 'final' : 'boss',
   };
@@ -132,6 +133,9 @@ export function startBoss(type, D, i, ps, opt = {}) {
   );
   const far = new Map(); // 離れた所から攻撃してきた人と、その時刻
   if (K.chase) f.onHit = p => K.chase.when(hd(p.location, f.e.location)) && far.set(p.id, now());
+  // 攻撃を当てたときと、相手が薬を使ったときにすること(systems/player.js の consume)
+  if (K.fed) f.onHurt = (p, k) => alive(f) && !B.scene && K.fed(B, p, k);
+  if (K.sip) B.sip = p => alive(f) && !f.invul && !B.quiet && !B.scene && K.sip(B, p);
   const id = system.runInterval(
     () =>
       safe(() => {

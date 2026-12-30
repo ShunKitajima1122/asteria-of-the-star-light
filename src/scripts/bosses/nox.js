@@ -1,6 +1,7 @@
 // 星喰いノクス(第一形態と真体)
 //   ふつうの技は、見てすぐに走りださないと、間に合わない。予兆の長さは、そのときの人の場所から決める(common.js の just)
 //   赤い予兆は、当たればかならず倒れる大技(FATAL)だけに使う。大技は、見出しと声で知らせてから出し、あとに攻めどきを作る
+//   ほかのボスにはない、しつこさを持たせる。技の間も鼓動が続き(beat)、当てるたびに体力を取りもどし(feed)、薬を使うと喰らいつく(snatch)
 import {
   EAST,
   loc,
@@ -30,6 +31,7 @@ import {
   blink,
   ahead,
   just,
+  mouths,
   crowd,
   summon,
   tired,
@@ -51,9 +53,15 @@ import {
   now,
   clamp,
   hurtPlayer,
+  pull,
+  PULLED,
+  LAND,
+  alive,
+  foeR,
 } from './common.js';
-import { FATAL, clearShots } from '../core/combat.js';
+import { FATAL, clearShots, setFoeR } from '../core/combat.js';
 import { tell } from '../core/screen.js';
+import { MAW } from '../data/scenery.js';
 import G from '../data/glyph.js';
 const DARK = {
   color: 'purple',
@@ -66,7 +74,11 @@ const DARK = {
 /** 大技の予兆の余り(ティック)。当たれば倒れるので、ふつうの技(4)より長くする。出口まで9マスほど走る広さにして、歩いては間に合わないようにする */
 const GRACE = 9;
 /** 大技を使いはじめるまで(ティック)。はじめて戦う人が、ふつうの技のよけ方をつかむ前に倒れないようにする */
-const LATE = 200;
+const LATE = 140;
+/** 同じ大技を、また使えるようになるまで(ティック) */
+const COOL = 360;
+/** 大技のあとの、攻めどきの長さ(ティック)。よけるために10マスほど走った人が、もどって斬りかかれるようにする */
+const REST = 50;
 /** 大技の見た目 */
 const DOOM = { color: 'red', fx: 'purple', dust: 'burst', snd: 'mob.wither.break_block', vol: 1, kb: 1.4, up: 0.5 };
 /** くだけた星のかけら */
@@ -82,13 +94,109 @@ function hush(B) {
   clearShots(B.f);
   for (const f of [B.f, ...crowd(B)]) f.away = true;
 }
+/** いま光っている攻撃がすべて当たり終わり、弾かれた人が足をつくまでの長さ(ティック)。大技の赤い床は、このあとで光らせる */
+const landed = B => Math.max(0, ...[B.f, ...crowd(B)].map(f => (f.due ?? 0) - now() + LAND));
+// ---- しつこさ ----
+/** 最大HPの丸ごと1本分の傷を与えたときに、取りもどす体力(最大の体力に対する割合)。仲間がいるときは、人数で割る */
+const EAT = 0.025;
+/** 人 p に、最大HPの k 倍の傷を与えたとき: 灯を喰らって、体力を取りもどす。いまの段階の、はじまりの体力までで止まる */
+function feed(B, p, k) {
+  const { f, K } = B,
+    r = foeR(f),
+    top = B.phase ? K.phases[B.phase - 1].at : 1,
+    from = up(p.location, 1),
+    mouth = () => up(loc(B), f.def.box[1] * 0.6);
+  if (r < top) setFoeR(f, Math.min(top, r + (EAT * k) / f.n));
+  // 人から流れこむ光
+  for (let i = 1; i <= 10; i++)
+    later(
+      i,
+      () => {
+        if (!alive(f)) return;
+        const to = mouth(),
+          at = k => from[k] + ((to[k] - from[k]) * i) / 10;
+        fx.trail({ x: at('x'), y: at('y'), z: at('z') }, 'gold', 0.35, 0.4);
+        if (i < 10) return;
+        fx.burst('gather', to, 'gold', 12, 0.8);
+        snd('random.eat', to, 0.9, 0.5);
+      },
+      'feed',
+    );
+  if (B.told) return;
+  B.told = true;
+  for (const q of inA(B)) tell(q, '§5攻撃を受けるたびに、ノクスは灯を喰らい、傷をいやす!');
+}
+/** 人 p の足もとに口が開き、牙がかみ合う。まだ閉じていない口があれば、そのすべてから出られる長さに、more を足す */
+function bite(B, p, r, m, more = 0) {
+  const s = { k: 'circle', l: fl(B, p.location), r },
+    T = just(B, [s, ...mouths(B)]) + more;
+  B.bites.push({ ...s, t: now() + T });
+  prop(B, 'fang', s.l, { at: T, stay: 6, size: r * 0.42 });
+  circle(B, s.l, r, T, m, { ...DARK, snd: 'mob.evocation_fangs.attack', vol: 0.8 });
+}
+/**
+ * 壁ぎわの人 p をねらう攻撃の、予兆の長さに足す分(ティック)。逃げられる向きが半分しかなく、壁のでこぼこにも引っかかる
+ *   壁ぎわが楽な場所にならないように、当たれば倒れる物と、ほかの技に重ねる物にだけ使う
+ */
+const cramped = (B, p) => (hd(p.location, B.A) > B.A.r - 3 ? 6 : 0);
+/** 鼓動や技に重ねて、人 p の足もとに開く口。まだ閉じていない口のそばには開かない。口が並ぶと、ほかの技と重なったときに、逃げ道がなくなる */
+const nip = (B, p) => mouths(B).every(s => hd(s.l, p.location) > s.r + 4) && bite(B, p, 3.4, 2, cramped(B, p));
+/** 足もとの口が、すべて閉じるまでの長さ(ティック)。逃げ道のせまい技は、これを待ってから始める */
+const shut = B => Math.max(0, ...mouths(B).map(s => s.t - now()));
+/** 人 p が薬を使ったとき: 強まった灯の匂いに、喰らいつく。12秒のうちに続けて使うほど、大きな口が開き、追う弾も飛んでくる */
+function snatch(B, p) {
+  B.sips ??= new Map();
+  const l = (B.sips.get(p.id) ?? []).filter(t => now() - t < 240),
+    n = Math.min(2, l.length);
+  B.sips.set(p.id, [...l, now()]);
+  // 逃げ道のせまい技の間に口を開くと、出られない所ができる。その技が終わるのを待つ
+  const open = () => {
+    if (!alive(B.f) || B.quiet || !p.isValid) return;
+    if (B.apart) later(1, open, 'bite');
+    // ほかの技をよけている途中でも開くので、少し長くする
+    else bite(B, p, 4.2 + n, 2, 8);
+  };
+  open();
+  // すぐそばから撃つと、よけられない
+  if (hd(loc(B), p.location) > 8)
+    for (let i = 0; i < n; i++) later(4 + i * 9, () => alive(B.f) && !B.quiet && p.isValid && orb(B, p, 1.8), 'orb');
+  if (B.warned) return;
+  B.warned = true;
+  tell(p, '§5薬で灯が強まると、ノクスが喰らいついてくる!');
+}
+/** 逃げ道のせまい技のはじめ。足もとの口が閉じるのを待ち、技が終わるまで開かない */
+function* narrow(B) {
+  B.apart = true;
+  yield shut(B);
+}
+/**
+ * 夜の鼓動: 技の間も、決まった間で打つ。みんなの足もとに口が開き、続けて、ノクスから影の波が広がる
+ *   口は、いま立っている所にだけ開く。走っていく先に開くと、ほかの技からの逃げ道をふさいでしまう。逃げ道のせまい技の間(B.apart)は、開かない
+ */
+const beat = every => ({
+  every: B => every[B.phase],
+  run(B) {
+    if (B.f.invul) return;
+    const o = fl(B, loc(B));
+    fx.burst('gather', up(o, 1.4), 'purple', 16, 1.6);
+    snd('mob.enderdragon.flap', o, 1, 0.5);
+    if (!B.apart) for (const p of inA(B)) nip(B, p);
+    // すぐそばの人も、跳ぶのが間に合うように、少しおくれて広がる
+    later(12, () => alive(B.f) && !B.quiet && surge(B), 'beat');
+  },
+});
+/** 舞台の外まで広がる、影の波。大技が始まると消える */
+const surge = (B, m = 1.4) =>
+  wave(B, loc(B), B.A.r + hd(loc(B), B.A) + 3, m, { color: 'purple', sp: 0.5, stop: () => B.quiet });
+
+// ---- 大技の部品 ----
 /** 大技の前ぶれ。見出しと声で知らせる */
 function* omen(B, t, sub) {
   hush(B);
   B.tipT = sub;
   alarm(B, t, sub);
   voice(B, 1, 0.6);
-  yield 12;
+  yield Math.max(12, landed(B));
 }
 /** 場所 o から d の向きの側を、まるごとうめる。扇の予兆では、さかいめがぼやけるので、同じ大きさの円をしきつめて描く */
 function side(B, o, d, t, opt) {
@@ -137,10 +245,73 @@ function* fangs(B, n) {
     d = { x: -d.x, y: 0, z: -d.z };
   }
   yield 8;
-  yield* tired(B, 40);
+  yield* tired(B, REST);
+}
+/** 星喰いの、口の広さと、吐きだすときに安全な、まん中の広さ(半径) */
+const GULP = 9.5,
+  CORE = 6;
+/** 口のまわりの風。n ティックの間、k が1なら吸いこみ、-1なら吐きだす */
+function draw(B, o, n, k) {
+  pull(B, o, 40, n - 2, 0.35 * k);
+  for (let i = 0; i < n - 4; i += 4)
+    later(
+      i,
+      () => {
+        if (!alive(B.f)) return;
+        if (i % 12 === 0) snd('mob.enderdragon.flap', o, 1, k > 0 ? 0.5 + i / n / 2 : 1 - i / n / 2);
+        // 吸いこまれていく、星の光
+        const a = rnd(360);
+        for (let s = 0; s < 5; s++) {
+          const d = rotY(EAST, a + s * 72);
+          for (let j = 0; j < 7; j++)
+            later(
+              j + 1,
+              () => fx.trail(up(add(o, rotY(d, j * 9 * k), k > 0 ? 17 - j * 2.4 : 3 + j * 2.4), 0.7), 'gold', 0.4, 0.3),
+              'star',
+            );
+        }
+      },
+      'draw',
+    );
+}
+/**
+ * 大技「星喰い」: 足もとに大きな口を開き、まわりの物をすべて吸いこんで、かみくだく。逆らって、外へ走り続けないと、間に合わない
+ *   spew が真なら、続けて、喰らった物を吐きだす。こんどは、ノクスのそばだけが安全で、押しのけられながら、中へ走りこむ
+ */
+function* feast(B, spew) {
+  yield* omen(B, '星喰い', '吸いこまれるな! 外へ走れ!');
+  const o = fl(B, loc(B)),
+    T = just(B, { k: 'circle', l: o, r: GULP }, GRACE, 40, PULLED);
+  act(B, 'slam', T);
+  prop(B, 'maw', o, { at: 12, stay: T, len: T / 2, size: GULP / MAW });
+  draw(B, o, T, 1);
+  circle(B, o, GULP, T, FATAL, {
+    ...DOOM,
+    then: () => {
+      shake(o, 0.9, 0.8);
+      snd('mob.evocation_fangs.attack', o, 1, 0.5);
+    },
+  });
+  yield T + 3;
+  if (spew) {
+    alarm(B, '喰らった星を吐きだす', 'ノクスのそばへ走れ!');
+    B.tipT = 'ノクスのそばへ走れ!';
+    voice(B, 1, 0.8);
+    const s = { k: 'ring', l: o, r0: CORE, r1: B.A.r + hd(o, B.A) + 2 },
+      T = just(B, s, GRACE, 34, PULLED);
+    act(B, 'slam', T);
+    draw(B, o, T, -1);
+    ring(B, o, s.r0, s.r1, T, FATAL, { ...DOOM, then: () => shake(o, 0.9, 0.8) });
+    yield T + 3;
+  }
+  yield 6;
+  yield* tired(B, REST);
 }
 export const nox = {
-  gap: [8, 5, 3],
+  gap: [4, 2, 0],
+  fed: feed,
+  sip: snatch,
+  always: beat([128, 104, 84]),
   intro: [
     'おや。ひときわ甘い匂いがする。',
     '星は冷たくて甘い。灯守の灯は……もっと甘い。',
@@ -195,13 +366,14 @@ export const nox = {
       when: () => true,
       *run(B) {
         hold(B);
+        yield* narrow(B);
         anim(B, 'cast');
         snd('mob.wither.ambient', loc(B), 0.5, 1.2);
-        for (let i = 0; i < 5 + B.phase * 2; i++) {
+        for (let i = 0; i < 6 + B.phase * 2; i++) {
           for (const p of inA(B)) circle(B, aim(B, p, i), 4.2, 28, 2.2, DARK);
           yield 16;
         }
-        yield 10;
+        yield 8;
         go(B);
       },
     },
@@ -210,6 +382,7 @@ export const nox = {
       when: () => true,
       *run(B) {
         hold(B);
+        yield* narrow(B);
         anim(B, 'cast');
         for (let k = 0; k < 3 + B.phase; k++) {
           const t = tgt(B);
@@ -220,9 +393,9 @@ export const nox = {
             l = [-1, 0, 1].map(o => ({ k: 'line', l: add(add(c, n, o * 12), d, -20), d, len: 40, w: 4.2 })),
             T = just(B, l);
           for (const s of l) line(B, s.l, d, s.len, s.w, T, 2.3, { ...DARK, vol: 0.3 });
-          yield T - 4;
+          yield T - 6;
         }
-        yield 8;
+        yield 6;
         go(B);
       },
     },
@@ -230,9 +403,10 @@ export const nox = {
       w: 5,
       when: () => true,
       *run(B) {
-        const t = tgt(B, true);
-        if (!t) return;
         hold(B);
+        yield* narrow(B);
+        const t = tgt(B, true);
+        if (!t) return go(B);
         blink(B, add(t.location, rotY(EAST, rnd(360)), 3.5));
         const o = fl(B, loc(B));
         face(B, t.location);
@@ -250,7 +424,7 @@ export const nox = {
           circle(B, o, 8.5, T, 2.6, { ...DARK, vol: 1, kb: 1.2, up: 0.4 });
           yield T;
         }
-        yield 10;
+        yield 4;
         go(B);
       },
     },
@@ -273,13 +447,13 @@ export const nox = {
             T = just(B, [{ k: 'cone', l: fl(B, loc(B)), d, r: 10.5, ang: 120 }, o]);
           act(B, 'swing', T);
           cone(B, d, 10.5, 120, T, 2.3, { fx: 'purple', color: 'purple', kb: 0.6 });
-          yield T + 2;
+          yield T;
         }
         const l = fl(B, loc(B)),
           T = just(B, { k: 'circle', l, r: 9 }, 4, 24);
         act(B, 'slam', T);
         circle(B, l, 9, T, 2.8, { ...DARK, vol: 1, kb: 1.2, up: 0.4 });
-        yield T + 8;
+        yield T + 3;
         go(B);
       },
     },
@@ -302,7 +476,7 @@ export const nox = {
           face(B, t.location);
           act(B, 'swing', T);
           cone(B, d, 16, 180, T, 2.5, { at, fx: 'purple', color: 'purple', kb: 1 });
-          yield T + 1;
+          yield T - 5;
         }
         yield 8;
         go(B);
@@ -311,14 +485,15 @@ export const nox = {
     // ---- 大技 ----
     cage: {
       w: 6,
-      cool: 440,
+      cool: COOL,
       late: LATE,
       when: d => d > 4,
       *run(B) {
-        const t = tgt(B, true);
-        if (!t) return;
         hold(B);
         hush(B);
+        yield shut(B);
+        const t = tgt(B, true);
+        if (!t) return go(B);
         B.tipT = '輪から出ずに、弾をかわせ!';
         const c = clampA(B, fl(B, t.location), 7),
           n = 2 + B.phase;
@@ -340,7 +515,7 @@ export const nox = {
           yield 14;
         }
         // さいごの輪が消えてから、檻ごとにぎりつぶす。輪が残っていると、すぐに走りだした人が、輪に当たってしまう
-        yield 10;
+        yield landed(B);
         const T = just(B, { k: 'circle', l: c, r: 12 }, GRACE, 32);
         alarm(B, '影の檻が閉じる', '赤い床から走り出ろ!');
         B.tipT = '赤い床から走り出ろ!';
@@ -348,25 +523,40 @@ export const nox = {
         act(B, 'slam', T);
         circle(B, c, 12, T, FATAL, { ...DOOM, then: () => shake(c, 0.7, 0.6) });
         yield T + 8;
-        yield* tired(B, 40);
+        yield* tired(B, REST);
         go(B);
       },
     },
     fangs: {
       w: 6,
-      cool: 440,
+      cool: COOL,
       late: LATE,
       when: () => true,
       *run(B) {
         hold(B);
-        yield* fangs(B, B.phase > 1 ? 2 : 1);
+        yield* fangs(B, B.phase ? 2 : 1);
+        go(B);
+      },
+    },
+    feast: {
+      w: 7,
+      cool: COOL,
+      late: LATE,
+      when: () => true,
+      *run(B) {
+        hold(B);
+        blink(B, B.A);
+        yield* feast(B, B.phase > 0);
         go(B);
       },
     },
   },
 };
 export const nox2 = {
-  gap: [8, 6, 4, 3],
+  gap: [4, 3, 2, 1],
+  fed: feed,
+  sip: snatch,
+  always: beat([120, 102, 86, 72]),
   intro: ['見えるか? 私が喰らった星々だ!', '最後のひとつまで、喰らい尽くしてやろう!'],
   tip: '波と光は跳び越えろ! 赤い光は、当たれば倒れる',
   still: true,
@@ -404,7 +594,7 @@ export const nox2 = {
         yield* swell(B, 8, 2.6, 'slam');
         for (let i = 0; i < 4 + B.phase; i++) {
           if (B.phase && i % 3 === 1) drip(B);
-          wave(B, loc(B), B.A.r + hd(loc(B), B.A) + 3, 1.6, { color: 'purple', sp: 0.5 });
+          surge(B, 1.6);
           shake(loc(B), 0.3, 0.3);
           snd('random.explode', loc(B), 0.7, 0.6);
           yield 20 - B.phase * 2;
@@ -415,6 +605,7 @@ export const nox2 = {
       w: 5,
       when: () => true,
       *run(B) {
+        yield* narrow(B);
         anim(B, 'cast');
         snd('mob.wither.ambient', loc(B), 0.6, 0.8);
         for (let i = 0; i < 10 + B.phase * 4; i++) {
@@ -439,6 +630,7 @@ export const nox2 = {
       w: 5,
       when: () => true,
       *run(B) {
+        yield* narrow(B);
         anim(B, 'cast');
         const o = fl(B, loc(B));
         for (let i = 0; i < 4 + B.phase; i++) {
@@ -452,10 +644,10 @@ export const nox2 = {
             }),
             T = just(B, l);
           for (const s of l) line(B, o, s.d, s.len, s.w, T, 2.4, { ...DARK, vol: 0.2 });
-          if (B.phase && i % 2) spit(B);
-          yield T - 3;
+          if (i % 2) spit(B);
+          yield T - 5;
         }
-        yield 8;
+        yield 6;
       },
     },
     storm: {
@@ -502,9 +694,9 @@ export const nox2 = {
         if (!t) return;
         yield* sink(B, t, l => {
           shake(l, 0.6, 0.6);
-          wave(B, l, 20, 1.6, { color: 'purple' });
+          surge(B, 1.6);
         });
-        yield 6;
+        yield 2;
         // 離れた人へ、続けて爪をのばす
         const q = tgt(B);
         if (q) yield* claw(B, q.location);
@@ -530,6 +722,7 @@ export const nox2 = {
       w: 5,
       when: () => true,
       *run(B) {
+        yield* narrow(B);
         anim(B, 'slam');
         const o = fl(B, loc(B)),
           far = B.A.r + hd(o, B.A) + 1;
@@ -548,28 +741,28 @@ export const nox2 = {
             if (s.k === 'ring') ring(B, o, s.r0, s.r1, T, 2.3, q);
             else circle(B, o, s.r, T, 2.3, q);
           });
-          if (B.phase > 1 && i % 2 === 0) spit(B);
-          yield T - 3;
+          if (B.phase && i % 2 === 0) spit(B);
+          yield T - 5;
         }
-        yield 8;
+        yield 6;
       },
     },
     // ---- 大技 ----
     comet: {
       w: 6,
-      cool: 440,
+      cool: COOL,
       late: LATE,
       when: () => true,
       *run(B) {
         anim(B, 'roar');
         yield* omen(B, '喰らった星', '赤い床から走り出ろ!');
-        // 段階3からは、もう1つ落とす。波とかけらは、走り出る人を押しもどさないように、さいごの1つだけが出す
-        const n = B.phase > 1 ? 2 : 1;
+        // 段階2からは、もう1つ落とす。波とかけらは、走り出る人を押しもどさないように、さいごの1つだけが出す
+        const n = B.phase ? 2 : 1;
         for (let i = 0; i < n; i++) {
           const t = tgt(B, i % 2 === 0);
           if (!t) break;
           const l = clampV(B, t.location),
-            T = just(B, { k: 'circle', l, r: 10 }, GRACE, 36);
+            T = just(B, { k: 'circle', l, r: 10 }, GRACE, 36) + cramped(B, t);
           fx.fall(l, 'gold', 26, 3, T / 20);
           fx.rune(l, 10, 'gold', T / 20);
           snd('mob.enderdragon.flap', l, 1, 0.5);
@@ -593,16 +786,26 @@ export const nox2 = {
           yield T + 12;
         }
         yield 10;
-        yield* tired(B, 40);
+        yield* tired(B, REST);
       },
     },
     fangs: {
       w: 6,
-      cool: 440,
+      cool: COOL,
       late: LATE,
       when: () => true,
       *run(B) {
         yield* fangs(B, B.phase > 1 ? 3 : 2);
+      },
+    },
+    feast: {
+      w: 7,
+      cool: COOL,
+      late: LATE,
+      when: () => true,
+      *run(B) {
+        if (hd(loc(B), B.A) > 2) yield* sink(B);
+        yield* feast(B, true);
       },
     },
   },
@@ -650,7 +853,7 @@ function* claw(B, l) {
   face(B, l);
   act(B, 'swing', T);
   cone(B, d, 32, 60, T, 2.8, { at, fx: 'purple', color: 'purple', kb: 1.4 });
-  yield T + 2;
+  yield T - 2;
 }
 /** 相手 t を追い続ける弾。長く飛ばすと、よけたあとで戻ってくる。横へ動けば、かならずよけられる長さにする */
 function orb(B, t, mult) {
@@ -658,9 +861,9 @@ function orb(B, t, mult) {
   snd('mob.wither.shoot', loc(B), 0.5, 1.2);
 }
 // ノクス真体は、段階が進むと、床の技に次の2つを重ねる
-/** 足もとの闇 */
+/** 足もとの口 */
 const drip = B => {
-  for (const p of inA(B)) circle(B, p.location, 3.4, 25, 2, DARK);
+  for (const p of inA(B)) nip(B, p);
 };
 /** 相手をねらう弾 */
 function spit(B) {
@@ -681,7 +884,7 @@ function swallow(B, safe) {
     } else hurtPlayer(p, B.f, FATAL, { kb: 1.2, from: B.A });
 }
 /** 灯籠が消えてから、夜が満ちるまで(ティック)。4つの灯籠を走って回ると、およそ300 */
-const NIGHTFALL = 700;
+const NIGHTFALL = 600;
 /** ノクス第一形態: 灯籠が消え、すべてともすまで攻撃がほとんど通らない。夜が満ちるまでにともせなければ、みな倒れる */
 function* dark(B, t) {
   hold(B);
@@ -738,7 +941,7 @@ function* dark(B, t) {
   snd('random.glass', loc(B), 1, 0.5);
   fx.wave(loc(B), 10, 'gold', 0.8);
   shake(loc(B), 0.4, 0.6);
-  yield* tired(B, 110, 1.35);
+  yield* tired(B, 80, 1.35);
   go(B);
 }
 /** ボスから舞台の端までの線 */
@@ -771,5 +974,5 @@ function* devour(B, t) {
   }
   swallow(B, p => B.R.lamps.some((l, j) => B.lamps[j] && hd(l, p.location) < 4.8));
   B.lampsOn();
-  yield* tired(B, 90, 1.25);
+  yield* tired(B, 70, 1.25);
 }

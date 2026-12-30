@@ -10,9 +10,9 @@
 import { BOSS, DATA, arena, live, perform, player, reseed } from '../docs/game.mjs';
 import { SOLID } from '../../src/scripts/data/scenery.js';
 const { hd } = await import('../../src/scripts/core/util.js'),
-  { inside } = await import('../../src/scripts/core/combat.js'),
+  { FATAL, inside } = await import('../../src/scripts/core/combat.js'),
   { inRoom } = await import('../../src/scripts/systems/place.js'),
-  { RUN, WALK, SEE, START, just, props, settle } = await import('../../src/scripts/bosses/common.js'),
+  { RUN, WALK, SEE, START, LAND, just, props, settle } = await import('../../src/scripts/bosses/common.js'),
   { BURN, molten } = await import('../../src/scripts/bosses/lava.js');
 import { args } from '../lib/files.mjs';
 const opt = args(process.argv.slice(2), ['why', 'walk']),
@@ -29,7 +29,7 @@ const opt = args(process.argv.slice(2), ['why', 'walk']),
   MARGIN = 0.2,
   /** 決戦の間の床は、舞台の広さ(A.r)より、これだけ外まである(generator/castle.mjs の TR)。壁に背を付けた人は、ここに立つ */
   LEDGE = 0.9,
-  /** 升目の数。いまの場所から、どの向きへも16マス。壁ぎわから、いちばん遠い出口まで届く広さ */
+  /** 升目の数。いまの場所から、どの向きへも16マス。いちばん長く走る技(ノクスの星喰い)で、壁ぎわから、まん中の安全な所まで届く広さ */
   HALF = 44,
   SIDE = HALF * 2 + 1,
   WAYS = [
@@ -138,7 +138,9 @@ function route(A, p, now, hits, open, lava, tight = false) {
           kind = since(to),
           burn = kind <= t1;
         if (kind < 0 || (burn && burnt)) continue;
-        const v = cost[c] + w.cost + (burn ? 3 : 0);
+        // 光の中で待ってから走る道より、回り道でも、すぐに走りだす道を選ぶ。待ったあとの走りだしは遅いので、間に合わないことがある
+        const idle = !w.cost && hitsAt(c).some(t => t >= t1),
+          v = cost[c] + w.cost * (1 + s / 1000) + (burn ? 3 : 0) + (idle ? 1 : 0);
         if (v >= next[to]) continue;
         if (
           moving.some(([t, shape]) =>
@@ -179,8 +181,9 @@ function route(A, p, now, hits, open, lava, tight = false) {
 /** 地面のすべりぐあい。1ティックごとに、いきおいがこの割合になる */
 const SLIP = 0.546;
 const isLast = type => type.startsWith('boss_nox');
-/** 舞台 A で、手順 f を、speed の速さでよけながら受けたときに、当たってしまった攻撃。床の攻撃が1つもなければ null */
-function dodge(A, f, phase, d, room, speed = SPEED) {
+/** 舞台 A で、手順 f を、speed の速さでよけながら受けたときに、当たってしまった攻撃。床の攻撃が1つもなければ null
+ *  drink を渡すと、始まってからそのティックに、薬を使う。最後のボスは、薬を使った人に喰らいつく */
+function dodge(A, f, phase, d, room, { speed = SPEED, drink = 0 } = {}) {
   const log = [],
     failed = [],
     // 最後のボスは、当たったときの傷が重いので、立ち止まっていた人の、走りだしの遅れも数える
@@ -195,19 +198,43 @@ function dodge(A, f, phase, d, room, speed = SPEED) {
   let t0 = null,
     seen = 0, // 気づいた予兆の数
     walls = 0, // 立っている柱の数
-    way = [],
     rim = 0,
+    way = [],
     since = 0, // 道を選んだ時
-    run = STAND; // 走るいきおい。止まっていれば0、1で、いちばん速い
-  const push = { x: 0, z: 0 },
-    trail = [];
+    // 走るいきおい run は、止まっていれば0、1で、いちばん速い。push は、風で押される速さ
+    body = { run: STAND, push: { x: 0, z: 0 } };
+  const trail = [],
+    /** 場所 l の人が、道 way を選んでから k ティックめに、1ティック動いた先 { l, run, push } */
+    walk = (l, { run, push }, way, k) => {
+      const q = { x: l.x + push.x, z: l.z + push.z },
+        g = way[Math.min(way.length - 1, Math.floor(k / STEP))],
+        far = g ? Math.hypot(g.x - q.x, g.z - q.z) : 0,
+        on = run * SLIP + (far > 0.01 || STAND ? 1 - SLIP : 0);
+      if (g) {
+        // 短い1歩は、選んだ道のとおり、STEP ティックに分けて進む。急いで先に着くと、まだ当たる所に入ってしまう
+        const step = Math.min(1 / (STEP - (k % STEP)), (speed * on) / (far || 1));
+        q.x += (g.x - q.x) * step;
+        q.z += (g.z - q.z) * step;
+      }
+      // 柱にぶつかったら、柱にそって滑る
+      const to = [q, { x: q.x, z: l.z }, { x: l.x, z: q.z }].find(open) ?? l;
+      return { l: { x: to.x, y: l.y, z: to.z }, run: on, push: { x: push.x * SLIP, z: push.z * SLIP } };
+    },
+    /** いまから道 way を走ったとき、攻撃 known のどれにも当たらないか。升目の道は、走りだしの遅れなどで、わずかに足りないことがある */
+    safe = (way, t, known) => {
+      let at = { l: player.location, ...body };
+      for (let k = 0, end = Math.max(...known.map(due)) - t; k <= end; k++) {
+        at = walk(at.l, at, way, k);
+        if (known.some(o => due(o) === t + k && inside(o, at.l))) return false;
+      }
+      return true;
+    };
   // 押すと、それまでのいきおいが半分になり、強さの0.4倍の速さが足される(npm test -- measure-push で測った)
   // 上へも飛ばすのは、当たったときの押し。衝撃波や手下の攻撃は、よけたことにしているので、風で押す物(上へ0)だけを数える
   player.applyKnockback = (h, lift) => {
     if (lift) return;
-    run /= 2;
-    push.x = push.x / 2 + h.x * 0.4;
-    push.z = push.z / 2 + h.z * 0.4;
+    const { run, push } = body;
+    body = { run: run / 2, push: { x: push.x / 2 + h.x * 0.4, z: push.z / 2 + h.z * 0.4 } };
   };
   /** 当たった時の、まわりのようす。まん中からの位置と、まだ終わっていない攻撃(出た時刻→当たる時刻) */
   const around = (t, known, bad) => {
@@ -229,37 +256,30 @@ function dodge(A, f, phase, d, room, speed = SPEED) {
       known = log.filter(o => SHAPES.includes(o.k) && o.mult && o.t + REACT <= t),
       l = player.location,
       stood = [...A.B.props].filter(s => s.solid).length;
+    if (drink && t === drink) A.B.sip?.(player);
     // 新しい予兆に気づいたときと、柱が立って道がふさがったかもしれないときに、道を選び直す
     if (known.length > seen || stood !== walls) {
       // 止まっている所から走りだすときは、いきおいがつくまでの分だけ、早く当たると見て、道を選ぶ
-      const late = Math.round((1 - run) * START),
+      const late = Math.round((1 - body.run) * START),
         hits = known
           .map(o => [due(o), o])
           .filter(([at]) => at >= t)
           .map(([at, o]) => [Math.max(t, at - late), o]);
       seen = known.length;
       walls = stood;
-      since = t;
       rim = room(l) ? 0 : hd(l, A.B.A) + 0.05;
+      since = t;
       // l は、1つ前のティックが終わったときの場所
       way = hits.length ? route(A.B.A, l, t - 1, hits, open, lava) : [];
+      const soon = known.filter(o => due(o) >= t);
+      if (soon.length && !safe(way, t, soon)) {
+        const other = sprint(A.B.A, l, t - 1, hits, open, lava);
+        if (other && safe(other, t, soon)) way = other;
+      }
     }
-    const q = { x: l.x + push.x, z: l.z + push.z },
-      g = way[Math.min(way.length - 1, Math.floor((t - since) / STEP))],
-      far = g ? Math.hypot(g.x - q.x, g.z - q.z) : 0;
-    run = run * SLIP + (far > 0.01 || STAND ? 1 - SLIP : 0);
-    push.x *= SLIP;
-    push.z *= SLIP;
-    if (g) {
-      // 短い1歩は、選んだ道のとおり、STEP ティックに分けて進む。急いで先に着くと、まだ当たる所に入ってしまう
-      const left = STEP - ((t - since) % STEP),
-        k = Math.min(1 / left, (speed * run) / (far || 1));
-      q.x += (g.x - q.x) * k;
-      q.z += (g.z - q.z) * k;
-    }
-    // 柱にぶつかったら、柱にそって滑る
-    const to = [q, { x: q.x, z: l.z }, { x: l.x, z: q.z }].find(open);
-    if (to) player.location = { x: to.x, y: l.y, z: to.z };
+    const next = walk(l, body, way, t - since);
+    player.location = next.l;
+    body = next;
     if (opt.why) trail.push(player.location);
     for (const o of log)
       if (
@@ -274,7 +294,13 @@ function dodge(A, f, phase, d, room, speed = SPEED) {
     live.step = null;
     delete player.applyKnockback;
   }
-  return log.some(o => SHAPES.includes(o.k) && o.mult) ? failed : null;
+  // 大技の赤い床が光る少し前から、当たり終わるまでは、ほかの攻撃が当たらないようにする。弾かれると、見てすぐに走っても、逃げきれない
+  const hits = log.filter(o => SHAPES.includes(o.k) && o.mult);
+  for (const doom of hits.filter(o => o.mult === FATAL))
+    for (const o of hits)
+      if (o.mult !== FATAL && due(o) > doom.t - LAND && due(o) <= due(doom))
+        failed.push({ ...o, early: due(o) - doom.t });
+  return hits.length ? failed : null;
 }
 const bad = [],
   slow = new Map(); // 最後のボスの技ごとの、歩いてよけたときの [当たった回数, 回数]
@@ -316,18 +342,25 @@ for (let seed = first ?? 1; seed <= last; seed++)
                 phase,
                 d,
                 room,
+                // 2回に1回は、途中で薬を使う
+                { drink: (n + seed) % 2 && 5 + ((n * 37) % 130) },
               ) ?? [];
           n++;
           if (o)
             bad.push(
-              `${DATA.BOSSES[type].name}の ${id}: ${o.k === 'hit' ? '溶岩の床' : `予兆${Math.round(o.delay)}の ${o.k}`} をよけきれない(${first} に続けて受けたとき。段階${phase + 1}、${d}マス先)${o.why ? '\n' + o.why : ''}`,
+              `${DATA.BOSSES[type].name}の ${id}: ${o.k === 'hit' ? '溶岩の床' : `予兆${Math.round(o.delay)}の ${o.k}`} ${
+                o.early === undefined ? 'をよけきれない' : `が、大技の赤い床が光ってから${o.early}ティックめに当たる`
+              }(${first} に続けて受けたとき。段階${phase + 1}、${d}マス先)${o.why ? '\n' + o.why : ''}`,
             );
           if (!isLast(type) || !moves[id]) continue;
-          const hit = dodge(A, m.run, phase, d, room, WALK);
+          // 技の間も続く攻撃は、止めておく。それだけで当たると、技がやさしすぎるのを、見落としてしまう
+          A.B.solo = true;
+          const hit = dodge(A, m.run, phase, d, room, { speed: WALK });
+          A.B.solo = false;
           if (!hit) continue;
           const who = `${DATA.BOSSES[type].name}の ${id}`,
             [a, b] = slow.get(who) ?? [0, 0];
-          slow.set(who, [a + (hit.length > 0), b + 1]);
+          slow.set(who, [a + hit.some(o => o.early === undefined), b + 1]);
         }
     }
   }

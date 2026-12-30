@@ -44,11 +44,13 @@ export const EAST = { x: 1, y: 0, z: 0 };
  * 人の動き。よけられるかの点検(tools/check/dodge.mjs)と、自動プレイの人も、これを使う
  *   RUN・WALK … 走る速さと歩く速さ(1ティックに進むマス。本体で測った値)
  *   SEE … 予兆に気づいて動きだすまで(ティック)  START … 止まっている人が走りだすときの、いきおいがつくまでの遅れ(ティック)
+ *   LAND … 攻撃に当たって弾かれてから、足をついて、また走れるようになるまで(ティック)
  */
 export const RUN = 0.28,
   WALK = 0.216,
   SEE = 8,
-  START = 1.2;
+  START = 1.2,
+  LAND = 10;
 export const loc = B => B.f.e.location;
 export const anim = (B, a) => safe(() => B.f.e.playAnimation('animation.aster.' + a, { blendOutTime: 0.2 }));
 /** 動きが始まってから、振りおろす・突き出すなどの瞬間までの長さ(ティック)。generator/art/anims.mjs に合わせる */
@@ -118,11 +120,19 @@ export function ahead(B, p, n) {
 /**
  * 範囲 shapes の予兆の長さ。中にいる人が、見てすぐに走りだせば外へ出られて、歩いたり、迷ったりすると間に合わない長さにする
  *   気づくまでは、いまの動きのまま進むとみる  more … 走って出るまでの長さに足す、余り(ティック)  least … いちばん短い長さ
+ *   drag … 引き寄せられながら走るときの、速さの割合(PULLED)
  *   出口までが3マスより近いと、走っても歩いても、ほとんど変わらない。範囲は、出口まで4マスほど走る広さにする
+ *   足もとの口(nox.js の bite)が閉じる時に、その中を走っている道は、出口に数えない
  */
-export function just(B, shapes, more = 4, least = 22) {
+export function just(B, shapes, more = 4, least = 22, drag = 1) {
   const all = [shapes].flat(),
-    out = q => !all.some(s => inside(s, q));
+    out = q => !all.some(s => inside(s, q)),
+    // ふちをかすめる道も、選ばない
+    bites = mouths(B).map(s => ({ ...s, r: s.r + 0.5 })),
+    run = RUN * drag,
+    bitten = (q, d, r) => bites.some(s => inside(s, add(q, d, clamp((s.t - now() - SEE - START) * run, 0, r)))),
+    // 閉じたのを見てから走りだすので、少し遅れる
+    last = 3 + Math.max(0, ...bites.map(s => s.t - now() - SEE));
   let far = 0;
   for (const p of inA(B))
     for (const q of [fl(B, p.location), ahead(B, p, SEE)]) {
@@ -138,15 +148,18 @@ export function just(B, shapes, more = 4, least = 22) {
           if (hd(e, B.A) > rim) break;
           if (!out(e)) continue;
           for (let s = 0.3; s > 0.05; s /= 2) if (out(add(q, d, r - s))) r -= s;
-          near = Math.min(near, r);
+          // どの道も口にかかるなら、口が閉じるのを待ってから走る
+          near = Math.min(near, bitten(q, d, r) ? r + last * run : r);
           break;
         }
       }
       far = Math.max(far, near);
     }
   // 余りが長いと、歩いても間に合うので、その手前で止める
-  return Math.max(least, SEE + Math.floor(Math.min(far / RUN + START + more, far / WALK)));
+  return Math.max(least, SEE + Math.floor(Math.min(far / run + START + more, far / (WALK * drag))));
 }
+/** まだ閉じていない、足もとの口 */
+export const mouths = B => (B.bites = B.bites.filter(s => s.t > now()));
 export const clampA = (B, l, m = 2) => {
   const d = hd(l, B.A),
     r = edge(B) - m;
@@ -333,6 +346,8 @@ export function vanish(B, on) {
   B.f.invul = B.f.away = on;
   pose(B, on ? 4 : 0);
 }
+/** 引き寄せ(k が0.35のとき)に逆らって走ると、進む速さは、ふだんのこの割合になる。5ティックごとに、いきおいが半分になり、押された分ももどるため */
+export const PULLED = 0.66;
 /**
  * 場所 l から r マスまでの人を、n ティックの間、引き寄せる。k がマイナスなら押しのける。
  * 0.35なら、立っている人は10ティックで0.6マス流される。逆らって走れば、逃げきれる(tools/check/dodge.mjs が調べる)

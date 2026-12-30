@@ -160,6 +160,7 @@ export function consume(p, id) {
     heal(p, s.maxHp * 0.2);
     tell(p, '§eおなかが満ちて、力がわいてきた! §73分間、攻撃力+10%・HPの自然回復量アップ');
   }
+  if (I.hp || I.buff) DG[r.dg]?.boss?.sip?.(p);
   r.poison = null;
   psnd(p, I.buff ? 'random.eat' : 'random.drink', 0.8, 1.1);
   fx.burst('rise', up(p.location, 0.4), I.mp && !I.hp ? 'blue' : I.buff ? 'gold' : 'green', 14, 0.7);

@@ -1,33 +1,69 @@
 [
   {
     "name": "boss-castle",
-    "scenario": "dungeon:castle:sword:nox:1.0",
-    "sec": 310,
-    "about": "最後のボスを、第一形態から続けて倒す(剣)。光を見てすぐに走る人なら、勝てる"
+    "scenario": "dungeon:castle:bow:nox:1.0",
+    "sec": 230,
+    "about": "最後のボスを、第一形態から続けて倒す(弓)。光を見てすぐに走る人なら、勝てる"
   },
   {
     "name": "moves-nox",
     "scenario": "dungeon:castle:mage:nox1moves",
-    "sec": 280,
+    "sec": 235,
     "about": "最後のボスの第一形態の技。大技は、見てすぐに走ればよけられ、立っていると倒れ、受け流しでも防げない。灯籠を四つともせば助かり、ともさなければ倒れる"
+  },
+  {
+    "name": "traits-nox",
+    "scenario": "dungeon:castle:mage:nox1traits",
+    "sec": 180,
+    "about": "最後のボスの第一形態の決まり。大技は、見てすぐに走ればよけられる。攻撃が当たると体力がもどり、薬を使うと喰らいつかれる"
+  },
+  {
+    "name": "traits-nox2",
+    "scenario": "dungeon:castle:mage:nox2traits",
+    "sec": 200,
+    "about": "最後のボスの第二形態の決まり(同じ)"
+  },
+  {
+    "name": "doom-nox",
+    "scenario": "dungeon:castle:bow:nox1doom",
+    "sec": 200,
+    "about": "最後のボスの第一形態の大技を、ほかの技にまぜて何度も使わせる。どう重なっても、見てすぐに走る人は倒れない"
+  },
+  {
+    "name": "doom-nox2",
+    "scenario": "dungeon:castle:bow:nox2doom",
+    "sec": 230,
+    "about": "最後のボスの第二形態の大技(同じ)"
   },
   {
     "name": "moves-nox2",
     "scenario": "dungeon:castle:mage:nox2moves",
-    "sec": 440,
+    "sec": 405,
     "about": "最後のボスの第二形態の技。大技は、見てすぐに走ればよけられる。世界を呑む闇では、ともした灯籠のそばにいる人だけが助かる"
   },
   {
     "name": "boss-castle-1",
     "scenario": "dungeon:castle:mage:nox1:1.0",
-    "sec": 85,
+    "sec": 105,
     "about": "最後のボスの第一形態(魔法)"
   },
   {
     "name": "boss-castle-2",
     "scenario": "dungeon:castle:mage:nox2:1.0",
-    "sec": 120,
+    "sec": 130,
     "about": "最後のボスの第二形態(魔法)"
+  },
+  {
+    "name": "boss-castle-3",
+    "scenario": "dungeon:castle:sword:nox1:1.0",
+    "sec": 180,
+    "about": "最後のボスの第一形態(剣)"
+  },
+  {
+    "name": "boss-castle-4",
+    "scenario": "dungeon:castle:sword:nox2:1.0",
+    "sec": 270,
+    "about": "最後のボスの第二形態(剣)"
   },
   {
     "name": "boss-forest",

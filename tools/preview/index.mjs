@@ -139,7 +139,8 @@ if (what === 'models' && rest[0]) {
   for (const k in STAGE) {
     if (rest[0] && rest[0] !== k) continue;
     const { move, fall } = STAGE[k],
-      len = move === 'lance' ? 16 : /run|dash/.test(move) ? 4 : 0;
+      // 星喰いの口(maw)では、牙がかみ合うまでの長さ
+      len = move === 'lance' ? 16 : /run|dash/.test(move) ? 4 : k === 'maw' ? 8 : 0;
     // 倒れる物は、引っこむ代わりに、右ななめ前へ倒す
     const end = fall ? { fall: 25, len: 10 } : { drop: 25, len };
     for (const t of fall ? [4, 9, 12, 24, 36, 41, 45, 47] : [4, 9, 10, 12, 16, 24, 27, 31])
