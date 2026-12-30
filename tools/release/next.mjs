@@ -45,7 +45,7 @@ export function nextText(version, text, date, log = read('CHANGELOG.md')) {
       'export const VERSION = [' + newer.join(', ') + ']',
     ),
     'tools/release/page/description.txt': description.replace(
-      /^(■ 更新履歴\r?\n)/m,
+      /^(■ 更新履歴\r?\n(?:\r?\n)?)/m,
       (_, title) => title + 'v' + version + '（' + date + '）　' + summary + '\n',
     ),
     'docs/update/index.html': page.replace('id="to">' + existing.to + '<', 'id="to">' + version + '<'),

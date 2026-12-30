@@ -171,7 +171,11 @@ test('次の版の番号重複、変更履歴の空欄、説明文の改行を�
   const date = '2026/12/30 12:00',
     log = '## 次の版\n\n- 確認用の履歴\n\n';
   const files = nextText('98.7.6', undefined, date, log);
-  assert.match(files['tools/release/page/description.txt'], /v98\.7\.6（2026\/12\/30 12:00）　確認用の履歴/);
+  // 見出しのあとの空行を残し、前の版の行のすぐ上に入れる
+  assert.match(
+    files['tools/release/page/description.txt'],
+    /■ 更新履歴\n\nv98\.7\.6（2026\/12\/30 12:00）　確認用の履歴\nv\d/,
+  );
   assert.match(files['CHANGELOG.md'], /## 98\.7\.6\(配布版\)/);
   assert.throws(() => nextText('0.0.0', '内容', date, log));
   assert.throws(() => nextText('98.7.6', '題\n追記', date, log));
