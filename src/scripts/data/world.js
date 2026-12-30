@@ -5,7 +5,7 @@ export const REGIONS = [
   { id: 'desert', name: 'サフラ砂漠', sub: '砂に沈んだ黄金の都', lv: '9〜12', color: '§e', music: 'field' },
   { id: 'snow', name: '白銀山脈', sub: '氷狼の駆ける峰', lv: '15〜18', color: '§b', music: 'field' },
   { id: 'volcano', name: 'ヴォルガ火山', sub: '灰の降る赤い山', lv: '21〜24', color: '§c', music: 'field' },
-  { id: 'castle', name: '常夜の城', sub: '夜喰いの座す浮島', lv: '26〜30', color: '§5', music: 'castle' },
+  { id: 'castle', name: '常夜の城', sub: '星喰いの座す浮島', lv: '26〜30', color: '§5', music: 'castle' },
   { id: 'sea', name: '星わたりの海', sub: '', lv: '', color: '§9', music: 'field' },
   { id: 'town', name: '灯の街ルーメン', sub: '最後の灯がともる街', lv: '', color: '§6', music: 'town' },
 ];

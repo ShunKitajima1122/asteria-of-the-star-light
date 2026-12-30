@@ -216,7 +216,7 @@ knight('boss_zephyr', '#3a3f5c', '#c8d0ec', '#7ad4ff', {
         hash3(a, v, 5) < 0.05 ? glow('#e8e0ff') : a === 0 || a === w - 1 ? shade('#c8d0ec', 1) : null,
     }),
 });
-// ---- 夜喰いノクス ----
+// ---- 星喰いノクス ----
 {
   const c = '#1a1428',
     m = new Model('boss_nox', { w: 5, h: 5, off: 2, tex: 128 });
