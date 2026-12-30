@@ -205,6 +205,9 @@ export function buildTown(w, T, MD) {
   t.cone(0, 0, 4.4, 22, 7, 'waxed_oxidized_cut_copper', 'gold_block');
   t.set(0, 31, 0, 'end_rod');
   t.hang(0, 13, 0, 3);
+  // 結末で日の出を見る所。てっぺんの上に浮かんで、東を向く。日は、雪山と火山の間の海から昇る
+  //   いっしょに見る人の姿が日の前に来ないように、3人分を南北に並べる。見出しの裏に日が重ならないように、少し上を向く
+  MD.sunrise = { at: [t.pt(0, 32, 0), t.pt(0, 32, 2), t.pt(0, 32, -2)], yaw: t.yaw('e'), pitch: -16 };
   for (const [x, z, d] of [
     [0, 5, 's'],
     [0, -5, 'n'],

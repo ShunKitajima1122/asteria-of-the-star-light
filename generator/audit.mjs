@@ -415,7 +415,7 @@ export function audit(w, MD) {
   for (const [k, n] of Object.entries(MD.warps)) stand('星門の行き先 ' + k, n);
   stand('開始地点', MD.start);
   stand('岬', MD.cape);
-  // ---- 結末: 日の出を見る所に立てて、そこから日の円が見えること ----
+  // ---- 結末: 日の出を見る所にいられて、そこから日の円が見えること ----
   /** 目から、真東から南へ az 度、上へ el 度の向きに、はじめに当たる物。海か、世界の外まで届けば null */
   const sight = (o, az, el) => {
     const [a, e] = [az, el].map(v => (v * Math.PI) / 180);
@@ -428,7 +428,6 @@ export function audit(w, MD) {
   };
   /** from から to までの間、日の円の、地平線から上のうち、少なくとも least の割合が見えるか */
   const sunny = (k, o, from, to, least) => {
-    stand(k, o);
     for (let t = from; t <= to; t += 100) {
       const disc = [0.35, 0.7, 1].flatMap(r =>
           Array.from({ length: 12 }, (_, i) => [
@@ -441,9 +440,20 @@ export function audit(w, MD) {
         hit('日の出が隠れる', o.x, o.y, o.z, `${k}: 時刻${t}に${off.length}/${disc.length} (${off[0]})`);
     }
   };
-  for (const o of MD.sunrise.at) sunny('日の出を見る所', o, SUNRISE, MORNING, 0.8);
+  for (const o of MD.sunrise.at) {
+    // 塔の上に浮かんで見る。体がブロックの中にあると、画面が真っ暗になる
+    for (const y of [o.y, o.y + 1]) {
+      const n = w.name(Math.floor(o.x), y, Math.floor(o.z));
+      if (n !== 'air') hit('立てない位置', o.x, o.y, o.z, `日の出を見る所: ${n}の中`);
+    }
+    sunny('日の出を見る所', o, SUNRISE, MORNING, 0.95);
+  }
   // 街では、東門の屋根の上に、日が出てくるところ
-  for (const i of [0, 1, -1]) sunny('夜明けの街', { ...MD.dawn, z: MD.dawn.z + i }, MORNING, MORNING, 0.6);
+  for (const i of [0, 1, -1]) {
+    const o = { ...MD.dawn, z: MD.dawn.z + i };
+    stand('夜明けの街', o);
+    sunny('夜明けの街', o, MORNING, MORNING, 0.6);
+  }
   for (const c of MD.chests) {
     stand('宝箱 ' + c.id, c, { h: 0.8 });
     const a = (c.yaw * Math.PI) / 180,

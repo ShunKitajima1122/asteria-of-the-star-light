@@ -55,7 +55,7 @@ export const TIMES = [13800, 22250, 22300, 22350, 22400];
 export const NIGHT = 21600;
 /** 結末で、日の出を見せ始める空の時刻 */
 export const SUNRISE = 22600;
-/** 結末で、日の出を見終わり、街へ移るときの空の時刻 */
+/** 結末で、日の出を見終わり、街の広場へ下りるときの空の時刻 */
 export const MORNING = 23800;
 export const DUNGEONS = {
   forest: {

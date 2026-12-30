@@ -21,7 +21,7 @@ import { whereIs } from '../core/where.js';
 import { regionAt } from './spawner.js';
 import { DG, reset } from './dungeon.js';
 import { reachCheck, main, advance } from './quest.js';
-import { intro, hudSet, bridgeScene, syncWorld, scene } from './story.js';
+import { intro, hudSet, bridgeScene, syncWorld, scene, land } from './story.js';
 import { resetLife } from './life.js';
 import { resetChatter } from './chatter.js';
 import { syncEntities } from './entities.js';
@@ -51,6 +51,14 @@ export function join(p, first) {
   safe(() => p.camera.clear());
   hudSet(p, false);
   refresh(p);
+  // 結末の途中でゲームを閉じた人は、塔の上に浮かんだまま入ってくる。先に下ろしてから、もとの遊び方に戻す
+  if (r.d.flags.aloft)
+    later(2, () => {
+      if (!p.isValid) return;
+      const l = placeOf('town');
+      p.teleport(l, { rotation: { x: 0, y: l.yaw } });
+      land(p);
+    });
   if (!r.d.flags.intro) {
     safe(() => {
       const c = inv(p);

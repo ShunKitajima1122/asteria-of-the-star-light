@@ -69,7 +69,7 @@ export const player = body(
     getHeadLocation: () => ({ ...player.location, y: player.location.y + 1.6 }),
     // フリガナの行は、印 {星灯} に戻して記録する。チャットの「%」は、重ねて渡してある(core/ruby.js の percent)
     sendMessage: t => seen({ k: 'say', t: marked(t.replaceAll('%%', '%')) }),
-    onScreenDisplay: any({ setTitle: (t, o) => seen({ k: 'title', t: marked(t), sub: marked(o.subtitle) }) }),
+    onScreenDisplay: any({ setTitle: (t, o) => seen({ k: 'title', t: marked(t), sub: marked(o.subtitle ?? '') }) }),
   },
 );
 const dimension = any({
@@ -302,7 +302,7 @@ export function captions() {
       return watch(() => {
         f();
         run(900);
-      }).filter(o => o.k === 'title' && o.sub);
+      }).filter(o => o.k === 'title');
     },
     out = {
       はじまり: shown(MD.start, () => story.intro(player)),

@@ -1,6 +1,6 @@
 // 画面に出す文字: チャットと、中央の見出しと、画面下の短い知らせ。どれも、文の中の {星灯} をフリガナにする(core/ruby.js)
 import { P } from './store.js';
-import { now, report } from './util.js';
+import { now, report, safe } from './util.js';
 import { percent, ruby } from './ruby.js';
 const blank = t => !t?.replace(/§./g, '').trim();
 /** チャットに出す */
@@ -16,6 +16,12 @@ export const banner = (p, title, sub, stay = 40, fin = 6, fout = 12) => {
     stayDuration: stay,
     fadeOutDuration: fout,
   });
+};
+/** 字幕のない、中央の見出し。字幕を渡さなければ、字幕の板は出ない。ただし、前の字幕が残っていると、いっしょに出る。
+ *  前の見出しが消えきってから呼ぶ */
+export const solo = (p, title, stay = 40, fin = 6, fout = 12) => {
+  safe(() => p.runCommand('title @s reset'), 'solo'); // 字幕を空に戻す
+  p.onScreenDisplay.setTitle(ruby(title, true), { fadeInDuration: fin, stayDuration: stay, fadeOutDuration: fout });
 };
 const read = x => x.t.includes('{');
 /** 画面下の短い知らせ。HPなどの表示の上に、数秒だけ出す。読みの行もふくめて3行まで。それより多いと、下のハートに重なる */

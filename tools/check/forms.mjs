@@ -36,7 +36,7 @@ const { DATA } = await import('../docs/game.mjs'),
   { debug, round } = await import('../lib/tour.mjs'),
   load = f => import(`../../src/scripts/${f}.js`),
   { LINE, lore, plain, stray, width, wrap } = await load('core/ruby'),
-  { banner, footer, tell } = await load('core/screen'),
+  { banner, footer, solo, tell } = await load('core/screen'),
   { auto, modal } = await load('core/ui'),
   { ITEMS, SKILLS } = DATA;
 const show = t => plain(t).replace(/§./g, '').replaceAll('\n', ' / ');
@@ -57,14 +57,15 @@ function signs(at, t, times) {
   const p = any({
     sendMessage: t => signs('チャット', t, 2),
     onScreenDisplay: any({
-      setTitle: (t, o) => [t, o.subtitle].forEach(x => signs('見出し', x, 1)),
+      setTitle: (t, o) => [t, o.subtitle ?? ''].forEach(x => signs('見出し', x, 1)),
       setActionBar: t => signs('画面の下', t, 1),
     }),
   });
   tell(p, '攻撃力+10%');
   banner(p, '攻撃力+20%', '守り+30%');
   footer(p, '攻撃力+40%');
-  if (n !== 4) bad.add('チャット・見出し・画面の下に出した「%」を、見つけられない(tools/check/forms.mjs の見方を直す)');
+  solo(p, '攻撃力+50%');
+  if (n !== 5) bad.add('チャット・見出し・画面の下に出した「%」を、見つけられない(tools/check/forms.mjs の見方を直す)');
   // 設定の入力の画面。何も押さずに閉じる
   const was = sent;
   auto.fn = () => ({ canceled: true });

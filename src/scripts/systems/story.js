@@ -1,12 +1,20 @@
 // 物語の場面: はじまり・星灯の復活・光の橋・夜明け
-import { world, system, BlockPermutation, InputPermissionCategory, HudVisibility, HudElement } from '@minecraft/server';
+import {
+  world,
+  system,
+  BlockPermutation,
+  GameMode,
+  InputPermissionCategory,
+  HudVisibility,
+  HudElement,
+} from '@minecraft/server';
 import MD from '../data/mapdata.js';
 import { LIGHTS, LIGHT_IDS, TIMES, NIGHT, SUNRISE, MORNING, DUNGEONS } from '../data/world.js';
 import { STEP, RELIC } from '../data/quests.js';
 import { P, WD, wdirty, dirty, save, saveAll } from '../core/store.js';
 import { reward, full } from '../core/stats.js';
 import { dim, now, players, d3, hd, up, later, safe, script, loaded, rnd } from '../core/util.js';
-import { banner, footer, tell } from '../core/screen.js';
+import { banner, footer, solo, tell } from '../core/screen.js';
 import { fx, snd, psnd } from '../core/fx.js';
 import { advance, cleared, main, reachCheck } from './quest.js';
 import { placeLamp, placeExit, DG } from './dungeon.js';
@@ -48,7 +56,11 @@ function* lines(p, list) {
   const r = P(p);
   for (const [t, s, w = 74] of list) {
     if (r.skip) return;
-    T(p, t, s, w - 26);
+    if (s) T(p, t, s, w - 26);
+    else {
+      yield 8; // 前の見出しが消えきるまで
+      solo(p, t, w - 26, 14, 14);
+    }
     for (let i = 0; i < w && !r.skip; i += 4) yield 4;
   }
 }
@@ -343,10 +355,27 @@ export function lampTouched(D, p, l) {
   later(50, () => placeExit(D, { ...l, z: l.z + 5 }));
 }
 // ---- 夜明け ----
+/** 朝日を見る間は、塔の上に浮かべる。もとの遊び方は控えておく */
+function lift(p) {
+  const m = p.getGameMode();
+  P(p).mode = m === GameMode.Spectator ? GameMode.Adventure : m;
+  p.setGameMode(GameMode.Spectator);
+}
+/** 塔の上から下ろした人を、もとの遊び方に戻す。見ている途中でゲームを閉じた人は、次に入ったときに戻す(player.js の join) */
+export function land(p) {
+  const r = P(p);
+  delete r.d.flags.aloft;
+  p.setGameMode(r.mode ?? GameMode.Adventure);
+  dirty(p);
+}
+/** 結末。ps は、いっしょにノクスを倒した人 */
 export function ending(ps) {
+  /** いま、この世界にいる人だけに、1人ずつする。だれかで例外が起きても、ほかの人を塔の上に残さない */
+  const each = f => ps.forEach((p, i) => p.isValid && safe(() => f(p, i), 'ending'));
   for (const p of ps) {
     const d = P(p).d;
     d.flags.end = 1;
+    d.flags.aloft = 1;
     if (cleared(d) === 4 && d.main >= STEP.FOREST && d.main < STEP.NOX) d.main = STEP.NOX;
     save(p);
   }
@@ -372,14 +401,15 @@ export function ending(ps) {
   }
   script(
     (function* () {
-      yield 60;
+      yield 54; // 画面が、すっかり白くなるまで
+      each(lift);
+      yield 6;
       world.setTimeOfDay(SUNRISE);
-      for (const [i, p] of ps.entries())
-        if (p.isValid) {
-          const { at, yaw, pitch } = MD.sunrise;
-          p.teleport(at[i % at.length], { rotation: { x: pitch, y: yaw } });
-          setRest(p, 'town', true);
-        }
+      each((p, i) => {
+        const { at, yaw, pitch } = MD.sunrise;
+        p.teleport(at[i % at.length], { rotation: { x: pitch, y: yaw } });
+        setRest(p, 'town', true);
+      });
       yield 60;
       const go = system.runInterval(
         () =>
@@ -389,44 +419,45 @@ export function ending(ps) {
           }),
         2,
       );
-      for (const p of ps)
-        if (p.isValid)
-          script(
-            lines(p, [
-              ['§e海の向こうに', '§e金色の線が、すっと伸びた。', 105],
-              ['§eルーメンの街に', '§e窓を開ける音が、ひとつ、またひとつ。', 105],
-              ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 105],
-              ['§6星灯のアステリア', '§e― 夜明け ―', 115],
-              ['§6おわり', '§7Thank you for playing!', 110],
-            ]),
-            () => p.isValid,
-            'end',
-          );
+      each(p =>
+        script(
+          lines(p, [
+            ['§e海の向こうに', '§e金色の線が、すっと伸びた。', 105],
+            ['§eルーメンの街に', '§e窓を開ける音が、ひとつ、またひとつ。', 105],
+            ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 105],
+            ['§6星灯のアステリア', '§e― 夜明け ―', 115],
+            ['§6おわり', '', 110],
+          ]),
+          () => p.isValid,
+          'end',
+        ),
+      );
       for (let i = 0; i < 560; i += 10) {
+        // 白い画面が晴れたら、見まわせるようにする。動けるようにはしない。上へ行くジャンプが、場面を飛ばすジャンプとぶつかるため
+        if (i === 30) each(p => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Camera, true));
         // 「そして、鐘が鳴る」
-        if (i >= 210 && i <= 420 && i % 70 === 0)
-          for (const p of ps) if (p.isValid && !P(p).skip) psnd(p, 'block.bell.hit', 0.8, 0.72);
+        if (i >= 210 && i <= 420 && i % 70 === 0) each(p => P(p).skip || psnd(p, 'block.bell.hit', 0.8, 0.72));
         yield 10;
         if (ps.every(p => !p.isValid || P(p).skip)) break;
       }
       system.clearRun(go);
-      // 街では、東門の上に日が出てくるところ
+      // 街の広場では、東門の上に日が出てくるところ
       world.setTimeOfDay(MORNING);
       world.gameRules.doDayLightCycle = true;
-      for (const p of ps) if (p.isValid) fade(p, 0.6, 1.4, 1.2);
+      each(p => fade(p, 0.6, 1.4, 1.2));
       yield 14;
       gather(true);
       yield 4;
-      for (const [i, p] of ps.entries())
-        if (p.isValid) {
-          const { x, y, z, yaw } = MD.dawn;
-          p.teleport({ x, y, z: z + [0, 1, -1][i % 3] }, { rotation: { x: -4, y: yaw } });
-          scene(p, false);
-          P(p).forceTrack = null;
-          full(p);
-          advance(p, STEP.NOX);
-          save(p);
-        }
+      each((p, i) => {
+        const { x, y, z, yaw } = MD.dawn;
+        p.teleport({ x, y, z: z + [0, 1, -1][i % 3] }, { rotation: { x: -4, y: yaw } });
+        land(p);
+        scene(p, false);
+        P(p).forceTrack = null;
+        full(p);
+        advance(p, STEP.NOX);
+        save(p);
+      });
     })(),
     () => true,
     'ending',

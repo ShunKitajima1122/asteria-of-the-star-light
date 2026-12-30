@@ -260,10 +260,6 @@ export function buildPlaces(w, T, MD) {
     const p = warpAltar(s, -4, 3, ['calcite', 'polished_deepslate', 'smooth_quartz_stairs']);
     MD.warps.cape = { x: p.x, y: p.y - 1, z: p.z + 2.6, yaw: 180, name: '星わたりの岬', crystal: p };
     MD.cape = { ...s.pt(0, 1, -6) };
-    // 結末で日の出を見る所。北のふちの、橋のとなり。おたがいの前に立たないように、3人分を並べる
-    //   見出しの裏に日が重ならないように、少し上を向く。日が見えるかは、audit.mjs が調べる
-    //   日の出る所のすぐ右に、雪山の崖がある。南へ寄せるほど、崖が日にかかる
-    MD.sunrise = { at: [s.pt(4, 0, -10), s.pt(4, 1, -9), s.pt(5, 1, -8)], yaw: s.yaw('e'), pitch: -16 };
     for (const [z, S] of MD.bridge.steps)
       for (let a = -MD.bridge.w; a <= MD.bridge.w; a++)
         for (let k = 0; k <= 4; k++) {

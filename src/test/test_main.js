@@ -1884,15 +1884,22 @@ const T = {
       const { join: rejoin } = await import('./systems/player.js');
       const d = P(p).d,
         m0 = d.main;
-      await tp(p, { x: 0.5, y: D.getTopmostBlock({ x: 0, z: 120 }).y + 1, z: 120.5 });
-      d.flags.end = 1;
+      // 塔の上に浮かんで、朝日を見ている途中
+      p.setGameMode(mc.GameMode.Spectator);
+      await tp(p, MD.sunrise.at[0]);
+      d.flags.end = d.flags.aloft = 1;
       d.main = STEP.NOX;
       rejoin(p, true);
-      await until(() => hd(p.location, MD.warps.town) < 4, 200);
+      await until(() => d.main === STEP.DAWN && hd(p.location, MD.warps.town) < 4, 200);
       ok(
-        d.main === STEP.DAWN && hd(p.location, MD.warps.town) < 4,
+        d.main === STEP.DAWN && d3(p.location, MD.warps.town) < 4,
         '結末の途中で抜けても、次に入ると街から続けられる',
-        [d.main, d.rest],
+        [d.main, d.rest, p.location],
+      );
+      ok(
+        p.getGameMode() === mc.GameMode.Adventure && !d.flags.aloft,
+        '塔の上に浮かんだままにならない',
+        p.getGameMode(),
       );
       d.main = m0;
       delete d.flags.end;
@@ -3416,22 +3423,33 @@ const T = {
     Object.assign(W.lights, d.clear);
     r.invul = now() + 1e6;
     ending([p]);
-    // 日の出が見えるかは、世界の検査(generator/audit.mjs)が調べる。ここでは、そこへ立ち、日の出のほうを向くかを見る
-    const { at, yaw, pitch } = MD.sunrise;
+    // 日の出が見えるかは、世界の検査(generator/audit.mjs)が調べる。ここでは、そこへ浮かび、日の出のほうを向くかを見る
+    const { at, yaw, pitch } = MD.sunrise,
+      mode = m => p.getGameMode() === mc.GameMode[m];
     let see;
     ok(
-      await until(() => hd(p.location, at[0]) < 0.6 && (see = p.getRotation()), 200, 1),
-      '結末で、日の出の見える所へ移る',
+      await until(() => d3(p.location, at[0]) < 0.6 && (see = p.getRotation()), 200, 1),
+      '結末で、街の中央の塔の上へ移る',
       p.location,
     );
     // 自動プレイの人は、上を向けても、1ティックに10度ずつ前へ向き直る。着いてすぐの向きを見る
+    ok(Math.abs(see?.y - yaw) < 3 && see.x < pitch + 11 && see.x > pitch - 1, '日の出のほうを向いている', [
+      p.location,
+      see,
+    ]);
+    ok(mode('Spectator'), 'スペクテイターモードになる', p.getGameMode());
+    await wait(100);
     ok(
-      Math.abs(p.location.y - at[0].y) < 0.6 && Math.abs(see?.y - yaw) < 3 && see.x < pitch + 11 && see.x > pitch - 1,
-      '日の出のほうを向いている',
-      [p.location, see],
+      d3(p.location, at[0]) < 0.6 && p.inputPermissions.isPermissionCategoryEnabled(mc.InputPermissionCategory.Camera),
+      '塔の上に浮かんだまま、見まわせる',
+      p.location,
     );
     r.skip = true;
-    ok(await until(() => d.main === STEP.DAWN && !r.scene, 900), '結末のあと、街へ戻る');
+    ok(await until(() => d.main === STEP.DAWN && !r.scene, 900), '結末のあと、街の広場へ戻る');
+    ok(mode('Adventure') && d3(p.location, MD.dawn) < 1.5, 'もとの遊び方に戻って、広場に立つ', [
+      p.getGameMode(),
+      p.location,
+    ]);
     r.skip = false;
     await wait(40);
     const all = Object.entries(DAWN).filter(([id]) => residents.has(id)),
