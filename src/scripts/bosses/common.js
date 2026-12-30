@@ -127,13 +127,15 @@ export function just(B, shapes, more = 4, least = 22) {
   for (const p of inA(B))
     for (const q of [fl(B, p.location), ahead(B, p, SEE)]) {
       if (out(q)) continue;
+      // 舞台の広さの外、壁の手前にも立てる。そこからは、いまより外へ出ない道を見る。出口がないとみると、予兆が3倍ほど長くなってしまう
+      const rim = Math.max(B.A.r - 0.4, hd(q, B.A) + 0.1);
       // 一度に大勢の分を調べるので、0.6マスおきにさがしてから、細かく寄せる
       let near = 16;
       for (let a = 0; a < 360; a += 20) {
         const d = rotY(EAST, a);
         for (let r = 0.6; r - 0.6 < near; r += 0.6) {
           const e = add(q, d, r);
-          if (hd(e, B.A) > B.A.r - 0.4) break;
+          if (hd(e, B.A) > rim) break;
           if (!out(e)) continue;
           for (let s = 0.3; s > 0.05; s /= 2) if (out(add(q, d, r - s))) r -= s;
           near = Math.min(near, r);

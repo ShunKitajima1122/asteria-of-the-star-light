@@ -243,7 +243,7 @@ export function perform(A, f, phase, d, { before = null, hit = false, book = [] 
   B.lampsOn();
   B.f.e.teleport(c);
   // ふちが溶岩に変わっている段階では、足場の中から始める
-  place({ x: c.x + Math.min(d, edge(B) - 1.5), y: c.y, z: c.z }, k);
+  place({ x: c.x + (B.rim ? Math.min(d, edge(B) - 1.5) : d), y: c.y, z: c.z }, k);
   /** 手順を終わりまで動かして、長さを返す */
   const play = f => {
     let len = null;

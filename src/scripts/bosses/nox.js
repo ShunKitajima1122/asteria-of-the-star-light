@@ -328,8 +328,9 @@ export const nox = {
         anim(B, 'cast');
         snd('mob.evocation_illager.prepare_attack', c, 0.8, 0.7);
         // まわりの輪は、弾が通りすぎるまで、くり返し光る。出ようとすると当たる
+        //   はじめの1つは、壁ぎわの人も中へ入れる長さにする。あとは、中にいる人が、出なければよい
         for (let i = 0; i < n + 2; i++) {
-          ring(B, c, 3.6, 8.6, 24, 2.2, DARK);
+          ring(B, c, 3.6, 8.6, i ? 24 : just(B, { k: 'ring', l: c, r0: 3.6, r1: 8.6 }, 4, 24), 2.2, DARK);
           if (i > 0 && i <= n) {
             face(B, t.location);
             // 1発なら横へ動き、2発なら間に立つ

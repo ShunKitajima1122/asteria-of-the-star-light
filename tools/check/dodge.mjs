@@ -5,14 +5,14 @@
 //   見ているのは、床に予兆の出る攻撃と、溶岩に変わった床だけ。弾・跳んでよける衝撃波・手下の攻撃は数えない
 //   --seeds 5 なら、乱数を変えて5とおり調べる。技の予兆や間を変えたときに使う。--seeds 6-10 なら、その番号だけ(分けて同時に動かせる)
 //   --why なら、よけきれなかったときの足どりと、まわりの攻撃も書き出す
-//   最後のボス(boss_nox・boss_nox2)では、逆のことも見る。同じ道を歩いてよけると、間に合わないこと
+//   最後のボス(boss_nox・boss_nox2)では、逆のことも見る。同じ道を歩いてよけると、間に合わないこと。壁に背を付けていても、楽にならないこと
 //   --walk なら、最後のボスの技ごとに、歩いて当たった回数も書き出す
 import { BOSS, DATA, arena, live, perform, player, reseed } from '../docs/game.mjs';
 import { SOLID } from '../../src/scripts/data/scenery.js';
 const { hd } = await import('../../src/scripts/core/util.js'),
   { inside } = await import('../../src/scripts/core/combat.js'),
   { inRoom } = await import('../../src/scripts/systems/place.js'),
-  { RUN, WALK, SEE, START, props, settle } = await import('../../src/scripts/bosses/common.js'),
+  { RUN, WALK, SEE, START, just, props, settle } = await import('../../src/scripts/bosses/common.js'),
   { BURN, molten } = await import('../../src/scripts/bosses/lava.js');
 import { args } from '../lib/files.mjs';
 const opt = args(process.argv.slice(2), ['why', 'walk']),
@@ -27,8 +27,10 @@ const opt = args(process.argv.slice(2), ['why', 'walk']),
   CELL = 0.375,
   /** 攻撃の範囲から、これだけ離れてよける(マス)。間に合わないときは、ぎりぎりまで近づく */
   MARGIN = 0.2,
-  /** 升目の数。いまの場所から、どの向きへも12マス */
-  HALF = 32,
+  /** 決戦の間の床は、舞台の広さ(A.r)より、これだけ外まである(generator/castle.mjs の TR)。壁に背を付けた人は、ここに立つ */
+  LEDGE = 0.9,
+  /** 升目の数。いまの場所から、どの向きへも16マス。壁ぎわから、いちばん遠い出口まで届く広さ */
+  HALF = 44,
   SIDE = HALF * 2 + 1,
   WAYS = [
     [0, 0],
@@ -183,9 +185,9 @@ function dodge(A, f, phase, d, room, speed = SPEED) {
     failed = [],
     // 最後のボスは、当たったときの傷が重いので、立ち止まっていた人の、走りだしの遅れも数える
     STAND = isLast(A.B.type) ? 0 : 1,
-    // 立っている石柱や氷の柱は、通りぬけられない
+    // 舞台の広さの外、壁の手前にいるときは、道を選んだ時の所(rim)より外へは出られない。立っている石柱や氷の柱は、通りぬけられない
     open = p =>
-      room(p) &&
+      (room(p) || hd(p, A.B.A) <= rim) &&
       [...A.B.props].every(
         s => !s.solid || Math.max(Math.abs(s.l.x - p.x), Math.abs(s.l.z - p.z)) > SOLID[0] / 2 + 0.3,
       ),
@@ -194,6 +196,7 @@ function dodge(A, f, phase, d, room, speed = SPEED) {
     seen = 0, // 気づいた予兆の数
     walls = 0, // 立っている柱の数
     way = [],
+    rim = 0,
     since = 0, // 道を選んだ時
     run = STAND; // 走るいきおい。止まっていれば0、1で、いちばん速い
   const push = { x: 0, z: 0 },
@@ -237,6 +240,7 @@ function dodge(A, f, phase, d, room, speed = SPEED) {
       seen = known.length;
       walls = stood;
       since = t;
+      rim = room(l) ? 0 : hd(l, A.B.A) + 0.05;
       // l は、1つ前のティックが終わったときの場所
       way = hits.length ? route(A.B.A, l, t - 1, hits, open, lava) : [];
     }
@@ -293,7 +297,7 @@ for (let seed = first ?? 1; seed <= last; seed++)
     for (const [id, m, on] of all) {
       let k = seed;
       for (const phase of on)
-        for (const d of [2, 5, 9, 13]) {
+        for (const d of [2, 5, 9, 13, ...(isLast(type) ? [R.r + LEDGE] : [])]) {
           if (m.when && !m.when(d, { phase })) continue;
           // 前の技の残り(石柱・流砂・種など)と重なることがあるので、ほかの技に続けて受ける
           const can = ids.filter(k => k !== id && !moves[k].needs && !moves[k].many && moves[k].when(d, { phase })),
@@ -330,6 +334,16 @@ for (let seed = first ?? 1; seed <= last; seed++)
 for (const [who, [a, b]] of slow) {
   if (opt.walk) console.log(`${who}: 歩いて当たったのは、${b}回のうち${a}回`);
   if (a < b * HARD) bad.push(`${who}: 走らなくても、よけられる(歩いて当たるのは、${b}回のうち${a}回)`);
+}
+// 足もとの円の予兆は、壁に背を付けた人にも、まん中の人と同じ長さにする。長いと、壁ぎわにいるだけで、楽によけられてしまう
+if (!only || 'boss_nox'.includes(only)) {
+  const { B } = arena('boss_nox'),
+    [mid, wall] = [0, B.A.r + LEDGE].map(d => {
+      player.location = { x: B.A.x + d, y: B.y, z: B.A.z };
+      return just(B, { k: 'circle', l: player.location, r: 9 });
+    });
+  if (Math.abs(wall - mid) > 2)
+    bad.push(`壁に背を付けた人への予兆の長さが、まん中の人と違う(まん中${mid}、壁ぎわ${wall})`);
 }
 console.log(bad.join('\n') || `ボスの技は、${n}回とも、予兆を見てから走ってよけられます`);
 process.exitCode = bad.length ? 1 : 0;
