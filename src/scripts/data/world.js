@@ -1,7 +1,7 @@
 // 地方・迷宮・宝箱・物語の区切り
 export const REGIONS = [
   { id: 'plains', name: 'ルーメン平原', sub: '風のわたる草の海', lv: '1〜3', color: '§a', music: 'field' },
-  { id: 'forest', name: 'エルダの森', sub: '大樹グランベルの眠る森', lv: '4〜7', color: '§2', music: 'field' },
+  { id: 'forest', name: 'エルダの森', sub: '大樹のそびえる森', lv: '4〜7', color: '§2', music: 'field' },
   { id: 'desert', name: 'サフラ砂漠', sub: '砂に沈んだ黄金の都', lv: '9〜12', color: '§e', music: 'field' },
   { id: 'snow', name: '白銀山脈', sub: '氷狼の駆ける峰', lv: '15〜18', color: '§b', music: 'field' },
   { id: 'volcano', name: 'ヴォルガ火山', sub: '灰の降る赤い山', lv: '21〜24', color: '§c', music: 'field' },

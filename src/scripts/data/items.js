@@ -6,7 +6,7 @@ export const TIERS = [
   { w: { sword: '見習いの剣', bow: '見習いの弓', staff: '見習いの杖' }, a: '旅人の服', up: 'gel' },
   {
     w: { sword: '精霊樹の剣', bow: '精霊樹の弓', staff: '精霊樹の杖' },
-    a: '森守の革鎧',
+    a: '森番の革鎧',
     up: 'fang',
     gold: 180,
     mats: { fang: 3, spore: 2 },
@@ -50,7 +50,7 @@ export const plusCost = (tier, n) => ({
 export const MATS = {
   gel: { name: 'スライムゼリー', from: '草原のスライム', sell: 4 },
   horn: { name: '角ウサギの角', from: '草原のホーンラビット', sell: 6 },
-  fang: { name: '狼の牙', from: '森の狼', sell: 9 },
+  fang: { name: '狼の牙', from: '森のオオカミ', sell: 9 },
   spore: { name: '光る胞子', from: '森の歩きキノコ', sell: 10 },
   wood: { name: '精霊樹の枝', from: '森の樹人', sell: 14 },
   shell: { name: '砂蠍の甲殻', from: '砂漠の砂サソリ', sell: 18 },

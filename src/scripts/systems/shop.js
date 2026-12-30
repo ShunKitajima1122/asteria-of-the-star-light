@@ -80,7 +80,7 @@ function forge(p, w) {
         ? `§e${G.mark} ${w ? u.w[CLASSES[d.cls].weapon] : named(u.a)}§r  ${statLine(s, b, k, kn)}\n  ${cost(d, u.gold)}\n  ${need(d, u.mats)}\n  §7(今の強化値の半分を引き継ぎます。端数は切り捨てます。)§r`
         : '§6これが最上位の装備です。§r');
     return {
-      title: w ? '鍛冶屋' : '防具工房',
+      title: w ? '鍛冶屋' : '防具屋',
       body,
       buttons: [
         c && {

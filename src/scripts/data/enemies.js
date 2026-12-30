@@ -261,7 +261,7 @@ export const ENEMIES = {
     drops: { night: 0.35 },
     gold: 1.4,
     snd: 'vindicator',
-    note: '夜に心を喰われた城の兵士。足音は重いのに、鎧の中には誰もいない。',
+    note: 'ノクスに心を喰われた城の兵士。足音は重いのに、鎧の中には誰もいない。',
   },
   shadow_mage: {
     name: '影の魔導士',
