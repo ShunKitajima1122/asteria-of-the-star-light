@@ -265,7 +265,7 @@ export function tickPlayer(p) {
     else if (idle) heal(p, s.maxHp * 0.03 * b, false);
     else if (b > 1) heal(p, s.maxHp * 0.01, false);
   }
-  if (d.mp < s.maxMp) mp(p, (0.4 + s.maxMp * (tw || fire ? 0.1 : idle ? 0.035 : 0.012)) * s.mpr);
+  if (d.mp < s.maxMp) mp(p, (0.4 + s.maxMp * (tw || fire ? 0.1 : 0.012)) * s.mpr);
   if (r.poison) {
     if (--r.poison.n < 0) r.poison = null;
     else {

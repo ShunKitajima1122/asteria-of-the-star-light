@@ -1632,7 +1632,18 @@ const T = {
     await tp(p, { x: -170, y: 78, z: -150 });
     await wait(50);
     const f1 = fog();
+    const checkMp = async (elapsed, rate, label) => {
+      r.combat = now() - elapsed;
+      d.mp = 0;
+      await until(() => d.mp > 0, 25);
+      const expected = (0.4 + S(p).maxMp * rate) * S(p).mpr;
+      ok(Math.abs(d.mp - expected) < 1e-6, label, [d.mp, expected]);
+    };
+    await checkMp(0, 0.012, '戦闘中のMP自然回復');
+    await checkMp(101, 0.012, '戦闘終了から5秒を過ぎてもMPの自然回復量は変わらない');
     await tp(p, MD.warps.town);
+    await checkMp(101, 0.1, '街ではMPの自然回復量が増える');
+    full(p);
     await wait(50);
     const f2 = fog();
     ok(
