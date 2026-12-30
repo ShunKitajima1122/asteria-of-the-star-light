@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 import { format, resolveConfig } from 'prettier';
 import { VERSION } from '../../generator/packs.mjs';
 import { readPatch } from '../../docs/update/update.js';
-import { readJson, walk } from '../lib/files.mjs';
+import { UPDATE_MAX, readJson, walk } from '../lib/files.mjs';
 import { main, node, write } from '../dev/common.mjs';
 import { sha } from './prepare.mjs';
 const read = f => fs.readFileSync(f, 'utf8');
@@ -66,6 +66,7 @@ export async function patches(version) {
   const pending = '地形や保存形式に変更があります。移行手順を決めてから更新データを作り直してください';
   assert.deepEqual(files('world/db').sort(), Object.keys(map.db).sort(), pending);
   for (const f in map.db) assert.ok(same(map.db[f], bytes('world/db', f)), pending);
+  delta.data ??= {};
   const next = version.split('.').map(Number);
   for (const k of ['BP', 'RP']) {
     const uuid = k === 'BP' ? existing.bp : existing.rp;
@@ -86,18 +87,23 @@ export async function patches(version) {
         b = Buffer.from(JSON.stringify(m, null, indent) + (previous.endsWith('\n') ? '\n' : ''));
       }
       if (map.packs[k][f] && same(map.packs[k][f], b)) continue;
-      assert.match(f, /\.(?:js|json)$/, '画像などの変更には個別の移行処理が必要です ' + key);
+      map.packs[k][f] = b.toString('base64');
+      if (/\.(?:png|fontdata)$/.test(f)) {
+        delta.files[key] = null;
+        delta.data[key] = map.packs[k][f];
+        continue;
+      }
+      assert.match(f, /\.(?:js|json|lang)$/, '引き継ぎ方を決めていない種類のファイルです ' + key);
       const text = new TextDecoder('utf-8', { fatal: true }).decode(b);
       if (f.endsWith('.json')) JSON.parse(text);
       delta.files[key] = text;
-      map.packs[k][f] = b.toString('base64');
     }
   }
   delta.to = version;
   const compressed = o => gzipSync(JSON.stringify(o), { level: 9 });
   const a = compressed(delta),
     b = compressed(map);
-  for (const buf of [a, b]) assert.ok(buf.length <= 3e6, '更新ファイルが3MBを超えました');
+  for (const buf of [a, b]) assert.ok(buf.length <= UPDATE_MAX, `更新ファイルが${UPDATE_MAX / 1e6}MBを超えました`);
   const ice = {
     uuid: JSON.parse(delta.helper['manifest.json']).header.uuid,
     files: Object.fromEntries(Object.entries(delta.helper).map(([f, s]) => [f, sha(Buffer.from(s))])),

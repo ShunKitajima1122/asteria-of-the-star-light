@@ -61,8 +61,12 @@ export function matchUpdate(map, delta, root = 'build') {
       const content = fs.readFileSync(path.join(dir, f)),
         key = folder + '/' + f;
       assert.ok(content.equals(Buffer.from(expected[f], 'base64')), key + ' の変更を更新データにも反映してください');
-      if (Object.hasOwn(delta.files, key))
-        assert.ok(content.equals(Buffer.from(delta.files[key])), key + ' の差分更新データも確認してください');
+      if (folder === 'world/db') continue;
+      const text = delta.files[key],
+        old = delta.required[folder].includes(f) && (!delta.hashes[key] || delta.hashes[key] === sha(content));
+      // 絵などは files に null、data に中身がある
+      const patched = text === null ? Buffer.from(delta.data[key], 'base64') : Buffer.from(text ?? '');
+      assert.ok(text === undefined ? old : content.equals(patched), key + ' の差分更新データも確認してください');
     }
   }
 }

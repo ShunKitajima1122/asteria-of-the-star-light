@@ -1,4 +1,4 @@
-import { openZip, unpack, plain, writeZip } from './archive.js';
+import { openZip, unpack, plain, writeZip, binary } from './archive.js';
 
 const decoder = new TextDecoder('utf-8', { fatal: true });
 const parse = data => JSON.parse(decoder.decode(data));
@@ -142,7 +142,9 @@ export async function upgrade(source, patch, progress = () => {}) {
   }
   const ice = 'behavior_packs/Asteria_Ice140/';
   ensure(![...zip.keys()].some(k => k.toLowerCase().startsWith(ice.toLowerCase())), modified);
-  for (const [name, text] of Object.entries(patch.files)) zip.set(locate(name), plain(text));
+  // 絵などは files に null を置き、中身を data に入れてある。この形を知らない前のページは、絵を落としたまま書き出さずに止まる
+  for (const [name, text] of Object.entries(patch.files))
+    zip.set(locate(name), plain(text ?? binary(patch.data[name])));
   for (const [name, text] of Object.entries(patch.helper)) zip.set(ice + name, plain(text));
   const { header } = JSON.parse(patch.helper['manifest.json']);
   for (const [kind, ref] of Object.entries(refs)) {

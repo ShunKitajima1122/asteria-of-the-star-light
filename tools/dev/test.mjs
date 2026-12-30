@@ -10,7 +10,7 @@ import { plan, scenarios } from './plan.mjs';
 import { scaffold } from './add.mjs';
 import { difference } from './review-map.mjs';
 import { fights, summary } from '../server/balance.mjs';
-import { notes, validatePlay, matchUpdate } from '../release/prepare.mjs';
+import { notes, validatePlay, matchUpdate, sha } from '../release/prepare.mjs';
 
 const all = scenarios.map(s => s.name);
 test('文書・更新・仕様書はサーバーを必要としない。複数の変更には必要な点検を重ねる', () => {
@@ -185,12 +185,22 @@ test('点検後の再編集・削除と、配布前の更新データの作り�
     const missing = fingerprint([script]);
     const files = { 'story.js': Buffer.from('a').toString('base64') };
     const map = { db: files, packs: { BP: files, RP: files } };
-    const delta = { files: { 'BP/story.js': 'a' } };
+    const delta = {
+      files: { 'BP/story.js': 'a' },
+      required: { BP: ['story.js'], RP: ['story.js'] },
+      hashes: { 'RP/story.js': sha('a') },
+    };
     for (const dir of ['world/db', 'BP', 'RP']) write(path.join(folder, dir, 'story.js'), 'a');
     const first = fingerprint([script]);
     assert.notEqual(first, missing);
     matchUpdate(map, delta, folder);
-    assert.throws(() => matchUpdate(map, { files: { 'BP/story.js': 'b' } }, folder), /差分更新/);
+    assert.throws(() => matchUpdate(map, { ...delta, files: { 'BP/story.js': 'b' } }, folder), /差分更新/);
+    // 増えたファイルや変わったスクリプトを、差分に入れ忘れたとき
+    assert.throws(() => matchUpdate(map, { ...delta, required: { BP: ['story.js'], RP: [] } }, folder), /差分更新/);
+    assert.throws(() => matchUpdate(map, { ...delta, hashes: { 'RP/story.js': sha('b') } }, folder), /差分更新/);
+    const picture = { ...delta, files: { 'BP/story.js': null } };
+    matchUpdate(map, { ...picture, data: { 'BP/story.js': files['story.js'] } }, folder);
+    assert.throws(() => matchUpdate(map, { ...picture, data: { 'BP/story.js': 'Yg==' } }, folder), /差分更新/);
     write(script, 'b');
     assert.notEqual(first, fingerprint([script]));
     assert.throws(() => matchUpdate(map, delta, folder), /変更を更新/);

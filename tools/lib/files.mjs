@@ -4,6 +4,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 /** このリポジトリのいちばん上のフォルダー */
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+/** 更新ページのデータ1つの上限。旧版から引き継ぐ人が受けとる大きさなので、配布ファイル(9MB)の半分より小さく保つ */
+export const UPDATE_MAX = 4e6;
 /** フォルダーの中の全ファイル。区切りはどの環境でも / */
 export const walk = (dir, p = '') =>
   !fs.existsSync(dir)

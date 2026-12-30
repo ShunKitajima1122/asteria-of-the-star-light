@@ -4,6 +4,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { readNbt } from '../../generator/lib/nbt.mjs';
 import { openZip, unpack } from '../../docs/update/archive.js';
@@ -40,6 +41,13 @@ own.world = {
 stubGame();
 const { P, renew, save, drop, WD, wdirty, saveAll } = await import('../../src/scripts/core/store.js');
 const digest = b => createHash('sha256').update(b).digest('hex');
+// 配った版のうち、いちばん古い更新データのパック。1.3.0の代わりに使い、差分に入れ忘れた物を見つける
+const oldest = fs
+  .readdirSync('docs/update')
+  .map(f => /^map-(\d+)\.(\d+)\.(\d+)\.bin$/.exec(f))
+  .filter(Boolean)
+  .sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[3] - b[3])[0][0];
+const base = JSON.parse(gunzipSync(fs.readFileSync('docs/update/' + oldest))).packs;
 // 差分更新は旧版の全スクリプトを照合する。変更済みの分だけ固定した配布元から読む。実行はしない。
 function oldFiles() {
   const files = {};
@@ -47,7 +55,7 @@ function oldFiles() {
     const dir = kind === 'BP' ? 'behavior_packs/pack/' : 'resource_packs/pack/';
     for (const f of delta.required[kind]) {
       if (f === 'manifest.json') continue;
-      let buf = Buffer.from(patch.packs[kind][f], 'base64');
+      let buf = Buffer.from(base[kind][f], 'base64');
       const sha = delta.hashes[kind + '/' + f];
       if (sha && digest(buf) !== sha) {
         const source = 'src/' + f;
@@ -103,6 +111,13 @@ try {
       const ref = JSON.parse(new TextDecoder().decode(await unpack(zip.get('world_' + kind + '_packs.json'))));
       assert.equal(ref[0].version.join('.'), to);
     }
+    // どの版から更新しても、新しい版のパックと同じになる
+    for (const [kind, dir] of [
+      ['BP', 'behavior_packs/pack/'],
+      ['RP', 'resource_packs/pack/'],
+    ])
+      for (const [f, s] of Object.entries(patch.packs[kind]))
+        assert.ok(Buffer.from(s, 'base64').equals(await unpack(zip.get(dir + f))), version + ' ' + kind + '/' + f);
     if (!move)
       for (const [key, entry] of src.zip)
         if (key.startsWith('db/'))

@@ -20,6 +20,9 @@ const sample = {
   ...patch,
   required: { BP: ['manifest.json', 'scripts/main.js'], RP: ['manifest.json'] },
   hashes: { 'BP/scripts/main.js': createHash('sha256').update(script).digest('hex') },
+  // 文字として読めないファイルは、files に null を置き、中身を data に入れる
+  files: { ...patch.files, 'RP/textures/new.png': null },
+  data: { ...patch.data, 'RP/textures/new.png': Buffer.from([137, 80, 78, 71, 0, 255, 128]).toString('base64') },
 };
 function fixture({ version = [1, 3, 0], uuid = release.bp, extra = {}, folder = '' } = {}) {
   const pack = id => JSON.stringify([{ pack_id: id, version }]);
@@ -58,6 +61,7 @@ test('公開差分の整合性と補助パックの照明座標を確認する',
     for (const f of files.filter(f => f.endsWith('.js'))) assert.match(patch.hashes[kind + '/' + f], /^[0-9a-f]{64}$/);
   }
   assert(Object.keys(patch.files).every(k => !k.includes('sounds/')));
+  for (const [k, v] of Object.entries(patch.files)) assert.equal(typeof (v ?? patch.data[k]), 'string', k);
   await assert.rejects(readPatch(payload.subarray(5), release), /更新データ/);
 });
 test('名前が異なるパックと親フォルダーにも対応し、記録は圧縮したまま保つ', async () => {
@@ -70,8 +74,11 @@ test('名前が異なるパックと親フォルダーにも対応し、記録�
       assert.deepEqual(Buffer.from(result.get(k).body), Buffer.from(e.body));
     }
   assert.deepEqual(Buffer.from(await unpack(result.get('db/000005.ldb'))), record);
-  for (const [k, v] of Object.entries(patch.files))
-    assert.equal(await text(result.get((k.startsWith('BP/') ? bp : rp) + k.slice(3))), v);
+  for (const [k, v] of Object.entries(sample.files)) {
+    const entry = result.get((k.startsWith('BP/') ? bp : rp) + k.slice(3));
+    if (v === null) assert.deepEqual(Buffer.from(await unpack(entry)), Buffer.from(sample.data[k], 'base64'), k);
+    else assert.equal(await text(entry), v, k);
+  }
   const packs = JSON.parse(await text(result.get('world_behavior_packs.json')));
   assert.equal(packs[0].version.join('.'), release.to);
   assert.equal(packs[1].pack_id, JSON.parse(patch.helper['manifest.json']).header.uuid);

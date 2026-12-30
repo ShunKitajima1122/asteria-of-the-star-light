@@ -1,7 +1,6 @@
-import { unpack, plain, writeZip } from './archive.js';
+import { unpack, plain, writeZip, binary as decode } from './archive.js';
 import { records, migrateLog } from './database.js';
 import { translate } from './progress.js';
-const decode = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 export async function rebuild(source, patch, release, progress = () => {}) {
   const { version, paths, active, zip } = source;
   const newMap = release.legacy.versions.includes(version);

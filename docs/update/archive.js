@@ -100,6 +100,8 @@ export function plain(text) {
   const body = typeof text === 'string' ? enc.encode(text) : text;
   return { body, method: 0, length: body.length, sum: ~crc(-1, body) >>> 0 };
 }
+/** 更新データの中の、文字として読めないファイル(絵など) */
+export const binary = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 // 付加情報や元のローカルヘッダは引き継がず、UTF-8の名前で中央ディレクトリを作り直す。
 export function writeZip(entries) {
   const parts = [],

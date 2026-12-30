@@ -2,7 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
-import { ROOT, readJson, walk } from '../lib/files.mjs';
+import { ROOT, UPDATE_MAX, readJson, walk } from '../lib/files.mjs';
 import { anchors } from '../lib/markdown.mjs';
 import { scoreHash } from '../../generator/music.mjs';
 const at = f => path.join(ROOT, f);
@@ -37,7 +37,8 @@ export function checkRepo({ packs = true } = {}) {
     // このワールドの絵はすべてコードで描いている。画像ファイルは、本体の絵の写しを疑う(配布ページで見せる画像は別)
     if (/\.(png|jpe?g|webp|gif)$/i.test(f) && !/^(generator\/data|docs|tools\/release\/page)\//.test(f))
       bad.push(`${f}: 絵はコードで描きます。画像を置けるのは generator/data・docs・tools/release/page だけです`);
-    if (fs.statSync(at(f)).size > 3e6) bad.push(`${f}: 大きすぎます(3MBまで)`);
+    const max = /^docs\/update\/.+\.bin$/.test(f) ? UPDATE_MAX : 3e6;
+    if (fs.statSync(at(f)).size > max) bad.push(`${f}: 大きすぎます(${max / 1e6}MBまで)`);
     if (BINARY.test(f)) continue;
     const t = fs.readFileSync(at(f), 'utf8');
     if (/^(?:src|generator)\//.test(f) && /^\s*\/\/ @asteria-draft/m.test(t))
