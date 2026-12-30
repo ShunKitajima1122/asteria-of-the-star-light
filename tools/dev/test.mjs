@@ -91,7 +91,7 @@ test('識別子から日本語名、参照ファイル、実在する試験を�
   for (const [kind, id, name] of [
     ['npc', 'smith', 'ガンド'],
     ['quest', 'gand', '名匠のこだわり'],
-    ['boss', 'nox', '夜喰いノクス'],
+    ['boss', 'nox', '星喰いノクス'],
     ['dungeon', 'forest', '大樹の根'],
     ['item', 'sword_1', '見習いの剣'],
     ['area', 'town', '灯の街ルーメン'],

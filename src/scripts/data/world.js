@@ -5,7 +5,7 @@ export const REGIONS = [
   { id: 'desert', name: 'サフラ砂漠', sub: '砂に沈んだ黄金の都', lv: '9〜12', color: '§e', music: 'field' },
   { id: 'snow', name: '白銀山脈', sub: '氷狼の駆ける峰', lv: '15〜18', color: '§b', music: 'field' },
   { id: 'volcano', name: 'ヴォルガ火山', sub: '灰の降る赤い山', lv: '21〜24', color: '§c', music: 'field' },
-  { id: 'castle', name: '常夜の城', sub: '夜喰いの座す浮島', lv: '26〜30', color: '§5', music: 'castle' },
+  { id: 'castle', name: '常夜の城', sub: '星喰いの座す浮島', lv: '26〜30', color: '§5', music: 'castle' },
   { id: 'sea', name: '星わたりの海', sub: '', lv: '', color: '§9', music: 'field' },
   { id: 'town', name: '灯の街ルーメン', sub: '最後の灯がともる街', lv: '', color: '§6', music: 'town' },
 ];
@@ -48,11 +48,11 @@ export const LIGHTS = {
   },
 };
 export const LIGHT_IDS = Object.keys(LIGHTS);
-/** 夜が明けるまでの空の時刻。戻った星灯の数で決まる。はじめは夕暮れで、灯が戻るたびに、東の空がわずかに白む。
+/** 星灯を奪われた真夜中。城の上空も、地平線に光が見えない同じ時刻にする */
+export const NIGHT = 18000;
+/** 夜が明けるまでの空の時刻。真夜中から、星灯が戻るたびに夜が進み、東の空がわずかに白む。
  *  日が見えるのは結末のあとだけ。どの段階でも、日は地平線のずっと下にある(npm run check の「空の明るさ」が調べる) */
-export const TIMES = [13800, 22250, 22300, 22350, 22400];
-/** 城の空の時刻。高い所からは水平線の下まで見えるので、日がもっと深い所にある夜にする */
-export const NIGHT = 21600;
+export const TIMES = [NIGHT, 22000, 22100, 22180, 22250];
 /** 結末で、日の出を見せ始める空の時刻 */
 export const SUNRISE = 22600;
 export const DUNGEONS = {

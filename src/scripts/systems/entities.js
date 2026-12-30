@@ -309,6 +309,6 @@ export function starFall(p, k) {
   const i = STARS.findIndex(s => s.sub === k);
   if (i < 0) return;
   fx.beam(MD.stars[i], 'gold', 8, 0.8, 1.2);
-  tell(p, `§e${G.star} どこかへ、流れ星がひとつ落ちていった。`);
+  tell(p, `§e${G.star} どこかへ、星のかけらがひとつ落ちていった。`);
   syncEntities();
 }
