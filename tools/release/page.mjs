@@ -9,7 +9,7 @@ const at = f => path.join(ROOT, 'tools/release', f),
 /** 元のファイルの名前と、書き出すときの名前 */
 const NAMES = [
   [/^description\.txt$/, '説明文.txt'],
-  [/^thumbnail\.png$/, 'サムネイル.png'],
+  [/^thumbnail\.(png|jpg)$/, 'サムネイル.$1'],
   [/^scenery(\d+)\.jpg$/, '記事用の画像/風景$1.jpg'],
 ];
 /** 文の中の {版} と {対応} を、いまの版の番号に置きかえる。改行と先頭の印は、直した人の環境によらずそろえる */
@@ -28,11 +28,11 @@ export function page() {
     const src = 'tools/release/page/' + f,
       name = NAMES.find(([re]) => re.test(f));
     if (!name) {
-      bad.push(`${src}: 名前は description.txt・thumbnail.png・scenery番号.jpg のどれかにしてください`);
+      bad.push(`${src}: 名前は description.txt・thumbnail.png(jpgも可)・scenery番号.jpg のどれかにしてください`);
       continue;
     }
     let data = fs.readFileSync(at('page/' + f));
-    if (f === 'thumbnail.png' && data.length > 2e6)
+    if (f.startsWith('thumbnail.') && data.length > 2e6)
       bad.push(`${src}: 配布ページにのせられるのは2MBまでです(いま${(data.length / 1e6).toFixed(1)}MB)`);
     if (f === 'description.txt') {
       const text = fill('page/' + f);
@@ -50,6 +50,8 @@ export function page() {
     }
     files.push([f.replace(...name), data]);
   }
-  for (const [, n] of NAMES.slice(0, 2)) if (!files.some(([f]) => f === n)) bad.push(`${n} の元のファイルがありません`);
+  for (const n of ['説明文', 'サムネイル'])
+    if (files.filter(([f]) => f.startsWith(n + '.')).length !== 1)
+      bad.push(`${n}の元のファイルを、1つだけ置いてください`);
   return { files, bad };
 }

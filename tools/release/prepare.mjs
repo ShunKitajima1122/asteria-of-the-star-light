@@ -12,6 +12,7 @@ import { readJson, walk } from '../lib/files.mjs';
 import { git, write, node, main } from '../dev/common.mjs';
 import { scenarios } from '../dev/plan.mjs';
 import { aggregate } from '../server/balance.mjs';
+import { page } from './page.mjs';
 const version = VERSION.join('.'),
   folder = 'Asteria_v' + version;
 export const sha = buf => createHash('sha256').update(buf).digest('hex');
@@ -119,7 +120,7 @@ async function prepare() {
   assert.equal(fs.readFileSync('build/stage/levelname.txt', 'utf8'), NAME);
   await checkArchive(fs.readFileSync(pack + '/' + folder + '.mcworld'));
   await checkArchive(fs.readFileSync(pack + '/' + folder + '.zip'), 'Asteria/');
-  for (const f of ['あそびかた.html', '説明文.txt', 'サムネイル.png'])
+  for (const f of ['あそびかた.html', ...page().files.map(([n]) => n)])
     assert.ok(fs.statSync(pack + '/' + f).size > 0, f);
   const hashes = walk(pack).map(f => sha(fs.readFileSync(pack + '/' + f)) + '  ' + f);
   const label = v.rehearsal ? '動作確認用。自動プレイは省略' : tagged ? '既存タグの版。再配布不可' : '実機確認待ち';
