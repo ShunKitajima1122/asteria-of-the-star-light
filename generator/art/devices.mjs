@@ -2,6 +2,8 @@
 import { Model, glow, MAT } from './model.mjs';
 import { shade, blend, Canvas } from './canvas.mjs';
 import { hash3 } from '../lib/noise.mjs';
+import { TRAVELERS } from '../../src/scripts/data/travelers.js';
+import { spirit, whiteFlower } from './travelers.mjs';
 export const M = {};
 const T = [0, 0, 0, 0];
 const add = m => {
@@ -264,6 +266,12 @@ pair('sword', m => {
   }
   add(m);
 }
+pair('white_flower', whiteFlower);
+const spirits = Object.keys(TRAVELERS).map(key => {
+  const id = 'spirit_' + key;
+  pair(id, (m, on) => spirit(m, key, on));
+  return id;
+});
 export const DEVICES = [
   'warp',
   'chest',
@@ -285,4 +293,6 @@ export const DEVICES = [
   'board',
   'bell',
   'sword',
+  'white_flower',
+  ...spirits,
 ];

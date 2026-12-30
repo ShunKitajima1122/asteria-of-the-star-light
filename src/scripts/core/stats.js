@@ -39,13 +39,22 @@ export function derive(d) {
     drop: 1 + s('drop'),
   };
 }
+// 同行は一戦だけ。成長や装備の変更で再計算しても重ね掛けせず、HPの残りの割合を保つ。
+function current(r) {
+  const s = derive(r.d);
+  if (r.aid) {
+    if (!r.d.flags.frail) s.maxHp = Math.round(s.maxHp * 1.5);
+    s.mpr *= 1.5;
+  }
+  return s;
+}
 export const S = p => {
   const r = P(p);
-  return (r.st ??= derive(r.d));
+  return (r.st ??= current(r));
 };
 export const refresh = p => {
   const r = P(p);
-  r.st = derive(r.d);
+  r.st = current(r);
   r.d.mp = Math.min(r.d.mp, r.st.maxMp);
   r.dirty = true;
   return r.st;

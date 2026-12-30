@@ -17,7 +17,9 @@ export function checkSky() {
   const bad = [],
     name = i => (i ? `星灯が${i}つ戻ったとき` : 'はじまり');
   if (TIMES.length !== LIGHT_IDS.length + 1) bad.push(`空の時刻が${TIMES.length}個ある(星灯の数より1つ多くする)`);
+  if (TIMES[0] !== 18000 || glowAt(TIMES[0]) !== 0) bad.push('星灯が戻る前は、地平線に光のない真夜中にする');
   TIMES.forEach((t, i) => {
+    if (i && t <= TIMES[i - 1]) bad.push(`${name(i)}に、夜が明けるほうへ進んでいない`);
     if (under(t) < HILL)
       bad.push(
         `${name(i)}(時刻${t})に、日が見える所がある: ふちの深さ ${under(t).toFixed(1)}度(${HILL}度より深くする)`,

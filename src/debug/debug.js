@@ -1,6 +1,7 @@
 // デバッグの画面: 物語のどの地点へも移れ、お金・強さ・持ち物・街の様子を、自由に決められる。手帳の「デバッグ」から開く
 //   確認用のワールド(npm run build -- --trial 印)にだけ入る。配布用のワールドには、このフォルダーごと入らない
 //   作るときに src/scripts と同じ所へ置かれるので、import は src/scripts から見た場所で書く
+import { installPhotos, photoMenu, takingPhoto } from './debug_photo.js';
 import { world } from '@minecraft/server';
 import MD from './data/mapdata.js';
 import { CLASSES, SKILL_MAX } from './data/classes.js';
@@ -28,6 +29,8 @@ import { resetChatter } from './systems/chatter.js';
 import { syncTown } from './systems/town.js';
 import { syncEntities } from './systems/entities.js';
 import { restart } from './systems/player.js';
+import { TRAVELERS } from './data/travelers.js';
+import { partWays } from './systems/travelers.js';
 
 const BACK = { t: 'もどる', i: 'm_exit', v: 'back' };
 /** もどるまで開き直す画面。中で 'end' が返ったら(ほかの場所へ移るとき)、手帳ごととじる */
@@ -215,6 +218,13 @@ export function go(p, o, fit) {
     base: 'town',
   });
   d.flags.intro = 1;
+  partWays(p);
+  r.faded = null;
+  for (const key in TRAVELERS) {
+    delete d.flags['spirit_' + key];
+    delete d.flags['heard_' + key];
+  }
+  if (o.traveler) d.flags['spirit_' + o.traveler] = 3;
   delete d.flags.end;
   if (o.main > STEP.NOX) d.flags.end = 1;
   if (fit) outfit(p, o.fit);
@@ -264,6 +274,7 @@ const points = p =>
           restart(p);
           return 'end';
         }
+        const spirit = o.dg && !o.run && (LIGHTS[o.dg]?.boss ?? (o.main === STEP.NOX ? 'boss_nox' : 'boss_zephyr'));
         const v = await menu(
           p,
           o.t.split('\n')[0],
@@ -271,9 +282,14 @@ const points = p =>
           [
             { t: '強さも合わせて移る', i: 'm_status', v: 'fit' },
             { t: 'いまの強さのまま移る', i: 'm_warp', v: 'keep' },
+            spirit && { t: '旅人の灯火を見る\n3回敗れた状態に合わせる', i: 'm_flame', v: 'traveler' },
             { t: 'やめる', i: 'm_exit', v: 'no' },
           ],
         );
+        if (v === 'traveler' && spirit) {
+          go(p, { ...o, traveler: spirit }, true);
+          return 'end';
+        }
         if (v !== 'fit' && v !== 'keep') return;
         go(p, o, v === 'fit');
         return 'end';
@@ -585,6 +601,7 @@ export async function openDebug(p) {
         { t: '頼みごと', i: 'm_talk', f: () => subs(p) },
         { t: '星のかけらと宝箱', i: 'm_star', f: () => finds(p) },
         { t: '街の時', i: 'm_bed', f: () => hours(p) },
+        { t: takingPhoto() ? '撮影を終える' : '撮影モード', i: 'm_map', f: () => photoMenu(p) },
         {
           t: '職業を変える',
           i: 'cls_' + d.cls,
@@ -620,6 +637,7 @@ function tick() {
 }
 /** 手帳にボタンを足して、動かし始める */
 export function start() {
+  installPhotos();
   extra.push(p => ({ t: 'デバッグ', i: 'm_gear', f: () => openDebug(p) }));
   every(10, tick, 'debug');
 }

@@ -6,6 +6,7 @@
 //   npm test -- farm --repeat 6 … 同じ試験を何本も流し、合格の割合を見る(たまに失敗する試験を調べるとき)
 //   npm test -- --shard 1/4    … 全体を4つに分けた1つめだけ(GitHub Actions用)
 import fs from 'fs';
+import { fights } from './balance.mjs';
 import os from 'os';
 import path from 'path';
 import { spawnSync } from 'child_process';
@@ -13,13 +14,15 @@ import { ROOT, args, readJson } from '../lib/files.mjs';
 import { readNbt, writeNbt, B, C } from '../../generator/lib/nbt.mjs';
 import { SERVER_VERSION, hasServer, place, prepare, run, runSync, whyNot } from './files.mjs';
 
-const opt = args(process.argv.slice(2), ['list']),
+const opt = args(process.argv.slice(2), ['list', 'balance']),
   stop = m => {
     console.error(m);
     process.exit(1);
   };
 /** 長い順。空いた枠から次を始めると、全体が早く終わる */
-let list = readJson(path.join(ROOT, 'tools/server/scenarios.json')).sort((a, b) => b.sec - a.sec);
+let list = (opt.balance ? fights() : readJson(path.join(ROOT, 'tools/server/scenarios.json'))).sort(
+  (a, b) => b.sec - a.sec,
+);
 if (opt._.length) {
   const none = opt._.filter(n => !list.some(s => s.name.startsWith(n)));
   if (none.length) stop(`その名前の試験はありません: ${none.join(' ')}\n一覧は npm test -- --list`);
@@ -45,6 +48,11 @@ if (opt.list) {
   console.log(`${list.length}本`);
   process.exit(0);
 }
+if (!list.length || !Number.isInteger(+(opt.jobs ?? 1)) || +(opt.jobs ?? 1) < 1 || +(opt.jobs ?? 1) > 32)
+  stop('試験の本数と同時実行数を確認してください');
+const output = path.join(ROOT, 'build/test/result.json');
+fs.rmSync(output, { force: true });
+const results = [];
 const why = whyNot();
 if (why) stop(why);
 if (!hasServer()) stop(`公式サーバー ${SERVER_VERSION} がありません。npm run server で用意のしかたが出ます`);
@@ -112,6 +120,36 @@ async function play(s, slot, again = '') {
     if (!last.some(l => l.startsWith('[run.sh] '))) errors.push(`${max}秒待っても終わりませんでした`);
     errors.push('記録の最後:', ...last.slice(-25));
   }
+  const expected = !!opt.balance || s.name.startsWith('boss-');
+  const measured = said.filter(l => l.startsWith('BALANCE '));
+  let battle = null;
+  if (expected) {
+    try {
+      if (measured.length !== 1) throw Error('missing');
+      battle = JSON.parse(measured[0].slice('BALANCE '.length));
+      if (
+        battle.timing !== 'before-reward' ||
+        typeof battle.won !== 'boolean' ||
+        ![battle.ticks, battle.potions, battle.deaths, battle.hits, battle.hpPercent].every(
+          v => Number.isInteger(v) && v >= 0,
+        ) ||
+        battle.hpPercent > 100
+      )
+        throw Error('invalid');
+    } catch {
+      errors.push('ボス戦の計測記録が不完全です');
+    }
+  }
+  results.push({
+    name: s.name,
+    retry: !!again,
+    expected,
+    battle,
+    ng: ng.length,
+    errors: errors.map(e => e.slice(0, 160)),
+    passed: !ng.length && !errors.length,
+    seconds: Math.round((Date.now() - t) / 1000),
+  });
   return { s, ok: said.filter(l => l.startsWith('OK ')).length, ng, errors, sec: Math.round((Date.now() - t) / 1000) };
 }
 const good = r => !r.ng.length && !r.errors.length;
@@ -146,6 +184,7 @@ try {
     show(q, good(q) ? '△ 2回目で合格' : '✕ 2回とも不合格');
   }
 } finally {
+  fs.writeFileSync(output, JSON.stringify(results, null, 2) + '\n');
   runSync('clean', work);
 }
 console.log(

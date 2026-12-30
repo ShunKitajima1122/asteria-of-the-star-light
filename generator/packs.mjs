@@ -258,7 +258,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
             DEVICES.flatMap((_, i) => ['Texture.t' + i, 'Texture.o' + i]),
           ),
         },
-        materials: std.materials,
+        materials: [...std.materials, { spirit: 'Material.ghost' }],
         geometry: `Array.geos[${DI}]`,
         textures: [`Array.texs[${DI}]`],
         part_visibility: [{ '*': "q.property('aster:hide') < 0.5" }],
@@ -395,6 +395,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     { 'aster:touched': {}, ...goneE },
   );
   client('device', {
+    materials: { default: 'entity_emissive_alpha', ghost: 'entity_alphablend' },
     textures: Object.fromEntries(
       DEVICES.flatMap((n, i) => [
         ['t' + i, 'textures/aster/prop/dev_' + n],
@@ -987,7 +988,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
         },
       },
     });
-  fog('fog_plains', '#c98a5a', 0.82, 1);
+  fog('fog_plains', '#18203b', 0.82, 1);
   fog('fog_forest', '#4a6a4a', 0.45, 1);
   fog('fog_desert', '#e0b070', 0.55, 1);
   fog('fog_snow', '#b8cce0', 0.4, 0.95);

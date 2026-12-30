@@ -49,7 +49,11 @@ try {
   for (const [k, f] of Object.entries(fx)) {
     if (k === 'burst') continue;
     const n = seen.length;
-    k === 'shot' ? f(at, at, 1, 'red') : f(at, ...[1, 1, 1, 1]);
+    if (k === 'personal') {
+      const player = { spawnParticle: dimension.spawnParticle };
+      for (const [, kind] of src.matchAll(/\bfx\.personal\(\s*\w+,\s*'(\w+)'/g)) f(player, kind, at, 'cyan', 3, 1);
+    } else if (k === 'shot') f(at, at, 1, 'red');
+    else f(at, ...[1, 1, 1, 1]);
     if (seen.length === n) bad.push(`fx.${k} を呼んでも粒子が出ない`);
   }
   // 名前で選ぶ粒子は、スクリプトに出てくる名前をすべて試す

@@ -1,0 +1,375 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  color-scheme: dark;
+  --night: #11162f;
+  --gold: #ffda85;
+  --ink: #222443;
+  --serif: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif;
+  font:
+    16px/1.75 'Yu Gothic UI',
+    'Hiragino Sans',
+    'Noto Sans JP',
+    Meiryo,
+    sans-serif;
+  background: var(--night);
+  color: #fffaf0;
+}
+body,
+h1,
+h2,
+h3,
+p,
+ol {
+  margin: 0;
+}
+body {
+  position: relative;
+  isolation: isolate;
+}
+body::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 655px;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, #080e2999, #191b403b 30%, #1115348c 72%, var(--night)),
+    url(lumen.jpg) center 31% / cover no-repeat;
+}
+header,
+footer,
+.guide {
+  width: min(92%, 1000px);
+  margin: auto;
+}
+header,
+header div,
+.version,
+.privacy,
+.kicker,
+h2 {
+  display: flex;
+  align-items: center;
+}
+header {
+  height: 80px;
+  text-shadow: 0 1px 5px #08091c;
+}
+header div {
+  font: 700 1.22rem var(--serif);
+  gap: 10px;
+  letter-spacing: 0.04em;
+}
+img {
+  image-rendering: pixelated;
+}
+summary:hover {
+  color: var(--gold);
+}
+.hero {
+  text-align: center;
+  margin: 22px auto 0;
+  width: min(92%, 630px);
+}
+.title {
+  text-shadow:
+    0 2px 8px #15102f,
+    0 0 26px #1d133d;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+}
+.kicker,
+h2 {
+  justify-content: center;
+  gap: 16px;
+}
+.kicker {
+  font-size: 0.87rem;
+  letter-spacing: 0.14em;
+  color: #fff0bf;
+}
+.kicker::before,
+.kicker::after,
+h2::before,
+h2::after {
+  content: '';
+  background: linear-gradient(90deg, transparent, var(--gold));
+  height: 1px;
+  width: 65px;
+}
+.kicker::after,
+h2::after {
+  transform: scaleX(-1);
+}
+h1 {
+  font: 700 clamp(2rem, 5.8vw, 3rem)/1.45 var(--serif);
+  letter-spacing: 0.1em;
+  margin: 4px 0 0;
+}
+.paper {
+  margin-top: 28px;
+  padding: 23px 32px 22px;
+  background: linear-gradient(110deg, #fffdf5, #fff7e5);
+  box-shadow:
+    0 12px 46px #03071d70,
+    0 0 0 1px #ffe9b7;
+  border-radius: 15px;
+  outline: 1px solid #be913d77;
+  outline-offset: -6px;
+  color: var(--ink);
+}
+.version {
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #555672;
+}
+.version strong {
+  font:
+    700 1.8rem/1.2 Georgia,
+    serif;
+  letter-spacing: 0.04em;
+  color: #995313;
+}
+#drop {
+  background: #f8efd938;
+  border: 1.5px dashed #ba9657;
+  border-radius: 9px;
+  min-height: 238px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 20px 15px;
+  gap: 9px;
+  transition: background 0.2s;
+}
+#drop.over {
+  background: #fae4a5;
+}
+#status {
+  font-size: 1rem;
+  font-weight: 600;
+  max-width: 29em;
+  text-wrap: pretty;
+}
+#drop.error {
+  border-color: #ac3a2d;
+  background: #fff3eb;
+}
+.error #status {
+  color: #912421;
+}
+.done #status {
+  color: #206145;
+}
+#file {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  font-size: 0.89rem;
+  color: #565573;
+}
+#hint,
+.privacy {
+  font-size: 0.83rem;
+  color: #5d5b70;
+}
+.privacy {
+  margin: 15px 0 0;
+  justify-content: center;
+  gap: 5px;
+  display: block;
+  text-wrap: balance;
+}
+.privacy svg {
+  vertical-align: -0.25em;
+  margin-right: 3px;
+}
+.book {
+  filter: drop-shadow(0 3px 2px #2b183332);
+}
+button,
+.button {
+  font: inherit;
+  cursor: pointer;
+}
+button:not(.back),
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 50px;
+  padding: 10px 26px;
+  min-width: min(265px, 100%);
+  border-radius: 7px;
+  border: 1px solid #2b3054;
+  background: linear-gradient(#394275, #22284e);
+  color: #fff2c9;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow:
+    inset 0 0 0 3px #292f59,
+    inset 0 0 0 4px #d4ae68,
+    0 3px 6px #30214430;
+  text-decoration: none;
+}
+button:hover,
+.button:hover {
+  filter: brightness(1.18);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+.back {
+  color: #515573;
+  font-size: 0.9rem;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+:focus-visible {
+  outline: 3px solid #ad601a;
+  outline-offset: 4px;
+}
+summary:focus-visible {
+  outline-color: var(--gold);
+}
+progress {
+  height: 14px;
+  width: min(100%, 320px);
+  accent-color: #926312;
+}
+.guide {
+  margin-top: 52px;
+  max-width: 920px;
+}
+h2 {
+  font: 700 1.45rem var(--serif);
+  letter-spacing: 0.09em;
+  color: var(--gold);
+}
+ol {
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0;
+  gap: 30px;
+  margin: 30px 0 36px;
+  list-style: none;
+}
+h3 {
+  font-size: 1.06rem;
+  letter-spacing: 0.03em;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+h3::before {
+  counter-increment: step;
+  content: '0' counter(step);
+  color: var(--gold);
+  font:
+    italic 1.5rem Georgia,
+    serif;
+}
+li p,
+details p {
+  font-size: 0.93rem;
+  color: #cacee2;
+  margin-top: 10px;
+}
+details {
+  border-top: 1px solid #373e60;
+}
+details:last-child {
+  border-bottom: 1px solid #373e60;
+}
+summary {
+  cursor: pointer;
+  padding: 15px 0;
+  font-weight: 600;
+}
+details p {
+  margin: 0 0 20px;
+}
+footer {
+  text-align: center;
+  color: #9da5ca;
+  padding: 48px 0 28px;
+  font-size: 0.73rem;
+}
+@media (max-width: 670px) {
+  header {
+    height: 58px;
+  }
+  header div {
+    font-size: 1rem;
+    gap: 5px;
+  }
+  header img {
+    width: 26px;
+    height: 26px;
+  }
+  body::before {
+    height: 530px;
+    background-position: 44% top;
+  }
+  .hero {
+    margin-top: 25px;
+  }
+  .title p {
+    font-size: 0.85rem;
+  }
+  .paper {
+    margin-top: 20px;
+    padding: 20px 15px 18px;
+  }
+  .version {
+    font-size: 0.88rem;
+    margin-bottom: 14px;
+  }
+  .version strong {
+    font-size: 1.56rem;
+  }
+  #drop {
+    padding: 17px 10px;
+    min-height: 216px;
+  }
+  #status {
+    font-size: 0.93rem;
+  }
+  #hint,
+  .privacy {
+    font-size: 0.75rem;
+  }
+  .privacy {
+    margin-top: 13px;
+  }
+  .guide {
+    width: 88%;
+    margin-top: 35px;
+  }
+  h2 {
+    font-size: 1.24rem;
+  }
+  ol {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    margin: 24px 0;
+  }
+  li p {
+    margin: 6px 0 0 38px;
+  }
+  summary {
+    font-size: 0.92rem;
+  }
+}

@@ -121,6 +121,35 @@ code {
   font-size: 0.84rem;
   color: var(--nightsub);
 }
+.page .update {
+  display: none;
+}
+#side .update,
+.page .update {
+  margin: 0 0 16px;
+  padding: 9px;
+  background: linear-gradient(#ffdf92, #f6c768);
+  border: 1px solid #d2a047;
+  border-radius: 8px;
+  color: #242038;
+  text-decoration: none;
+  font-weight: 700;
+  text-align: center;
+}
+#side .update {
+  display: block;
+}
+.update:hover {
+  filter: brightness(1.07);
+}
+@media (max-width: 860px) {
+  .page .update {
+    display: block;
+  }
+  #side .update {
+    display: none;
+  }
+}
 #q {
   width: 100%;
   margin-bottom: 14px;

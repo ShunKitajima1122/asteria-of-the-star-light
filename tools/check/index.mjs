@@ -49,6 +49,11 @@ if (!fs.existsSync(path.join(ROOT, 'build/mapdata.json'))) {
   console.error('先に npm run build を実行してください');
   process.exit(1);
 }
+if (!fs.existsSync(path.join(ROOT, 'docs/spec.html')))
+  await item('仕様書を初めて作る', async () => {
+    const r = await node('tools/docs/index.mjs');
+    return r.code ? r.out.split('\n') : [];
+  });
 await item('世界は、いまのコードから作った物か', () => checkWorldAge());
 // パックは今のコードで作り直す。画面に出す文字とアイコンの検査は、この中で行われる
 await item('パックの作成(文字とアイコンの検査を含む)', async () => {
@@ -118,6 +123,14 @@ await Promise.all([
   }),
   item('仕様書とコードの食いちがい (直すには npm run docs)', async () => {
     const r = await node('tools/docs/index.mjs', '--check');
+    return r.code ? r.out.split('\n') : [];
+  }),
+  item('配布済みのセーブの識別子と保存形式', async () => {
+    const r = await node('tools/check/saves.mjs');
+    return r.code ? r.out.split('\n') : [];
+  }),
+  item('ワールドの更新とセーブデータの保持', async () => {
+    const r = await node('--test', 'tools/update/test.mjs', 'tools/update/legacy-test.mjs');
     return r.code ? r.out.split('\n') : [];
   }),
   item('リポジトリの中身', () => checkRepo()),

@@ -60,10 +60,11 @@ function turn(p, all) {
   const [prev, next] = [-1, 1].map(d => all[all.indexOf(p) + d]).map(q => q?.up === p.up && q);
   return h`<nav class="turn">${prev ? to(prev.id, '← ', prev.title) : h`<span></span>`}${next && to(next.id, next.title, ' →')}</nav>\n`;
 }
+const update = h`<a class="update" href="update/">${pic('i-m_star')}最新版に更新する</a>`;
 function page(p, _, all) {
   const chapter = all[0];
   return h`<section class="page" id="${p.id}" data-title="${p.title}"${p.up && h` data-up="${p.up}"`}>
-${p.up && h`<p class="up">${to(p.up, chapter.title)}</p>\n`}<h1>${p.title}${p.sub && h` <small>${p.sub}</small>`}</h1>
+${p.up && h`<p class="up">${to(p.up, chapter.title)}</p>\n`}${p.id === 'about' && update}<h1>${p.title}${p.sub && h` <small>${p.sub}</small>`}</h1>
 ${p.art && h`<div class="stage">${pic(p.art)}</div>\n`}${p.body}${p.up && turn(p, all)}</section>\n`;
 }
 /** 目次の、1つの章 */
@@ -92,6 +93,7 @@ ${raw(text('page.css'))}</style>
 <header class="bar"><a href="#about">星灯のアステリア <small>仕様書</small></a><button type="button" id="menu" aria-controls="side" aria-expanded="false">目次</button></header>
 <nav id="side" aria-label="目次">
 <a class="logo" href="#about"><b>星灯のアステリア</b><span>仕様書 ${VER}</span></a>
+${update}
 <input type="search" id="q" placeholder="言葉で探す" aria-label="言葉で探す" autocomplete="off">
 ${books.map(contents)}</nav>
 <main>

@@ -20,6 +20,7 @@ import { restHome } from './shop.js';
 import { whereIs } from '../core/where.js';
 import { regionAt } from './spawner.js';
 import { DG, reset } from './dungeon.js';
+import { fell, partWays } from './travelers.js';
 import { reachCheck, main, advance } from './quest.js';
 import { intro, hudSet, bridgeScene, syncWorld, scene, land } from './story.js';
 import { resetLife } from './life.js';
@@ -83,6 +84,8 @@ export function join(p, first) {
 /** データを消して最初から始める */
 export function restart(p) {
   const r = P(p);
+  partWays(p);
+  r.faded = null;
   r.d = fresh();
   r.st = null;
   r.cd = {};
@@ -173,6 +176,7 @@ export function knockout(p, f) {
     d = r.d,
     l = placeOf(backId(p)),
     lost = Math.min(2000, Math.floor(d.gold * 0.05));
+  const spirit = fell(p, DG[r.dg]);
   r.ko = true;
   r.poison = null;
   r.guard = r.oath = r.gale = 0;
@@ -202,6 +206,17 @@ export function knockout(p, f) {
         p,
         `§e「${l.name}」で目を覚ました。${lost ? `§7 (${fmt(lost)}Gを落とした)` : ''}${f?.boss ? '\n§7街で装備を強化するか、レベルを上げてからもう一度挑もう。' : ''}`,
       );
+      if (spirit)
+        tell(
+          p,
+          spirit === 'boss_nox'
+            ? '§b決戦の間へ続く光のゲートに、見覚えのある騎士が立っている。'
+            : spirit === 'boss_volga'
+              ? '§b火口へ続く光のゲートのそばに、淡い人影が見える。'
+              : spirit === 'boss_zephyr'
+                ? '§bさっきの扉の前に、誰かが座っている……。'
+                : '§bあの扉へ続く通路の入口に、誰かが座っている……。',
+        );
       save(p);
     },
     'ko',
@@ -274,7 +289,7 @@ export function tickPlayer(p) {
     else if (idle) heal(p, s.maxHp * 0.03 * b, false);
     else if (b > 1) heal(p, s.maxHp * 0.01, false);
   }
-  if (d.mp < s.maxMp) mp(p, (0.4 + s.maxMp * (tw || fire ? 0.1 : idle ? 0.035 : 0.012)) * s.mpr);
+  if (d.mp < s.maxMp) mp(p, (0.4 + s.maxMp * (tw || fire ? 0.1 : 0.012)) * s.mpr);
   if (r.poison) {
     if (--r.poison.n < 0) r.poison = null;
     else {

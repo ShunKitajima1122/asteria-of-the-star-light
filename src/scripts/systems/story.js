@@ -23,6 +23,8 @@ import { shake } from './skills.js';
 import { syncEntities } from './entities.js';
 import { mark } from './town.js';
 import { gather, stage } from './life.js';
+import { TRAVELERS } from '../data/travelers.js';
+import { withZephyr } from './travelers.js';
 import G from '../data/glyph.js';
 export const HIDE = [HudElement.Health, HudElement.Hunger, HudElement.Armor];
 export const hudSet = (p, all) =>
@@ -79,8 +81,8 @@ export function intro(p) {
       yield 30;
       footer(p, '§8ジャンプでとばす');
       yield* lines(p, [
-        ['§7朝が来なくなった', '§7星を喰らう者が、四つの{星灯}を奪った。', 110],
-        ['§7{灯火}は消えず', '§e小さな{灯}が、ひとつ残っていた。', 110],
+        ['§7消えた朝', '§7夜を動かす四つの{星灯}が、奪われた。', 110],
+        ['§7残された{灯火}', '§eたった一つの小さな{灯}が残っていた。', 110],
       ]);
       safe(() =>
         p.camera.fade({
@@ -424,8 +426,17 @@ export function ending(ps) {
           lines(p, [
             ['§e海の向こうに', '§e金色の線が、すっと伸びた。', 105],
             ['§eルーメンの街に', '§e窓を開ける音が、ひとつ、またひとつ。', 105],
-            ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 105],
-            ['§6星灯のアステリア', '§e― 夜明け ―', 115],
+            // 同時に見ている仲間と、鐘を鳴らす時刻と街に戻る時刻を合わせる
+            ...(withZephyr(P(p).d)
+              ? [
+                  ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 72],
+                  ['§bゼフィル', '§f' + TRAVELERS.boss_nox.last, 78],
+                  ['§6星灯のアステリア', '§e― 夜明け ―', 70],
+                ]
+              : [
+                  ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 105],
+                  ['§6星灯のアステリア', '§e― 夜明け ―', 115],
+                ]),
             ['§6おわり', '', 110],
           ]),
           () => p.isValid,

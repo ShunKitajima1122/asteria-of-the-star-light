@@ -9,6 +9,7 @@ import { tell } from '../core/screen.js';
 import { psnd } from '../core/fx.js';
 import { main, advance, subState, subHave, subAccept, subFinish, subMeet, awaited } from './quest.js';
 import { MENUS, pickClass, setClass } from './shop.js';
+import { withZephyr } from './travelers.js';
 import { happened, holds, choose } from './town.js';
 import { detain, turnTo } from './life.js';
 import G from '../data/glyph.js';
@@ -112,7 +113,8 @@ async function converse(p, id, woke) {
     nm = `${n.name}  §8${n.title}`;
   if (m.type === 'talk' && m.npc === id) {
     const at = d.main;
-    if (!(await pages(p, nm, m.pages, at === STEP.WAKE ? '力を選ぶ' : 'わかった'))) return;
+    const lines = m.withKnight && withZephyr(d) ? [...m.pages.slice(0, -1), m.withKnight] : m.pages;
+    if (!(await pages(p, nm, lines, at === STEP.WAKE ? '力を選ぶ' : 'わかった'))) return;
     if (at === STEP.WAKE) {
       const c = await pickClass(
         p,

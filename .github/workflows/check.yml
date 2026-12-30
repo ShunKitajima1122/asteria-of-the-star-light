@@ -1,50 +1,84 @@
-# 提案(プルリクエスト)と main への反映のたびに、作り直しと点検を行い、遊べるワールドを添付する
+# 必須点検「結果」は、文書だけの変更にも必ず返す。
 name: 点検
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '17 19 * * *'
   workflow_dispatch:
+    inputs:
+      target:
+        description: 全件点検 / Pages再公開 / 配布準備（公開・タグ作成なし）
+        type: choice
+        default: full
+        options: [full, pages, release]
 permissions:
   contents: read
 defaults:
   run:
     shell: bash
 concurrency:
-  group: check-${{ github.event.pull_request.number || github.ref }}
+  group: check-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.target || 'auto' }}
   cancel-in-progress: true
 
 jobs:
   build:
     name: 作り直しと点検
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       play: ${{ steps.eula.outputs.accepted }}
+      shards: ${{ steps.verify.outputs.shards }}
+      tests: ${{ steps.verify.outputs.tests }}
+      count: ${{ steps.verify.outputs.count }}
     steps:
       - uses: actions/checkout@v7
         with:
           # 1つ前の main(HEAD^1)も使う。提案のときの HEAD は、main に取り込んだ後の姿になっている
           fetch-depth: 2
+          persist-credentials: false
+      # 旧版のスクリプトは移行試験で照合するだけ。実行しない。
+      - uses: actions/checkout@v7
+        with:
+          ref: d83b94f1cc2a6939ee3924e43e8119e1ef77e3f5
+          sparse-checkout: src/scripts
+          path: build/previous
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run test:dev
 
       - name: 確認用の印を決める(例 pr12-ab12cd3)
         env:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: echo "LABEL=${PR:+pr$PR-}${SHA::7}" >> "$GITHUB_ENV"
-      - name: 作り直す
-        run: npm run build -- --trial "$LABEL"
-      - name: 点検する
-        run: npm run check
-
+      - name: 差分に合わせて点検する
+        id: verify
+        env:
+          ASTERIA_130: build/previous
+        run: |
+          args=(--base HEAD^1 --no-play --trial "$LABEL")
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then args+=(--all); fi
+          npm run verify -- "${args[@]}"
+          node -e 'const p=require("./build/verify.json"); console.log("### "+p.groups.join("、")+"\n\n変更 "+p.files.length+" ファイル / 自動プレイ "+p.tests.length+" 本\n\n"+p.tests.join(" ・ "))' >> "$GITHUB_STEP_SUMMARY"
+      - name: 更新ページの試験画像と移行結果
+        if: steps.verify.outputs.browser == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: update-check
+          path: |
+            build/browser
+            build/migrations.json
+          retention-days: 7
+          if-no-files-found: error
       - name: 遊べるワールドを添付する
         # フォークの中では添付しない。改変したワールドを、誰でも取れる形で配ることになるため
-        if: github.event.repository.fork == false
+        if: github.event.repository.fork == false && steps.verify.outputs.world == 'true'
         uses: actions/upload-artifact@v7
         with:
           path: dist/Asteria-${{ env.LABEL }}.mcworld
@@ -52,19 +86,25 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: 前の版との違いを一覧にする
-        # 前の版のほうが壊れていて比べられないときも、直す提案を止めない
-        continue-on-error: true
+      - name: 前の版と同じ視点から描いて比較する
+        if: github.event_name == 'pull_request' && steps.verify.outputs.world == 'true'
         run: |
-          git worktree add -q ../base HEAD^1
-          (cd ../base && npm ci && npm run build -- --trial "$LABEL") > ../base.log 2>&1 || { tail -30 ../base.log; exit 1; }
-          npm run --silent compare -- ../base | tee -a "$GITHUB_STEP_SUMMARY"
+          npm run review -- --reuse --base HEAD^1
+          cat build/review/review.md >> "$GITHUB_STEP_SUMMARY"
+      - name: 画像と変更の一覧
+        if: github.event_name == 'pull_request' && steps.verify.outputs.world == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: review
+          path: build/review
+          if-no-files-found: error
+          retention-days: 14
 
       # 公式サーバーを使う試験は、作者が利用規約に同意しているときに、作者のリポジトリでだけ行う。
       # 提案の中で書きかえられても効かないように、main の内容を見る
       - name: 自動プレイの試験を行うかを決める
         id: eula
-        if: github.repository_owner == 'ShunKitajima1122'
+        if: github.repository == 'ShunKitajima1122/asteria-of-the-star-light' && steps.verify.outputs.count != '0'
         run: |
           ref=HEAD
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then ref=HEAD^1; fi
@@ -84,18 +124,29 @@ jobs:
             build/routes.js
           retention-days: 1
 
+      - name: Pages に渡すファイルを確認する
+        if: steps.verify.outputs.world == 'true'
+        run: npm run pages
+      - name: 仕様書と更新ツールをまとめる
+        if: github.repository == 'ShunKitajima1122/asteria-of-the-star-light' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.target == 'pages')
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/pages
+
   play:
     name: 自動プレイ
     needs: build
     if: needs.build.outputs.play == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: ${{ fromJSON(needs.build.outputs.shards || '["1/1"]') }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -110,12 +161,30 @@ jobs:
       - name: 公式サーバーを用意する
         run: npm run server -- --download --accept-eula
       - name: 試験する
-        run: npm test -- --shard ${{ matrix.part }}/4 --jobs 3
+        env:
+          TESTS: ${{ needs.build.outputs.tests }}
+          SHARD: ${{ matrix.part }}
+        run: |
+          read -r -a tests <<< "$TESTS"
+          npm test -- "${tests[@]}" --shard "$SHARD" --jobs 3
+          git rev-parse HEAD > build/test/revision.txt
+      - name: 試験の結果と戦闘記録
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: result-${{ strategy.job-index }}
+          path: |
+            build/test/result.json
+            build/test/revision.txt
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
       - name: 不合格のときは、記録を添付する
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: play-log-${{ matrix.part }}
+          name: play-log-${{ strategy.job-index }}
+          overwrite: true
           path: build/test/logs
           retention-days: 7
 
@@ -126,10 +195,111 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: 作り直しと点検が合格し、試験に不合格がないこと
+      - name: 必要な試験が省略されていないか調べる
         env:
           BUILD: ${{ needs.build.result }}
           PLAY: ${{ needs.play.result }}
+          REQUIRED: ${{ needs.build.outputs.play }}
+          TARGET: ${{ inputs.target }}
         run: |
-          echo "作り直しと点検: $BUILD / 自動プレイ: $PLAY"
-          [ "$BUILD" = success ] && { [ "$PLAY" = success ] || [ "$PLAY" = skipped ]; }
+          echo "点検 $BUILD / 自動プレイ $PLAY"
+          [[ "$BUILD" == success ]]
+          if [[ "$REQUIRED" == true ]]; then
+            [[ "$PLAY" == success ]]
+          else
+            [[ "$PLAY" == skipped && "$TARGET" != release ]]
+          fi
+      - uses: actions/checkout@v7
+        if: needs.build.outputs.play == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: needs.build.outputs.play == 'true'
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        if: needs.build.outputs.play == 'true'
+        with:
+          pattern: result-*
+          path: build/parts
+      - name: 実行した試験を予定と突き合わせて集計する
+        if: needs.build.outputs.play == 'true'
+        env:
+          TESTS: ${{ needs.build.outputs.tests }}
+        run: |
+          node tools/server/results.mjs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: needs.build.outputs.play == 'true'
+        with:
+          name: play-summary
+          path: |
+            build/play.json
+            build/balance.json
+            build/balance.md
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  pages:
+    name: 仕様書と更新ページを公開
+    needs: result
+    if: github.repository == 'ShunKitajima1122/asteria-of-the-star-light' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.target == 'pages')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 古い実行による巻き戻しを防ぐ
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - uses: actions/deploy-pages@v5
+        id: deployment
+
+  release:
+    name: 配布準備
+    needs: result
+    if: github.repository == 'ShunKitajima1122/asteria-of-the-star-light' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.target == 'release' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 既存のタグを付けた版を新しい配布候補と取り違えない。
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: d83b94f1cc2a6939ee3924e43e8119e1ef77e3f5
+          sparse-checkout: src/scripts
+          path: build/previous
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: result-*
+          path: build/parts
+      - run: npm ci
+      - name: 配布用ワールドを点検し、説明文と画像をまとめる
+        env:
+          ASTERIA_130: build/previous
+        run: npm run release:prepare -- --results build/parts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: candidate-${{ github.sha }}
+          path: |
+            dist/Asteria_v*/
+            build/release/
+          if-no-files-found: error
+          retention-days: 7

@@ -238,7 +238,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
         foes.delete(f.id);
         if (f.e.isValid) f.e.remove();
         D.boss = null;
-        opt.down?.(f, { x: B.A.x, y: B.y, z: B.A.z });
+        opt.down?.(f, { x: B.A.x, y: B.y, z: B.A.z }, B);
       })(),
       () => true,
       'bossdown',
