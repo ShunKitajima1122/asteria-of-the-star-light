@@ -2,8 +2,8 @@
 export const TRAVELERS = {
   boss_granbel: {
     k: 'forest',
-    loc: { x: -163.5, y: 41, z: -115.5 },
-    yaw: -55,
+    loc: { x: -160.5, y: 42, z: -118.5 },
+    yaw: -70,
     who: '若い冒険者',
     lines: [
       '……ああ、また君か。何度もここを通るのが見えたよ。',
@@ -17,8 +17,8 @@ export const TRAVELERS = {
   },
   boss_anubir: {
     k: 'desert',
-    loc: { x: -150.5, y: 43, z: 174.5 },
-    yaw: -35,
+    loc: { x: -147.5, y: 43, z: 174.5 },
+    yaw: 30,
     who: '王都の兵士',
     lines: [
       '陛下のお帰りだ。道をあけよ……。\n……すまぬ。昔のくせが抜けぬのだ。',
@@ -32,8 +32,8 @@ export const TRAVELERS = {
   },
   boss_fenris: {
     k: 'snow',
-    loc: { x: 137.5, y: 74, z: -187.5 },
-    yaw: -45,
+    loc: { x: 140.5, y: 75, z: -183.5 },
+    yaw: -115,
     who: '雪山の狩人',
     lines: [
       '……その足音。あんたか。狼かと思ったよ。',

@@ -1195,9 +1195,10 @@ const T = {
       }
     }
   },
-  /** 3人で遊ぶ: 全員が戦え、全員に報酬と進行が付くか */
+  /** 旅人を訪ね、灯の泉からの見通しと同行までを確かめる */
   async seats() {
     const { TRAVELERS } = await import('./data/travelers.js'),
+      { inRoom } = await import('./systems/place.js'),
       { start, POINTS } = await import('./debug.js'),
       { openMenu } = await import('./systems/menu.js'),
       { travelerView } = await import('./systems/travelers.js'),
@@ -1222,6 +1223,24 @@ const T = {
         await until(() => !r.warping && r.dg === a.k && d3(p.location, point.to) < 2 && entOf(sid), 140),
         '手帳から旅人の手前へ ' + a.who,
       );
+      if (['forest', 'desert', 'snow'].includes(a.k)) {
+        const D = DG[a.k],
+          room = D.R[D.restI],
+          gate = D.m.gates.find(g => g.from === D.restI),
+          dir = dirTo(room, gate),
+          side = Math.abs((x - room.x) * dir.z - (z - room.z) * dir.x),
+          edge = room.shape === 'cyl' ? room.r - hd(room, a.loc) : z - room.z0;
+        ok(
+          inRoom(room, a.loc) &&
+            edge <= 2 &&
+            side >= 2 &&
+            side <= 4 &&
+            hd(a.loc, gate) < hd(room, gate) &&
+            clear(p.getHeadLocation(), up(a.loc, 1)),
+          '泉から見える通路の入口脇 ' + a.who,
+          [a.loc, side, edge],
+        );
+      }
       await tp(p, a.loc);
       const e = entOf(sid),
         v = travelerView(p, DG[a.k], key);
