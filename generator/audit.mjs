@@ -7,6 +7,7 @@ import { strand, leaks } from './walk.mjs';
 import { restless } from './flow.mjs';
 import { glow, spreadLight } from './lib/light.mjs';
 import { CHEST_FIXED } from '../src/scripts/data/world.js';
+import { TRAVELERS } from '../src/scripts/data/travelers.js';
 
 /** 白い物が、茶色く見えない明かりの強さ */
 const PALE = 9;
@@ -411,6 +412,7 @@ export function audit(w, MD) {
     if (why) hit('立てない位置', o.x, o.y, o.z, `${k}: ${why}`);
   };
   for (const [k, n] of Object.entries(MD.npcs)) stand('住人 ' + k, n);
+  for (const a of Object.values(TRAVELERS)) stand('旅人 ' + a.who, a.loc, { h: 2.3, r: 0.49 });
   for (const [k, n] of Object.entries(MD.warps)) stand('星門の行き先 ' + k, n);
   stand('開始地点', MD.start);
   stand('岬', MD.cape);

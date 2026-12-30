@@ -1,5 +1,6 @@
 // 台詞: 住人・本編・頼みごと・立ち話・ボス・字幕
 import { DATA, MD, BOSS, speeches, captions } from './game.mjs';
+import { TRAVELERS, travelerAnswers } from '../../src/scripts/data/travelers.js';
 import { code, h, join, part, table } from './html.mjs';
 import { cond, doing, event, face, name, say, says, step } from './text.mjs';
 const { NPCS, LIFE, PHASES, MAIN, SUBS, CHATS, RETURNS, SONG, STUCK, STAR_REWARDS, STAR_LATER } = DATA;
@@ -197,6 +198,25 @@ const titles = () =>
 
 export default {
   '台詞 本編': script,
+  '台詞 旅人': () =>
+    Object.entries(TRAVELERS).map(([key, a]) => {
+      const [yes, no] = travelerAnswers(key);
+      return part(
+        3,
+        a.who,
+        lines(
+          ['場面', '台詞'],
+          [
+            ...a.lines.map((t, i) => [i ? '' : '出会い', say(t)]),
+            ['願い', say(a.ask)],
+            [yes, say(a.yes)],
+            [no, say(a.no)],
+            [key === 'boss_nox' ? '夜明け' : '別れ', say(a.last)],
+            ...(key === 'boss_nox' ? [['セイランの最後の言葉', say(MAIN.find(m => m.withKnight).withKnight)]] : []),
+          ],
+        ),
+      );
+    }),
   '台詞 迎え': () => RETURNS.map(r => welcome(r)),
   '台詞 立ち話': () => chats(CHATS),
   '台詞 歌': song,

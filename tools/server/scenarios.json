@@ -1,5 +1,17 @@
 [
   {
+    "name": "debug-travelers",
+    "scenario": "seats",
+    "sec": 42,
+    "about": "手帳から6人の旅人の手前へ移り、それぞれの会話、姿、同行を確かめる"
+  },
+  {
+    "name": "travelers",
+    "scenario": "travelers",
+    "sec": 150,
+    "about": "旅人の灯火。敗北、辞退と同行、仲間との違い、別れの花、ノクスの変身を確かめる"
+  },
+  {
     "name": "boss-castle",
     "scenario": "dungeon:castle:sword:nox",
     "sec": 230,

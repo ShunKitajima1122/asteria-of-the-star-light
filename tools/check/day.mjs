@@ -20,6 +20,7 @@ import { CHATS, EARSHOT, RETURNS, SONG, STUCK } from '../../src/scripts/data/cha
 import { NPCS } from '../../src/scripts/data/npcs.js';
 import { MAIN, SUBS, STAR_REWARDS } from '../../src/scripts/data/quests.js';
 import { FRAIL } from '../../src/scripts/data/classes.js';
+import { TRAVELERS } from '../../src/scripts/data/travelers.js';
 import { STARS, STAR_LATER } from '../../src/scripts/data/stars.js';
 import { roads, track } from '../../src/scripts/core/route.js';
 
@@ -220,6 +221,7 @@ export function checkDay(MD) {
   fit([MAIN, STAR_REWARDS], TALK, '物語');
   fit([STARS.map(s => s.hint), STAR_LATER], TALK, '星のかけらの手がかり');
   fit(FRAIL, TALK, '灯火モードの決まり');
+  fit(TRAVELERS, TALK, '旅人の灯火');
   fit([CHATS.map(c => c.t), RETURNS.map(c => c.t), SONG.map(l => l[0]), STUCK], BALLOON, 'ふきだし');
   const talked = new Set(),
     short = new Map();

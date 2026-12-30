@@ -29,6 +29,8 @@ import { resetChatter } from './systems/chatter.js';
 import { syncTown } from './systems/town.js';
 import { syncEntities } from './systems/entities.js';
 import { restart } from './systems/player.js';
+import { TRAVELERS } from './data/travelers.js';
+import { partWays } from './systems/travelers.js';
 
 const BACK = { t: 'もどる', i: 'm_exit', v: 'back' };
 /** もどるまで開き直す画面。中で 'end' が返ったら(ほかの場所へ移るとき)、手帳ごととじる */
@@ -216,6 +218,13 @@ export function go(p, o, fit) {
     base: 'town',
   });
   d.flags.intro = 1;
+  partWays(p);
+  r.faded = null;
+  for (const key in TRAVELERS) {
+    delete d.flags['spirit_' + key];
+    delete d.flags['heard_' + key];
+  }
+  if (o.traveler) d.flags['spirit_' + o.traveler] = 3;
   delete d.flags.end;
   if (o.main > STEP.NOX) d.flags.end = 1;
   if (fit) outfit(p, o.fit);
@@ -265,6 +274,7 @@ const points = p =>
           restart(p);
           return 'end';
         }
+        const spirit = o.dg && !o.run && (LIGHTS[o.dg]?.boss ?? (o.main === STEP.NOX ? 'boss_nox' : 'boss_zephyr'));
         const v = await menu(
           p,
           o.t.split('\n')[0],
@@ -272,9 +282,14 @@ const points = p =>
           [
             { t: '強さも合わせて移る', i: 'm_status', v: 'fit' },
             { t: 'いまの強さのまま移る', i: 'm_warp', v: 'keep' },
+            spirit && { t: '旅人の灯火を見る\n3回敗れた状態に合わせる', i: 'm_flame', v: 'traveler' },
             { t: 'やめる', i: 'm_exit', v: 'no' },
           ],
         );
+        if (v === 'traveler' && spirit) {
+          go(p, { ...o, traveler: spirit }, true);
+          return 'end';
+        }
         if (v !== 'fit' && v !== 'keep') return;
         go(p, o, v === 'fit');
         return 'end';

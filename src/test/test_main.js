@@ -1195,7 +1195,235 @@ const T = {
       }
     }
   },
-  /** 3人で遊ぶ: 全員が戦え、全員に報酬と進行が付くか */
+  /** 旅人を訪ね、灯の泉からの見通しと同行までを確かめる */
+  async seats() {
+    const { TRAVELERS } = await import('./data/travelers.js'),
+      { inRoom } = await import('./systems/place.js'),
+      { start, POINTS } = await import('./debug.js'),
+      { openMenu } = await import('./systems/menu.js'),
+      { travelerView } = await import('./systems/travelers.js'),
+      { DV } = await import('./systems/entities.js');
+    await area('s', -8, 200, 8, 224);
+    await area('t', -32, -32, 32, 32);
+    const p = await join('Guide'),
+      r = P(p);
+    await begin(p);
+    setup(p, 'sword', 8, 2, 2, 2, 2);
+    start();
+    for (const [key, a] of Object.entries(TRAVELERS)) {
+      const { x, z } = a.loc,
+        point = POINTS.find(
+          o => o.dg === a.k && !o.run && (a.k !== 'castle' || o.main === (key === 'boss_nox' ? STEP.NOX : STEP.ZEPHYR)),
+        );
+      await area('seat', x - 32, z - 32, x + 32, z + 32);
+      pf(/デバッグ/, /物語の地点/, new RegExp('^' + point.t), /旅人の灯火を見る/);
+      await openMenu(p);
+      const sid = 'spirit_' + key;
+      ok(
+        await until(() => !r.warping && r.dg === a.k && d3(p.location, point.to) < 2 && entOf(sid), 140),
+        '手帳から旅人の手前へ ' + a.who,
+      );
+      if (['forest', 'desert', 'snow'].includes(a.k)) {
+        const D = DG[a.k],
+          room = D.R[D.restI],
+          gate = D.m.gates.find(g => g.from === D.restI),
+          dir = dirTo(room, gate),
+          side = Math.abs((x - room.x) * dir.z - (z - room.z) * dir.x),
+          edge = room.shape === 'cyl' ? room.r - hd(room, a.loc) : z - room.z0;
+        ok(
+          inRoom(room, a.loc) &&
+            edge <= 2 &&
+            side >= 2 &&
+            side <= 4 &&
+            hd(a.loc, gate) < hd(room, gate) &&
+            clear(p.getHeadLocation(), up(a.loc, 1)),
+          '泉から見える通路の入口脇 ' + a.who,
+          [a.loc, side, edge],
+        );
+      }
+      await tp(p, a.loc);
+      const e = entOf(sid),
+        v = travelerView(p, DG[a.k], key);
+      ok(
+        !v.hide &&
+          v.v === DV[sid] &&
+          e?.getProperty('aster:v') === v.v &&
+          e.getProperty('aster:hide') === 1 &&
+          r.ov[sid] === e.id + JSON.stringify(v) &&
+          d3(p.location, a.loc) < 1,
+        '旅人の姿と位置 ' + a.who,
+        [v, DV[sid], e?.getProperty('aster:v'), e?.getProperty('aster:hide'), p.location, e?.location, r.ov?.[sid]],
+      );
+      if (e) {
+        r.tT = -100;
+        pf(/つぎへ/i, /一緒に/);
+        touch(p, e);
+        await until(() => !r.ui, 80);
+        ok(
+          r.flame === key && !r.aid && read.some(t => t.includes(a.yes.split('\n')[0])),
+          '同行を約束 ' + a.who,
+          read.slice(-2),
+        );
+      }
+      w.tickingAreaManager.removeTickingArea('seat');
+      await wait(22);
+    }
+  },
+  async travelers() {
+    const { TRAVELERS } = await import('./data/travelers.js'),
+      { progress, travelerView, withZephyr } = await import('./systems/travelers.js'),
+      { derive } = await import('./core/stats.js'),
+      { hurtPlayer, calc } = await import('./core/combat.js'),
+      { DV } = await import('./systems/entities.js'),
+      { openUp } = await import('./systems/dungeon.js'),
+      D = DG.forest,
+      key = 'boss_granbel',
+      seat = TRAVELERS[key].loc,
+      center = { ...D.R[4].boss, x: D.R[4].x, z: D.R[4].z };
+    await area('f', -215, -143, -125, -89);
+    await area('c', -27, -397, 27, -335);
+    await area('cape', -12, -242, 12, -196);
+    await area('s', -8, 200, 8, 224);
+    await area('t', -32, -32, 32, 32);
+    const p = await join('Light'),
+      r = P(p),
+      d = r.d;
+    await begin(p);
+    setup(p, 'sword', 8, 2, 2, 2, 2);
+    d.main = STEP.FOREST;
+    d.rest = 'd_forest';
+    openUp(D);
+    const walk = async (k, choice) => {
+      await tp(p, TRAVELERS[k].loc);
+      syncEntities(true);
+      const e = entOf('spirit_' + k);
+      if (!ok(!!e, '旅人が現れる ' + k, p.location)) return;
+      pf(/つぎへ/i, choice);
+      r.tT = -100;
+      touch(p, e);
+      await until(() => !r.ui, 80);
+    };
+    const lose = async (D, at) => {
+      await tp(p, at);
+      if (!ok(await until(() => D.boss && !D.boss.scene, 210), 'ボスとの戦いが始まる')) return;
+      r.invul = r.mercy = 0;
+      hurtPlayer(p, D.boss.f, 999);
+      ok(await until(() => r.ko, 30), 'ボスの一撃で倒れる');
+      ok(await until(() => !D.boss && !r.ko, 150), '泉に戻り、戦いが終わる');
+      await wait(45);
+    };
+    for (let n = 1; n <= 3; n++) {
+      await lose(D, center);
+      const stored = JSON.parse(String(p.getDynamicProperty('aster:data')));
+      ok(progress(stored, key) === n, '敗北を本人に記録 ' + n, stored.flags);
+      const view = () => travelerView(p, D, key);
+      if (n === 1) ok(view().hide, '1回目は光だけ');
+      if (n === 2) {
+        ok(!view().hide, '2回目は遠くに人影');
+        await tp(p, seat);
+        ok(view().hide && !r.flame, '近づくと影が消える');
+      }
+    }
+    await walk(key, /一人で/);
+    ok(!r.flame && read.some(t => t.includes('気が変わったら')), '同行を断れる');
+    D.rematch = true;
+    ok(travelerView(p, D, key).hide, '追憶には旅人が出ない');
+    D.rematch = false;
+    await walk(key, /一緒に/);
+    ok(r.flame === key && !r.aid, '扉の外ではまだ効果なし');
+    await lose(D, center);
+    ok(!r.aid && !r.flame && progress(d, key) === 3, '敗れても誘い直せる');
+    const q = await join('Solo');
+    await begin(q);
+    setup(q, 'sword', 8, 2, 2, 2, 2);
+    await tp(q, seat);
+    ok(travelerView(q, D, key).hide && !progress(P(q).d, key), '仲間には見えない');
+    await walk(key, /一緒に/);
+    const normal = S(p);
+    await tp(p, center);
+    await tp(q, center);
+    const f = D.boss.f;
+    ok(
+      r.aid &&
+        S(p).maxHp === Math.round(normal.maxHp * 1.5) &&
+        S(p).mpr === normal.mpr * 1.5 &&
+        !P(q).aid &&
+        S(q).maxHp === normal.maxHp,
+      '本人だけHP・MP回復量が増える',
+    );
+    const deal = u => calc(u, f, 10, { crit: -1 }).d;
+    ok(deal(p) > deal(q), '与ダメージが上がる');
+    for (const u of [p, q]) P(u).invul = P(u).mercy = 0;
+    const hit = u => hurtPlayer(u, f, 1);
+    ok(hit(p) < hit(q) && r.mercy - P(q).mercy === 10, '被ダメージ軽減と無敵時間延長');
+    d.flags.frail = 1;
+    ok(refresh(p).maxHp === 1, '灯火モードではHP1のまま');
+    delete d.flags.frail;
+    refresh(p);
+    const finish = async D => {
+      await until(() => D.boss && !D.boss.scene, 240);
+      const f = D.boss.f;
+      f.invul = false;
+      setFoeR(f, 0.001);
+      strike(p, f, 999);
+    };
+    await finish(D);
+    await until(() => D.beaten[4], 150);
+    // ボスの経験値でレベルが上がるため、勝った時点の通常の能力と比べる。
+    const after = derive(d);
+    ok(
+      d.lv > 8 &&
+        !r.aid &&
+        !r.flame &&
+        S(p).maxHp === after.maxHp &&
+        S(p).mpr === after.mpr &&
+        S(q).maxHp === S(p).maxHp &&
+        d.exp === P(q).d.exp,
+      '勝ったら強化が解け、同じ経験値でレベルが上がる',
+      [d.lv, normal.maxHp, after.maxHp, S(p).maxHp],
+    );
+    ok(await until(() => entOf('farewell_' + key), 80), '別れの姿が現れる');
+    ok(await until(() => !entOf('farewell_' + key), 110), '別れたあと消える');
+    ok(travelerView(p, D, key).v === DV.white_flower && travelerView(q, D, key).hide, '同行した人にだけ白い花が残る');
+    const C = DG.castle,
+      N = 'boss_nox',
+      pos = C.R[5].arrive;
+    d.main = STEP.NOX;
+    d.rest = 'd_castle';
+    openUp(C, true);
+    d.flags.spirit_boss_nox = 2;
+    await tp(p, pos);
+    await finish(C);
+    ok(await until(() => C.boss?.type === 'boss_nox2', 150), 'ノクスが真体に変わる');
+    await lose(C, pos);
+    ok(progress(d, N) === 3, '真体に敗れても同じノクスに数える');
+    await walk(N, /夜を終わらせよう/);
+    await tp(p, pos);
+    ok(r.aid && r.flame === N, 'ゼフィルの灯が宿る');
+    await finish(C);
+    await until(() => C.boss?.type === 'boss_nox2', 150);
+    ok(r.aid && r.flame === N, '真体にも同行が続く');
+    await finish(C);
+    await until(() => C.beaten[5], 160);
+    ok(withZephyr(d) && !r.aid && !withZephyr(P(q).d), 'ゼフィルと夜を明かした人だけを記録');
+    ok(await until(() => d.main === STEP.DAWN && !r.scene, 820), 'ゼフィルと鐘を聞いて街に帰る');
+    await visit(p)('elder');
+    ok(
+      d.main === STEP.FREE &&
+        read.some(t => t.includes('あやつも、この朝を見たのじゃな')) &&
+        read.some(t => t.includes('ふたりで守るもの')),
+      'セイランが約束と、共に見た朝を語る',
+    );
+    await tp(p, MD.sword);
+    if (ok(await until(() => entOf('sword'), 180), '朝日の当たる所に剣が現れる')) {
+      touch(p, entOf('sword'));
+      await until(() => !r.ui, 50);
+      ok(
+        read.some(t => plain(t).includes('星灯よ、永遠なれ')),
+        '剣の銘を読める',
+      );
+    }
+  },
   async party() {
     const M = MD.dungeons.forest,
       D = DG.forest,

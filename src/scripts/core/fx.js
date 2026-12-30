@@ -34,6 +34,10 @@ const sp = (id, l, m) => {
   } catch {}
 };
 export const fx = {
+  // 人によって出会った旅人が違うので、同行の光も本人だけに見せる
+  personal: (p, k, l, c, count, radius) => {
+    if (!suspended.has('particles')) p.spawnParticle('aster:' + k, l, vars(c, { count, radius }));
+  },
   tele: (l, r, ticks, c = 'red') => {
     const p = { x: l.x, y: l.y + 0.12, z: l.z };
     sp('tele', p, vars(c, { radius: r, life: ticks / 20 }));
