@@ -13,7 +13,7 @@ import * as STAGE from './art/scenery.mjs';
 import { ICONS, GLYPH, glyphSheet, PART, BLOCKS, LINE, ARMOR } from './art/icons.mjs';
 import { smoothPage, dotPage } from './art/furigana.mjs';
 import { ANIMATIONS, rigOf } from './art/anims.mjs';
-import { PARTICLES } from './art/particles.mjs';
+import { PARTICLES, REPLAY_PARTICLES } from './art/particles.mjs';
 import { Canvas, encodePng, shade, blend } from './art/canvas.mjs';
 import { Model, glow } from './art/model.mjs';
 import { ENEMIES, BOSSES } from '../src/scripts/data/enemies.js';
@@ -22,6 +22,8 @@ import { TIERS, ITEMS, ARMOR_PARTS } from '../src/scripts/data/items.js';
 import { SKILLS, CLASSES } from '../src/scripts/data/classes.js';
 import { NPCS } from '../src/scripts/data/npcs.js';
 import { checkText, checkIcons } from './textcheck.mjs';
+import { replayModule } from '../tools/server/replay.mjs';
+import { double, walk } from './art/replay.mjs';
 /** 版と、対応するゲームの版。中身を変えて配り直すときは、必ず版を上げる(docs/release.md) */
 export const VERSION = [1, 5, 0],
   ENGINE = [1, 26, 70];
@@ -137,7 +139,10 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
   };
   copy(path.join(ROOT, 'src/scripts'), path.join(BP, 'scripts'));
   // デバッグの画面は、確認用のワールドにだけ入れる
-  if (test || TRIAL) copy(path.join(ROOT, 'src/debug'), path.join(BP, 'scripts'));
+  if (test || TRIAL) {
+    copy(path.join(ROOT, 'src/debug'), path.join(BP, 'scripts'));
+    bp('scripts/debug_records.js', replayModule(!!TRIAL || process.env.ASTERIA_REPLAY_TEST === '1'));
+  }
   if (test) {
     copy(path.join(ROOT, 'src/test'), path.join(BP, 'scripts'));
     bp('scripts/routes.js', fs.readFileSync(path.join(ROOT, 'build/routes.js')));
@@ -198,6 +203,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
   rp('animations/gestures.animation.json', GESTURES);
   rp('animations/scenery.animation.json', STAGE.ANIMATIONS);
   for (const id in PARTICLES) rp(`particles/${id}.json`, PARTICLES[id]);
+  if (test || TRIAL) for (const id in REPLAY_PARTICLES) rp(`particles/${id}.json`, REPLAY_PARTICLES[id]);
   for (const id in PART) png(`textures/aster/particle/${id}`, PART[id]);
   const std = { materials: [{ '*': 'Material.default' }], geometry: 'Geometry.default', textures: ['Texture.default'] };
   const arr = (n, l) => ({ ['Array.' + n]: l });
@@ -394,7 +400,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     gone,
     { 'aster:touched': {}, ...goneE },
   );
-  client('device', {
+  const deviceAppearance = {
     materials: { default: 'entity_emissive_alpha', ghost: 'entity_alphablend' },
     textures: Object.fromEntries(
       DEVICES.flatMap((n, i) => [
@@ -410,17 +416,19 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     ),
     ...anim(['spin', 'lid']),
     render_controllers: ['controller.render.aster.device'],
-  });
+  };
+  client('device', deviceAppearance);
   // ---- 技で舞台に出てくる物 ----  出し入れは src/scripts/core/scenery.js
+  const sceneryProperties = {
+    'aster:v': pInt(0, KINDS.length - 1),
+    'aster:up': pInt(0, 3), // 0 まだ見せない  1 出ている  2 引っこむところ  3 倒れるところ
+    'aster:wait': pInt(0, 200), // 現れてから動きだすまで(ティック)
+    'aster:len': pInt(0, 60), // 進む長さ(マス)。倒れるときは、その向き(6度単位)
+    'aster:size': pInt(0, 60), // 大きさ(0.1倍単位)
+  };
   entity(
     'scenery',
-    {
-      'aster:v': pInt(0, KINDS.length - 1),
-      'aster:up': pInt(0, 3), // 0 まだ見せない  1 出ている  2 引っこむところ  3 倒れるところ
-      'aster:wait': pInt(0, 200), // 現れてから動きだすまで(ティック)
-      'aster:len': pInt(0, 60), // 進む長さ(マス)。倒れるときは、その向き(6度単位)
-      'aster:size': pInt(0, 60), // 大きさ(0.1倍単位)
-    },
+    sceneryProperties,
     {
       ...still,
       // 攻撃やねらいのじゃまにならないように、小さくしておく
@@ -441,7 +449,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
       'aster:soft': { remove: { component_groups: ['aster:solid'] } },
     },
   );
-  client('scenery', {
+  const sceneryAppearance = {
     textures: Object.fromEntries(KINDS.map((k, i) => ['t' + i, 'textures/aster/scenery/' + STAGE.shapeOf(k)])),
     geometry: Object.fromEntries(KINDS.map((k, i) => ['g' + i, 'geometry.aster.' + STAGE.shapeOf(k)])),
     animations: Object.fromEntries(
@@ -449,7 +457,8 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     ),
     scripts: { initialize: STAGE.INIT, pre_animation: STAGE.SETUP, animate: STAGE.ANIMATE, scale: STAGE.SCALE },
     render_controllers: ['controller.render.aster.scenery'],
-  });
+  };
+  client('scenery', sceneryAppearance);
   // ---- 敵 ----
   const foe = (id, e, boss) => {
     const [bw, bh] = e.box,
@@ -555,14 +564,47 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
       an = anim([...l, ...POSES]);
     an.scripts.animate = [...l, ...POSES.map((k, i) => ({ [k]: `q.property('aster:pose') == ${i + 1}` }))];
     an.scripts.scale = String(e.scale ?? 1);
-    client(id, {
+    const appearance = {
       textures: { default: `textures/aster/${EN[id] ? 'mob' : 'prop'}/${id}` },
       geometry: { default: 'geometry.aster.' + id },
       ...an,
       render_controllers: ['controller.render.aster'],
-    });
+    };
+    client(id, appearance);
+    if (test || TRIAL) {
+      entity('replay_' + id, { 'aster:pose': pInt(0, 4) }, ghost);
+      client('replay_' + id, appearance);
+    }
     lang[`entity.aster:${id}.name`] = e.name;
   };
+  // 観戦用は同じ見た目で、当たり判定・攻撃・戦利品を持たせない。
+  const ghost = { ...still, collision_box: { width: 0.01, height: 0.01 } };
+  if (test || TRIAL) {
+    entity('replay_lamp', { 'aster:v': pInt(0, 31), 'aster:lit': pInt(0, 1), 'aster:hide': pInt(0, 1) }, ghost);
+    client('replay_lamp', deviceAppearance);
+    // 停止・巻き戻しの間も、牙や氷の柱が予兆より先に出きらないようにする。
+    entity('replay_scenery', { ...sceneryProperties, 'aster:age': pInt(0, 32000) }, ghost);
+    client('replay_scenery', {
+      ...sceneryAppearance,
+      scripts: {
+        ...sceneryAppearance.scripts,
+        pre_animation: STAGE.SETUP.map(s => s.replace('q.life_time * 20', "q.property('aster:age') * 0.25")),
+      },
+    });
+    rp('animations/replay.animation.json', walk);
+    for (const cls in CLASSES)
+      for (let t = 1; t <= 6; t++) {
+        const id = 'replay_' + cls + '_' + t;
+        model(id, double(id, cls, t), 'replay');
+        entity(id, { 'aster:stride': pInt(-45, 45), 'aster:raise': pInt(0, 90) }, ghost);
+        client(id, {
+          textures: { default: 'textures/aster/replay/' + id },
+          geometry: { default: 'geometry.aster.' + id },
+          ...anim(['replay']),
+          render_controllers: ['controller.render.aster'],
+        });
+      }
+  }
   for (const id in ENEMIES) foe(id, ENEMIES[id], false);
   for (const id in BOSSES) foe(id, BOSSES[id], true);
   bp('loot_tables/empty.json', { pools: [] });

@@ -143,3 +143,13 @@ P('ambient', 'soft', 32, 32, 'particles_add', {
   particle_appearance_tinting: col(`math.sin(${age} * 180) * 0.8`),
 });
 export const PARTICLES = FX;
+
+// 観戦中は数ティックごとに描き直す。粒子を出し直しても、円の広がりや落下位置は記録の時刻から続ける。
+export const REPLAY_PARTICLES = {};
+for (const name of ['tele', 'tele_in', 'rune', 'pool', 'wave', 'fall', 'beam']) {
+  const id = 'replay_' + name;
+  const progress = 'math.clamp(variable.progress + variable.particle_age * variable.rate, 0, 1)';
+  const particle = JSON.parse(JSON.stringify(FX[name]).replaceAll(age, progress));
+  particle.particle_effect.description.identifier = 'aster:' + id;
+  REPLAY_PARTICLES[id] = particle;
+}

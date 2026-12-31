@@ -200,12 +200,15 @@ function* omen(B, t, sub) {
 }
 /** 場所 o から d の向きの側を、まるごとうめる。扇の予兆では、さかいめがぼやけるので、同じ大きさの円をしきつめて描く */
 function side(B, o, d, t, opt) {
+  hazard(B.f, { k: 'cone', l: o, d, r: 44, ang: 180, side: true }, t, FATAL, { ...opt, hidden: true });
+  sideMarks(B.A, o, d, (q, r) => fx.tele(q, r, t, opt.color));
+}
+export function sideMarks(arena, o, d, draw) {
   const n = rotY(d, 90),
     dot = (u, v, r) => {
       const q = add(add(o, d, u), n, v);
-      if (hd(q, B.A) < B.A.r + 1.6) fx.tele(q, r, t, opt.color);
+      if (hd(q, arena) < arena.r + 1.6) draw(q, r);
     };
-  hazard(B.f, { k: 'cone', l: o, d, r: 44, ang: 180, side: true }, t, FATAL, { ...opt, hidden: true });
   for (let u = 2.7, k = 0; u < 40; u += 4.4, k++) for (let v = -42 + (k % 2) * 2.2; v < 42; v += 4.4) dot(u, v, 3);
   for (let v = -42; v < 42; v += 1) dot(0.35, v, 0.4);
 }

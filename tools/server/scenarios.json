@@ -216,6 +216,7 @@
     "about": "デバッグ機能で、お金・強さ・持ち物・頼みごと・街の時などを自由に決められる"
   },
   { "name": "debug-photo", "scenario": "photo", "sec": 30, "about": "撮影の前後で装備、表示、時刻、日課を戻す" },
+  { "name": "debug-replay", "scenario": "replay", "sec": 45, "about": "観戦の視点・停止・巻き戻しと、終了後の復帰" },
   {
     "name": "forge",
     "scenario": "forge",

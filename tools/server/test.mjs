@@ -7,6 +7,7 @@
 //   npm test -- --shard 1/4    … 全体を4つに分けた1つめだけ(GitHub Actions用)
 import fs from 'fs';
 import { fights } from './balance.mjs';
+import { archive, directory } from './replay.mjs';
 import os from 'os';
 import path from 'path';
 import { spawnSync } from 'child_process';
@@ -63,6 +64,7 @@ for (const f of ['build/world/level.dat', 'build/mapdata.json', 'build/routes.js
 const T = p => path.join(ROOT, 'build/test', p),
   packs = spawnSync(process.execPath, ['generator/packs.mjs', '--test', '--out', 'build/test'], {
     cwd: ROOT,
+    env: { ...process.env, ASTERIA_REPLAY_TEST: list.length === 1 && list[0].name === 'debug-replay' ? '1' : '0' },
     encoding: 'utf8',
   });
 if (packs.status) stop(packs.stdout + packs.stderr);
@@ -121,6 +123,20 @@ async function play(s, slot, again = '') {
     errors.push('記録の最後:', ...last.slice(-25));
   }
   const expected = !!opt.balance || s.name.startsWith('boss-');
+  if (expected) {
+    try {
+      const name = s.name + again;
+      const count = archive(directory, name, said);
+      if (!count) errors.push('観戦用の戦闘記録がありません');
+      else {
+        const dest = T('replays');
+        fs.mkdirSync(dest, { recursive: true });
+        fs.copyFileSync(path.join(directory, name + '.json.gz'), path.join(dest, name + '.json.gz'));
+      }
+    } catch (e) {
+      errors.push('戦闘記録を保存できませんでした ' + e.message);
+    }
+  }
   const measured = said.filter(l => l.startsWith('BALANCE '));
   let battle = null;
   if (expected) {
@@ -162,6 +178,7 @@ console.log(
 );
 const bad = [],
   queue = [...list];
+fs.rmSync(T('replays'), { recursive: true, force: true });
 let passed = 0;
 try {
   await Promise.all(

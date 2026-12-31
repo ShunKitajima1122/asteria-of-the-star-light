@@ -1,5 +1,8 @@
 import test from 'node:test';
 import { battleMeter } from '../../src/test/test_battle.js';
+import { recordings, warnings } from '../server/replay.mjs';
+import { blend, sample, after, openRecord, duration } from '../../src/debug/debug_timeline.js';
+import { REPLAY_PARTICLES } from '../../generator/art/particles.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -13,6 +16,89 @@ import { fights, summary } from '../server/balance.mjs';
 import { notes, validatePlay, matchUpdate, sha } from '../release/prepare.mjs';
 
 const all = scenarios.map(s => s.name);
+test('観戦は一度倒れても記録を残し、最終形態の撃破で切る', () => {
+  const log = [
+    'REPLAY [0,"start",{"mode":"nox"}]',
+    'REPLAY [0,"frame",[],[],900,1000,0,0,"boss_nox"]',
+    'REPLAY [2,"frame",[],[],0,400,0,0,"boss_nox"]',
+    'REPLAY [2,"end",false]',
+    'REPLAY [0,"start",{"mode":"nox"}]',
+    'REPLAY [0,"frame",[],[],900,1000,0,0,"boss_nox"]',
+    'REPLAY [2,"frame",[],[],900,0,0,0,"boss_nox"]',
+    'REPLAY+ [4,"frame",[],[],900,',
+    'REPLAY 1000,0,0,"boss_nox2"]',
+    'REPLAY [6,"frame",[],[],100,0,0,0,"boss_nox2"]',
+    'REPLAY [8,"frame",[],[],1000,0,0,0,"boss_nox2"]',
+    'REPLAY [8,"end",true]',
+  ];
+  const list = recordings(log);
+  assert.deepEqual(
+    list.map(r => [r.won, r.frames.length, r.frames.at(-1)[3]]),
+    [
+      [false, 2, 0],
+      [true, 4, 100],
+    ],
+  );
+});
+test('夜の牙の円は一つの記録に戻り、攻撃が出るまで残る。灯籠の変化を巻き戻せる', () => {
+  const clip = JSON.parse(readFileSync('generator/data/replay-nox.json', 'utf8'));
+  const hit = clip.events.find(e => e[1] === 'dots' && e[0] === 226);
+  const line = JSON.stringify(hit);
+  const [r] = recordings([
+    'REPLAY [0,"start",{}]',
+    'REPLAY [0,"frame"]',
+    'REPLAY+ ' + line.slice(0, 900),
+    'REPLAY ' + line.slice(900),
+    'REPLAY [660,"frame"]',
+  ]);
+  assert.deepEqual(r.events, [hit]);
+  assert.equal(hit[4].length, 81);
+  assert.equal(hit[0] + duration(hit), 278);
+  assert.equal(warnings(clip), clip.events);
+  for (const kind of ['tele', 'tele_in', 'rune', 'wave', 'pool', 'fall', 'beam']) {
+    const p = REPLAY_PARTICLES['replay_' + kind];
+    assert.match(JSON.stringify(p), /variable\.progress/);
+    assert.match(JSON.stringify(p), /variable\.rate/);
+  }
+  const { frames } = openRecord({ read: () => clip });
+  assert.deepEqual(
+    [330, 350, 370, 620, 350].map(t => sample(frames, t)[13].join('')),
+    ['1111', '0000', '0100', '1111', '0000'],
+  );
+});
+test('以前の見本でも吹雪の四つの光を補い、新しい記録には重ねない', () => {
+  const r = JSON.parse(readFileSync('generator/data/replay-fenris.json', 'utf8'));
+  const runes = warnings(r).filter(e => e[1] === 'effect' && e[3] === 'rune');
+  assert.equal(runes.length, 4);
+  assert.ok(runes.every(e => e[0] === 630 && duration(e) === 72));
+  const at = [0.5, 141, -375.5];
+  const row = [10];
+  row[11] = [
+    [1, 19, 1, 141, 2, 35, 0, 16, 49],
+    [2, 19, 3, 141, 4, 35, 0, 16, 49],
+  ];
+  const events = [
+    [10, 'sound', 'mob.wither.ambient', at],
+    [62, 'sound', 'mob.evocation_fangs.attack', at],
+  ];
+  const old = { room: 5, frames: [row], events };
+  assert.deepEqual(warnings(old)[1], [10, 'side', 52, at, 35]);
+  assert.equal(warnings({ ...old, marks: true }), events);
+});
+test('観戦は向きの境界を短い方へ回り、転移や戦いの空白をつながない', () => {
+  const a = [0, 0, 0, 179, 0],
+    b = [2, 4, 6, -179, 10];
+  assert.deepEqual(blend(a, b, 0.5), [1, 2, 3, 180, 5]);
+  assert.deepEqual(blend(a, [22, 0, 0, 0, 0], 0.5), a);
+  const row = (t, q, props) => [t, q, q, 1000, 990, 30, 0, 'boss_fenris', 0, 0, [], props, [], []];
+  const { frames } = openRecord({
+    read: () => ({ frames: [row(0, a, [[1]]), row(2, b, null), row(70, a, [])], events: [] }),
+  });
+  assert.equal(after(frames, 2), 2);
+  assert.deepEqual(sample(frames, 23)[1], b);
+  assert.deepEqual(sample(frames, 23)[11], [[1]]);
+  assert.deepEqual(sample(frames, 1)[1], [1, 2, 3, 180, 5]);
+});
 test('文書・更新・仕様書はサーバーを必要としない。複数の変更には必要な点検を重ねる', () => {
   assert.equal(plan(['README.md']).world, false);
   const docs = plan(['docs/update/worker.js', 'README.md']);
