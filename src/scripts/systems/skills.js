@@ -67,10 +67,10 @@ export function star(p) {
     target: aim(p, 25, 12),
     homing: 0.2,
     onHit: (f, l) => {
-      strike(p, f, full ? 1.0 : 0.35, { kb: 0.2 });
+      strike(p, f, full ? 1.1 : 0.35, { kb: 0.2 });
       if (!full) return;
       fx.wave(l, 1.8, 'purple', 0.3);
-      for (const o of foesNear(l, 1.8)) if (o !== f) strike(p, o, 0.45, {});
+      for (const o of foesNear(l, 1.8)) if (o !== f) strike(p, o, 0.5, {});
     },
   });
   snd('mob.blaze.shoot', p.location, full ? 0.25 : 0.15, full ? 1.9 : 2.4);
@@ -82,7 +82,7 @@ const PULL = r => (r.gale > now() ? 12 : 20);
 /** これより早く離すと、放てない */
 const PULL_MIN = 5;
 /** いっぱいまで引いた矢の威力(攻撃力の倍率) */
-const ARROW = 2.1;
+export const ARROW = 2.7;
 /** いま引いている割合(0から1)。引いていなければ0 */
 export const pulled = r => (r.pull ? Math.min(1, (now() - r.pull) / PULL(r)) : 0);
 /** 引きはじめる。auto は、離した合図が届かない引き方。いっぱいになったら、ひとりでに放つ */
@@ -132,9 +132,10 @@ export function loose(p) {
     color: g ? 'green' : 'cyan',
     size: 0.14 + 0.1 * w,
     r: 0.3,
+    pierce: k >= 1, // いっぱいまで引いた矢は、敵を貫く。続けては放てないので、群れにも戦えるように
     target: aim(p, 28, 9),
     homing: 0.16,
-    onHit: f => strike(p, f, ARROW * w, { kb: 0.15 + 0.25 * w }),
+    onHit: f => strike(p, f, ARROW * w, { kb: 0.15 + 0.5 * w }),
   });
   snd('random.bow', p.location, 0.3 + 0.3 * w, 0.8 + 0.4 * w);
   anim(p, 'p_shoot');
@@ -159,7 +160,7 @@ export function cleave(p) {
         d = Math.hypot(q.x - l.x, q.z - l.z);
       if (d < 1.2 || ((q.x - l.x) * v.x + (q.z - l.z) * v.z) / d > 0.5) {
         f.native = now();
-        strike(p, f, 0.8, { kb: 0.35 });
+        strike(p, f, 0.9, { kb: 0.35 });
         fx.slash(up(q, f.def.box[1] * 0.6), 'white', 1);
       }
     }

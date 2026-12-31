@@ -65,12 +65,12 @@ export const MATS = {
 // 道具。hp・mp=回復する量(割合ではない) need=この数だけ星灯が戻ると、店に並ぶ
 //   薬は、強い敵との戦いのために、お金をためて買う物。値段は、同じころに作る装備と見くらべて決める
 export const ITEMS = {
-  potion_s: { name: '回復薬', price: 120, hp: 60, stack: 16, desc: 'HPを60回復' },
-  potion_m: { name: '上回復薬', price: 450, hp: 130, stack: 16, need: 1, desc: 'HPを130回復' },
-  potion_l: { name: '特上回復薬', price: 1400, hp: 250, stack: 16, need: 2, desc: 'HPを250回復' },
-  ether_s: { name: 'エーテル', price: 180, mp: 20, stack: 16, desc: 'MPを20回復' },
-  ether_m: { name: '上エーテル', price: 700, mp: 50, stack: 16, need: 2, desc: 'MPを50回復' },
-  elixir: { name: 'エリクサー', price: 5000, hp: 500, mp: 100, stack: 8, need: 3, desc: 'HPを500、MPを100回復' },
+  potion_s: { name: '回復薬', price: 100, hp: 70, stack: 16, desc: 'HPを70回復' },
+  potion_m: { name: '上回復薬', price: 350, hp: 150, stack: 16, need: 1, desc: 'HPを150回復' },
+  potion_l: { name: '特上回復薬', price: 1000, hp: 300, stack: 16, need: 2, desc: 'HPを300回復' },
+  ether_s: { name: 'エーテル', price: 150, mp: 20, stack: 16, desc: 'MPを20回復' },
+  ether_m: { name: '上エーテル', price: 500, mp: 50, stack: 16, need: 2, desc: 'MPを50回復' },
+  elixir: { name: 'エリクサー', price: 4000, hp: 500, mp: 100, stack: 8, need: 3, desc: 'HPを500、MPを100回復' },
   bento: {
     name: '灯守べんとう',
     price: 150,

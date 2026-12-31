@@ -144,7 +144,7 @@ function hitFx(p, f, d, crit, o) {
     mp(p, 1.5 + s.maxMp * 0.012);
     if (now() - (r.drain ?? -99) >= 8) {
       r.drain = now();
-      heal(p, s.maxHp * 0.008, false);
+      heal(p, s.maxHp * 0.02, false);
     }
   }
   if (crit) {
@@ -473,6 +473,7 @@ export function tickShots() {
             if (t >= 0) {
               if (s.pierce) {
                 s.hit.add(f.id);
+                if (s.target === f) s.target = null; // 貫いたあとは、まっすぐ飛ぶ
                 s.onHit?.(f, l);
               } else if (t < bt) {
                 bt = t;

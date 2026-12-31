@@ -2535,6 +2535,25 @@ const T = {
     ok(full.n === 1 && full.d > want, 'いっぱいまで引いて離すと、強い矢を放つ', [full, want]);
     const half = await hold(10);
     ok(half.n === 1 && half.d > full.d * 0.3 && half.d < full.d * 0.55, '半分だけ引いた矢は、弱い', [half, full]);
+    // 手前に、もう1体を重ねる
+    const near = { x: f.e.location.x, z: f.e.location.z - 3 },
+      g = spawnFoe('dark_crystal', { ...near, y: d0().getTopmostBlock(near).y + 1 }, { quiet: true });
+    g.maxHp = 40000;
+    await wait(6);
+    const pair = async n => {
+      setFoeR(g, 1);
+      const { d } = await hold(n);
+      return { 手前: g.maxHp - foeHp(g), うしろ: d };
+    };
+    const through = await pair(22),
+      stopped = await pair(10);
+    ok(
+      Math.min(through.手前, through.うしろ) > want,
+      'いっぱいまで引いた矢は、敵を貫いて、うしろの敵にも当たる',
+      through,
+    );
+    ok(stopped.手前 > 0 && !stopped.うしろ, '引ききらない矢は、手前の敵で止まる', stopped);
+    removeFoe(g);
     const swap = await shot(async () => {
       p.useItemInSlot(0);
       await wait(22);
