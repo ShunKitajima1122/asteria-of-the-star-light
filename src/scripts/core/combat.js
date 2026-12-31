@@ -194,7 +194,8 @@ export const aoe = (p, l, r, mult, o = {}) => {
 };
 export const slow = (f, ticks, amp) =>
   safe(() => f.e.addEffect('slowness', ticks, { amplifier: f.boss ? Math.min(1, amp) : amp, showParticles: false }));
-const mitig = r => (r.guard > now() ? 0.3 : 1) * (r.oath > now() ? 0.5 : 1) * (r.aid ? 0.4 : 1);
+const mitig = r =>
+  (r.guard > now() ? 0.3 : 1) * (r.oath > now() ? 0.5 : 1) * (r.gale > now() ? 0.8 : 1) * (r.aid ? 0.4 : 1);
 /** 傷を受けたあと、次の攻撃を受けない長さ */
 const mercyTicks = r => (r.aid && !r.d.flags.frail ? 20 : 10);
 /** 威力の代わりに渡すと、当たった人は、かならず倒れる(ノクスの大技)。受け流しも、旅人の灯火の守りも、傷を受けたすぐあとの無敵も効かない。スキルの無敵は効く。倒れるはずの人を灯火が支えるのは、この傷でも同じ */

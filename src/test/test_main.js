@@ -2618,6 +2618,24 @@ const T = {
     const fast = await hold(13);
     r.gale = 0;
     ok(fast.n === 1 && fast.d > full.d * 0.85, '疾風の加護の間は、短い時間で引ききる', [fast, full]);
+    // 傷にはばらつきがあるので、続けて受けて比べる
+    const foe = spawnFoe('goblin', { x: p.location.x, y: p.location.y, z: p.location.z + 12 }, { quiet: true }),
+      wounds = gale => {
+        let n = 0;
+        r.gale = gale ? now() + 9 : 0;
+        for (let i = 0; i < 30; i++) {
+          r.mercy = r.invul = 0;
+          hpC(p).resetToMaxValue();
+          n += hurtPlayer(p, foe, 1);
+        }
+        r.gale = 0;
+        hpC(p).resetToMaxValue();
+        r.invul = now() + 1e6;
+        return n;
+      },
+      worn = [wounds(false), wounds(true)];
+    removeFoe(foe);
+    ok(Math.abs(worn[1] / worn[0] - 0.8) < 0.06, '疾風の加護の間は、受けるダメージが2割減る', worn);
     const gauge = async () => (await import('./core/hud.js')).hudText(p).split('\n')[0],
       off = await gauge();
     p.useItemInSlot(0);
