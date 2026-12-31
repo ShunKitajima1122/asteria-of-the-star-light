@@ -48,7 +48,7 @@
 
 ■ その他
 
-・Discordサーバーで更新情報の共有やバグ報告等を行っています: https://discord.gg/a5S9Wan2yX
+・バグ報告等はDiscordサーバーへ: https://discord.gg/a5S9Wan2yX
 ・最新版へのデータ移行はこちら: https://shunkitajima1122.github.io/asteria-of-the-star-light/update/
 ・評判が良ければ続編など作るかもしれません（いいね・コメントください）
 
