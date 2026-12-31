@@ -27,7 +27,7 @@ import {
 import { STEP, MAIN, SUBS, STAR_REWARDS } from './data/quests.js';
 import { STARS, STAR_LATER } from './data/stars.js';
 import { TIMES, NIGHT, LIGHTS, LIGHT_IDS, CHEST_LOOT, CHEST_FIXED } from './data/world.js';
-import { S, hpR, hpC, full, mpRest, refresh, give, count, gainExp, need, hp } from './core/stats.js';
+import { S, hpR, hpC, full, mpRest, refresh, give, count, gainExp, need, hp, LV_MAX } from './core/stats.js';
 import { DG } from './systems/dungeon.js';
 import { entOf, touch, syncEntities, undefine, has } from './systems/entities.js';
 import { residents, whereIs } from './core/where.js';
@@ -42,7 +42,7 @@ import { NPCS as PEOPLE } from './data/npcs.js';
 import { star, cast, cleave, pulled, relax } from './systems/skills.js';
 import { consume } from './systems/player.js';
 import { gearSync } from './systems/gear.js';
-import { skillsOf, CLASSES, SKILLS, STAR_MP } from './data/classes.js';
+import { skillsOf, CLASSES, SKILLS, SKILL_MAX, STAR_MP } from './data/classes.js';
 import { ACCS } from './data/items.js';
 import { objective, main, subState, subFinish, markOf, awaited, cleared } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
@@ -229,16 +229,18 @@ function setup(p, cls, lv, wT, wP, aT, aP, st) {
   let i = 0;
   const a = CLASSES[cls].auto;
   for (let n = 3 * (lv - 1); n > 0; n--) d.st[a[i++ % 4]]++;
+  // スキル点は、覚えたスキルを順に5段階まで上げ、残りでその先へ
   let sp = lv + 3;
-  for (const k of skillsOf(cls))
-    if (lv >= SKILLS[k].lv) {
-      let l = 1;
-      while (sp >= l && l < 5) {
-        sp -= l;
-        l++;
+  for (const most of [5, SKILL_MAX])
+    for (const k of skillsOf(cls))
+      if (lv >= SKILLS[k].lv) {
+        let l = d.sk[k] ?? 1;
+        while (sp >= l && l < most) {
+          sp -= l;
+          l++;
+        }
+        d.sk[k] = l;
       }
-      d.sk[k] = l;
-    }
   refresh(p);
   full(p);
   gearSync(p, true);
@@ -2211,13 +2213,28 @@ const T = {
       r.combat = now() - elapsed;
       d.mp = 0;
       await until(() => d.mp > 0, 25);
-      const expected = (0.5 + S(p).maxMp * rate) * S(p).mpr;
+      const expected = (0.9 + S(p).maxMp * rate) * S(p).mpr;
       ok(Math.abs(d.mp - expected) < 1e-6, label, [d.mp, expected]);
     };
-    await checkMp(0, 0.01, '戦闘中のMP自然回復');
-    await checkMp(101, 0.01, '戦闘終了から5秒を過ぎてもMPの自然回復量は変わらない');
+    await checkMp(0, 0.005, '戦闘中のMP自然回復');
+    await checkMp(101, 0.005, '戦闘終了から5秒を過ぎてもMPの自然回復量は変わらない');
     await tp(p, MD.warps.town);
     await checkMp(101, 0.1, '街ではMPの自然回復量が増える');
+    {
+      const keep = { lv: d.lv, exp: d.exp, ap: d.ap, sp: d.sp },
+        at = lv => {
+          d.lv = lv;
+          d.exp = 0;
+          return refresh(p);
+        },
+        a40 = at(40).atk;
+      gainExp(p, need(40));
+      ok(d.lv === 41 && S(p).atk > a40 && d.sp === keep.sp + 1, '40を越えても、レベルが上がって強くなる', [d.lv, a40]);
+      gainExp(p, 1e8);
+      ok(d.lv === LV_MAX && LV_MAX === 99, 'レベルは99で止まる', d.lv);
+      Object.assign(d, keep);
+      refresh(p);
+    }
     full(p);
     await wait(50);
     const f2 = fog();
@@ -3385,10 +3402,19 @@ const T = {
     await wait(10);
     reset(D);
     ok(!has('exit_' + k) && !has('lamp_' + k) && has('leave_' + k), '仕切り直しのあとも、泉のそばの出口は残る');
+    // 40から先は、追憶の戦いで育つ。ボスも経験値も、挑む人のレベルに合わせて増える
+    d.lv = 60;
+    d.exp = 0;
+    refresh(p);
     rematch(p, k);
     await wait(60);
     ok(home(), '追憶の戦いは、泉から始まる', at(p.location));
+    let foe = null;
+    const eye = sys.runInterval(() => (foe = D.boss?.f ?? foe), 5);
     ok((await beat()) && (await until(() => entOf('exit_' + k), 200)), '追憶の戦いでも、外への光が出る');
+    sys.clearRun(eye);
+    const share = (d.lv - 60 + d.exp / need(d.lv)).toFixed(2);
+    ok(foe?.lv === 62 && +share > 0.1, '追憶のボスは、挑む人より2つ上のレベルになり、経験値も増える', [foe?.lv, share]);
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** 畑でとびはねても、たたいても、作物がなくならないか */

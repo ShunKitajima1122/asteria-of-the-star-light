@@ -33,7 +33,7 @@ export const CLASSES = {
     weapon: 'staff',
     hp: 9,
     mp0: 50,
-    mp: 0.5,
+    mp: 1,
     atk: 0.95,
     def: 0.9,
     desc: '集まった敵を魔法で一掃する。打たれ弱いので、間合いが大切。やがて仲間を癒す魔法も覚える。',
@@ -58,9 +58,9 @@ export const STATS = {
   dex: { name: '技', desc: '会心率 +0.4%・攻撃力 +0.4' },
   int: {
     name: '魔',
-    desc: '最大MP +1・スキル威力 +0.6%(魔導士は攻撃力 +1.2)',
-    tip: '最大MP +1・スキル威力 +0.6%',
-    tipMage: 'MP+1・威力+0.6%・攻撃+1.2',
+    desc: '最大MP +0.5・スキル威力 +0.4%(魔導士は攻撃力 +1.2)',
+    tip: 'MP +0.5・スキル威力 +0.4%',
+    tipMage: 'MP+0.5・威力+0.4%・攻撃+1.2',
   },
 };
 // pow=威力(攻撃力の倍率) mp=消費MP cd=再使用(秒) lv=習得レベル
@@ -186,6 +186,6 @@ export const SKILLS = {
     tip: '敵を6体まで雷で撃つ',
   },
 };
-export const SKILL_MAX = 5;
+export const SKILL_MAX = 10;
 export const SKILL_UP = 0.12;
 export const skillsOf = cls => Object.keys(SKILLS).filter(k => SKILLS[k].cls === cls);

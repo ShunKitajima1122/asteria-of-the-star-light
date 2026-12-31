@@ -10,8 +10,9 @@ import { lore } from './ruby.js';
 import { fx, psnd, floatText } from './fx.js';
 import G from '../data/glyph.js';
 import { ItemStack } from '@minecraft/server';
-export const LV_MAX = 40;
-export const need = l => Math.round(base(l).exp * (5 + 0.35 * l));
+export const LV_MAX = 99;
+/** 次のレベルまでの経験値 */
+export const need = l => Math.round(base(l).exp * (7.5 + 0.525 * l));
 export const K = l => 40 + 8 * l;
 export function derive(d) {
   const c = CLASSES[d.cls] ?? CLASSES.sword,
@@ -27,10 +28,10 @@ export function derive(d) {
       (1 + s('atk')),
     def: (ARMOR_DEF[d.aT] * (1 + d.aP * 0.055) + L * 0.8 + q.vit * 0.8) * c.def * (1 + s('def')),
     maxHp: d.flags?.frail ? 1 : Math.round((100 + c.hp * (L - 1) + q.vit * 5) * (1 + s('hp'))), // 灯火モードは、何を足しても1
-    maxMp: Math.round((c.mp0 + c.mp * (L - 1) + q.int) * (1 + s('mp'))),
+    maxMp: Math.round((c.mp0 + c.mp * (L - 1) + q.int * 0.5) * (1 + s('mp'))),
     crit: clamp(0.05 + q.dex * 0.004 + s('crit'), 0, 0.75),
     critd: 1.5 + s('critd'),
-    skill: 1 + q.int * 0.006,
+    skill: 1 + q.int * 0.004,
     mpr: 1 + s('mpr'),
     spd: s('spd'),
     cdr: s('cdr'),
@@ -85,8 +86,9 @@ export const mp = (p, n) => {
   const d = P(p).d;
   d.mp = clamp(d.mp + n, 0, S(p).maxMp);
 };
-/** 1秒ごとのMPの自然回復。使い切ると、満タンまで1分ほどかかる。街とたき火のそばでは、10秒ほど */
-export const mpRest = (s, rest) => (0.5 + s.maxMp * (rest ? 0.1 : 0.01)) * s.mpr;
+/** 1秒ごとのMPの自然回復。使い切ると、満タンまで1分ほど、レベルが高いと2分近くかかる。街とたき火のそばでは、10秒ほど。
+ *  割合の分を増やすと、レベルが上がるほどMPが余り、待ち時間だけを見てスキルを出せるようになる */
+export const mpRest = (s, rest) => (0.9 + s.maxMp * (rest ? 0.1 : 0.005)) * s.mpr;
 export const skillPow = (p, id) => SKILLS[id].pow * (1 + SKILL_UP * ((P(p).d.sk[id] ?? 1) - 1)) * S(p).skill;
 export function syncXp(p) {
   const d = P(p).d;

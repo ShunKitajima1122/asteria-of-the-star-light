@@ -23,13 +23,15 @@ const ready = (B, k, { needs, fill, many, few, cool, late }) =>
   (few == null || crowd(B).length <= few) &&
   (!cool || now() >= (B.used.get(k) ?? -cool) + cool) &&
   (!late || now() >= B.began + late);
+/** 追憶の戦いの、レベル l のボスの体力。42から先は、挑む人の攻撃の伸びに合わせて、ゆるやかに増やす(戦いの長さが変わらないように) */
+const stout = l => base(Math.min(l, 42)).hp * (1 + 0.03 * Math.max(0, l - 42));
 export function startBoss(type, D, i, ps, opt = {}) {
   const R = D.R[i],
     def = BOSSES[type],
     K = BOSS[type],
     top = Math.max(1, ...ps.map(p => P(p).d.lv)),
-    lv = opt.rematch ? Math.max(def.lv, Math.min(42, top + 2)) : def.lv,
-    mul = lv > def.lv ? (base(lv).hp / base(def.lv).hp) * 1.3 : 1;
+    lv = opt.rematch ? Math.max(def.lv, top + 2) : def.lv,
+    mul = lv > def.lv ? (stout(lv) / base(def.lv).hp) * 1.3 : 1;
   const c = type === 'boss_nox2' ? { x: R.x, y: R.boss.y, z: R.z } : R.boss;
   const f = spawnFoe(type, c, {
     room: D.k,
@@ -37,7 +39,7 @@ export function startBoss(type, D, i, ps, opt = {}) {
     party: Math.max(1, ps.length),
     hpMul: mul,
     yaw: ps[0] ? yawOf(dirTo(c, ps[0].location)) : 0,
-    expMul: opt.rematch ? 0.5 : 1,
+    expMul: opt.rematch ? (0.5 * base(lv).exp) / base(def.lv).exp : 1,
   });
   f.ri = i;
   f.e.nameTag = `§c${def.name} §7Lv${lv}`;

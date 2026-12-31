@@ -9,11 +9,22 @@ const tag = (icon, t) => h`${pic(`i-${icon}`)}<b>${t}</b>`;
 
 const classes = () =>
   table(
-    ['職業', '鍵', 'LvごとのHP', 'LvごとのMP', '攻撃の倍率', '守りの倍率', '「おまかせ」の振り方', '戦い方'],
+    [
+      '職業',
+      '鍵',
+      'LvごとのHP',
+      'はじめのMP',
+      'LvごとのMP',
+      '攻撃の倍率',
+      '守りの倍率',
+      '「おまかせ」の振り方',
+      '戦い方',
+    ],
     Object.entries(CLASSES).map(([k, c]) => [
       tag(`cls_${k}`, c.name),
       code(k),
       `+${c.hp}`,
+      c.mp0,
       `+${c.mp}`,
       `×${c.atk}`,
       `×${c.def}`,
@@ -47,7 +58,7 @@ const levels = () => {
     keys = Object.keys(CLASSES);
   return table(
     ['Lv', '次のLvまで', ...keys.map(k => `${CLASSES[k].name}の攻撃・守り・HP・MP`)],
-    [1, 5, 10, 15, 20, 25, 30, 35, stats.LV_MAX].map(l => [
+    [1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, stats.LV_MAX].map(l => [
       l,
       l < stats.LV_MAX ? num(stats.need(l)) : '−',
       ...keys.map(k => {
