@@ -13,6 +13,7 @@ import {
   foes,
   alive,
   foeR,
+  foeHp,
   setFoeR,
   strike,
   probe,
@@ -38,7 +39,7 @@ import { raise } from './core/scenery.js';
 import { OVER, plain, rows, tinted } from './core/ruby.js';
 import { RETURNS, CHATS } from './data/chats.js';
 import { NPCS as PEOPLE } from './data/npcs.js';
-import { basic, cast, cleave } from './systems/skills.js';
+import { star, cast, cleave, pulled, relax } from './systems/skills.js';
 import { consume } from './systems/player.js';
 import { gearSync } from './systems/gear.js';
 import { skillsOf, CLASSES, SKILLS } from './data/classes.js';
@@ -289,6 +290,34 @@ const incoming = (B, l, dodge = 0.75) => {
 /** 場所 l から d の向きへ n マス走って止まるとき、気づいた予兆 known の、どれにも当たらないか。走りだしは遅いので、当たる2ティック前にも外にいるようにする */
 const passes = (known, l, d, n) =>
   known.every(([left, s]) => [left, left - 2].every(k => !inside(s, add(l, d, Math.min(n, Math.max(0, k) * RUN)))));
+/** 離れた敵への通常攻撃。弓は、人と同じように「使う」を押し続けていっぱいまで引き、離す */
+const fire = p => {
+  const r = P(p);
+  if (r.d.cls === 'mage') return star(p);
+  if (r.d.cls !== 'bow') return;
+  if (!r.pull) p.useItemInSlot(0);
+  else if (pulled(r) >= 1) p.stopUsingItem();
+};
+/** 野外にわく敵を消す。的との間に入って、弾をさえぎることがある */
+const sweepField = () => {
+  for (const f of [...foes.values()]) if (f.field) removeFoe(f);
+};
+/** 動かず、攻撃もしない的を、n マス先に置いて向かいあう */
+const dummy = async (p, cls, lv, x, z, n = 7) => {
+  await until(() => loaded({ x, y: 70, z }), 200);
+  const y = d0().getTopmostBlock({ x, z }).y + 1,
+    y2 = d0().getTopmostBlock({ x, z: z + n }).y + 1;
+  setup(p, cls, lv, 4, 0, 4, 0);
+  P(p).invul = now() + 1e6;
+  await tp(p, { x: x + 0.5, y, z: z + 0.5 });
+  S(p).crit = 0;
+  const f = spawnFoe('dark_crystal', { x: x + 0.5, y: y2, z: z + n + 0.5 }, { quiet: true });
+  f.maxHp = 40000;
+  await wait(10);
+  p.lookAtEntity(f.e);
+  await wait(4);
+  return f;
+};
 /**
  * 予兆をよける賢さ dodge(0〜1) をもつ戦闘ボット。1回=2tick
  *   stay … この場所のそばを離れない  tight … stay だけが安全なので、予兆が見えてもそこへ行く  calm … 手を出さない
@@ -347,6 +376,8 @@ function bot(p, o = {}) {
   const known = o.tight ? [] : [...noticed(B, o.dodge), ...incoming(B, l, o.dodge)],
     run = (to, speed = 1) => {
       B.to = to;
+      // 引いたままでは速く走れないので、途中でも離す
+      if (speed === 1 && r.pull) p.stopUsingItem();
       p.moveToLocation(to, { speed });
       if (speed === 1 && typeof p.isSprinting === 'boolean') p.isSprinting = true;
     },
@@ -376,7 +407,7 @@ function bot(p, o = {}) {
     B.walk = t;
     if (f && r.d.cls !== 'sword') {
       p.lookAtEntity(f.e);
-      basic(p);
+      fire(p);
     }
     return f;
   }
@@ -397,6 +428,11 @@ function bot(p, o = {}) {
       if ((k === 'heal' && hpR(p) > 0.6) || (k === 'oath' && hpR(p) > 0.8)) continue;
       if (mel && k !== 'oath' && dd > reach + 1) continue;
       if (k === 'frost' && dd > 5) continue;
+      if (r.pull) {
+        // スキルの枠に替えると、弓はゆるむ
+        relax(p);
+        p.stopUsingItem();
+      }
       if (cast(p, k)) {
         B.sk = t + 14;
         break;
@@ -437,11 +473,11 @@ function bot(p, o = {}) {
       }
     }
   } else {
-    basic(p);
+    fire(p);
     if (t - B.walk > 14) {
       B.walk = t;
       const v = dd < 6 ? dirTo(q, l) : dd > 14 ? dirTo(l, q) : rotY(dirTo(l, q), Math.random() < 0.5 ? 90 : -90);
-      go(round(l, v, 4, o.lava), 0.8);
+      go(round(l, v, 4, o.lava), r.d.cls === 'bow' ? 0.6 : 0.8);
     }
   }
   return f;
@@ -2375,6 +2411,88 @@ const T = {
     for (let i = 0; i < 14; i++) await wait(20);
     save(p);
     log('保存サイズ', String(p.getDynamicProperty('aster:data')).length);
+  },
+  /** 弓は、引かないと放てない。引いた長さで、矢の強さが変わる */
+  async pull() {
+    await area('t', -24, -24, 24, 40);
+    await area('s', -8, 200, 8, 224);
+    await area('a', -62, 170, -30, 202);
+    await wait(20);
+    const p = await join('Yumi', MD.warps.town);
+    await begin(p);
+    const f = await dummy(p, 'bow', 20, -46, 186),
+      r = P(p);
+    /** act のあと、矢が飛んだ数と、的に与えたダメージ */
+    const shot = async act => {
+      const n = arrows.length;
+      sweepField();
+      setFoeR(f, 1);
+      await act();
+      await wait(16);
+      return { n: arrows.length - n, d: f.maxHp - foeHp(f) };
+    };
+    /** n ティック引いて、離す */
+    const hold = n =>
+      shot(async () => {
+        p.lookAtEntity(f.e);
+        p.useItemInSlot(0);
+        await wait(n);
+        p.stopUsingItem();
+      });
+    const arrows = [],
+      seen = probe.shot;
+    probe.shot = o => {
+      if (o.owner === p) arrows.push(o);
+      seen?.(o);
+    };
+    p.lookAtEntity(f.e);
+    const hit = await shot(() => p.attack());
+    ok(!hit.n, '「攻撃」では、矢を放てない', hit);
+    const tap = await hold(3);
+    ok(!tap.n && !tap.d, 'すぐに離すと、放てない', tap);
+    const full = await hold(22),
+      want = S(p).atk;
+    ok(full.n === 1 && full.d > want, 'いっぱいまで引いて離すと、強い矢を放つ', [full, want]);
+    const half = await hold(10);
+    ok(half.n === 1 && half.d > full.d * 0.3 && half.d < full.d * 0.55, '半分だけ引いた矢は、弱い', [half, full]);
+    const swap = await shot(async () => {
+      p.useItemInSlot(0);
+      await wait(22);
+      p.selectedSlotIndex = 1;
+      await wait(4);
+      p.stopUsingItem();
+      p.selectedSlotIndex = 0;
+    });
+    ok(!swap.n && !r.pull, '引いている間に枠を替えると、矢は出ない', swap);
+    r.gale = now() + 100;
+    const fast = await hold(13);
+    r.gale = 0;
+    ok(fast.n === 1 && fast.d > full.d * 0.85, '疾風の加護の間は、短い時間で引ききる', [fast, full]);
+    const gauge = async () => (await import('./core/hud.js')).hudText(p).split('\n')[0],
+      off = await gauge();
+    p.useItemInSlot(0);
+    await wait(24);
+    const on = await gauge();
+    ok(off.length === on.length && off !== on, '画面の下に、引いた長さが出る', [off, on]);
+    // 引いている間に、会話の画面が開いたときは、放たない
+    r.ui = true;
+    const n0 = arrows.length;
+    p.stopUsingItem();
+    await wait(2);
+    r.ui = false;
+    ok(arrows.length === n0 && !r.pull, '画面が開いている間は、放たない');
+    // 手の届くブロックへ向けて使い、引きはじめの合図が届かないとき
+    const l = p.location,
+      wall = await shot(async () => {
+        p.useItemInSlotOnBlock(
+          0,
+          { x: Math.floor(l.x), y: Math.floor(l.y) - 1, z: Math.floor(l.z) + 1 },
+          mc.Direction.Up,
+        );
+        await wait(26);
+      });
+    ok(wall.n === 1, 'ブロックへ向けて使っても、引ききると矢が出る', wall);
+    probe.shot = seen;
   },
   async dungeon(k, cls = 'bow', mode = 'walk', part = '0123') {
     const real = mode === 'real',

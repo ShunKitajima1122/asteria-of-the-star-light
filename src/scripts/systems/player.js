@@ -12,7 +12,7 @@ import { now, players, hd, d3, up, later, safe, fmt } from '../core/util.js';
 import { banner, footer, tell } from '../core/screen.js';
 import { fx, snd, psnd } from '../core/fx.js';
 import { gearSync } from './gear.js';
-import { cast, basic, guard, cleave } from './skills.js';
+import { cast, star, guard, cleave, draw, loose, relax, swingBow } from './skills.js';
 import { skillsOf } from '../data/classes.js';
 import { openMenu } from './menu.js';
 import { warpTo, backId, placeOf, fade } from './warp.js';
@@ -128,7 +128,9 @@ export function useItem(p, s) {
   if (r.ui) return;
   if (id.startsWith('skill_')) return void cast(p, id.slice(6));
   if (/^sword_/.test(id)) return void guard(p);
-  if (/^(bow|staff)_/.test(id)) return void basic(p);
+  if (/^staff_/.test(id)) return void star(p);
+  // 弓は itemStartUse で引く。手の届くブロックへ向けて使い、それが届かなかったときだけ、ここで引く
+  if (/^bow_/.test(id)) return void later(3, () => p.isValid && (r.drawT ?? -9) < t && draw(p, true));
   if (ITEMS[id]) consume(p, id);
 }
 export function consume(p, id) {
@@ -179,7 +181,7 @@ export function knockout(p, f) {
   const spirit = fell(p, DG[r.dg]);
   r.ko = true;
   r.poison = null;
-  r.guard = r.oath = r.gale = 0;
+  r.guard = r.oath = r.gale = r.pull = 0;
   d.dead++;
   gold(p, -lost);
   snd('mob.wither.break_block', p.location, 0.5, 1.4);
@@ -337,6 +339,7 @@ function bounds(p, r, l, g) {
     tell(p, '§7落ちていく体を、やわらかな光がすくい上げた。');
   } else r.fall = 0;
 }
+const isBow = s => !!s?.typeId.startsWith('aster:bow_');
 export function initPlayers() {
   world.afterEvents.playerSpawn.subscribe(e =>
     safe(() => {
@@ -361,6 +364,10 @@ export function initPlayers() {
     system.run(() => drop(id));
   });
   world.afterEvents.itemUse.subscribe(e => safe(() => useItem(e.source, e.itemStack), 'use'));
+  // 弓。離すと itemReleaseUse と itemStopUse が、枠を替えるなどして途中でやめると itemStopUse だけが届く(実測で確認)
+  world.afterEvents.itemStartUse.subscribe(e => safe(() => isBow(e.itemStack) && draw(e.source), 'draw'));
+  world.afterEvents.itemReleaseUse.subscribe(e => safe(() => loose(e.source), 'loose'));
+  world.afterEvents.itemStopUse.subscribe(e => safe(() => relax(e.source), 'relax'));
   world.afterEvents.playerSwingStart.subscribe(e =>
     safe(() => {
       const p = e.player,
@@ -368,7 +375,8 @@ export function initPlayers() {
       if (!['Attack', 'Mine', 'None'].includes(e.swingSource) || r.ko || r.scene || r.ui || p.selectedSlotIndex !== 0)
         return;
       if (r.d.cls === 'sword') cleave(p);
-      else if (r.d.cls) basic(p);
+      else if (r.d.cls === 'mage') star(p);
+      else if (r.d.cls === 'bow') swingBow(p);
     }, 'swing'),
   );
   world.afterEvents.playerHotbarSelectedSlotChange.subscribe(e =>

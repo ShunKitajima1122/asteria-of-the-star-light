@@ -614,9 +614,16 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     });
   };
   const one = { max_stack_size: 1, allow_off_hand: false, can_destroy_in_creative: false };
+  // 弓は、「使う」を押している間、引き続ける。放つのは、離したとき(systems/skills.js の draw と loose)
+  const PULL = { use_modifiers: { use_duration: 3600, movement_modifier: 0.6 }, use_animation: 'bow' };
   for (let t = 1; t <= 6; t++) {
     for (const k of ['sword', 'bow', 'staff'])
-      item(`${k}_${t}`, TIERS[t].w[k], { ...one, hand_equipped: true, ...(t === 6 ? { glint: true } : {}) });
+      item(`${k}_${t}`, TIERS[t].w[k], {
+        ...one,
+        hand_equipped: true,
+        ...(t === 6 ? { glint: true } : {}),
+        ...(k === 'bow' ? PULL : {}),
+      });
     ARMOR_PARTS.forEach((p, i) => {
       item(`${p}_${t}`, TIERS[t].a, {
         ...one,

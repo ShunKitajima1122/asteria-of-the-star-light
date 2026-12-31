@@ -4,6 +4,7 @@ import { S, hp, hpR } from './stats.js';
 import { bar } from './combat.js';
 import { footer } from './screen.js';
 import { objective } from '../systems/quest.js';
+import { pulled } from '../systems/skills.js';
 import { now, fmt, hd } from './util.js';
 import G from '../data/glyph.js';
 export const arrow = (p, l) => {
@@ -27,7 +28,9 @@ export function hudText(p) {
   }
   if (d.cls) {
     const s = S(p),
-      b = [];
+      b = [],
+      // 引いていないときも出しておく。出たり消えたりすると、中央にそろう行が、左右にゆれる
+      bow = d.cls === 'bow' ? `  ${G.bow}${bar(pulled(r), 'd', 4)}` : '';
     if (r.guard > t) b.push('§9受け流し');
     if (r.oath > t) b.push('§6誓い');
     if (r.gale > t) b.push('§a疾風');
@@ -35,7 +38,7 @@ export function hudText(p) {
     if (r.flame) b.push(r.aid ? '§b灯火' : '§7同行');
     if (r.poison) b.push('§2毒');
     L.push(
-      `${G.hp}${bar(hpR(p), 'h', d.flags.frail ? 1 : 8)} §f${fmt(hp(p))}§7/${fmt(s.maxHp)}  ${G.mp}${bar(d.mp / s.maxMp, 'm', 6)} §b${Math.floor(d.mp)}${b.length ? '  ' + b.join(' ') : ''}`,
+      `${G.hp}${bar(hpR(p), 'h', d.flags.frail ? 1 : 8)} §f${fmt(hp(p))}§7/${fmt(s.maxHp)}  ${G.mp}${bar(d.mp / s.maxMp, 'm', 6)} §b${Math.floor(d.mp)}${bow}${b.length ? '  ' + b.join(' ') : ''}`,
     );
   }
   const o = r.hint ?? objective(p);

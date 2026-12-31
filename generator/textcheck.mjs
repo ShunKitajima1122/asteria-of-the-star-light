@@ -53,7 +53,7 @@ export function checkIcons(glyph, sheet) {
     used.add(n);
     const [a, b] = span(sheet, (n & 15) * 16, (n >> 4) * 16, 16),
       [c, d] = span(sheet, (n & 15) * 10, (n >> 4) * 10, 10);
-    if (a !== 0 || c !== 0 || d !== b - (/^[hm]\d$/.test(k) ? 1 : 0))
+    if (a !== 0 || c !== 0 || d !== b - (/^[hmd]\d$/.test(k) ? 1 : 0))
       bad.push(`${k}: 絵は${a}〜${b}、幅の印は${c}〜${d}`);
   }
   if (bad.length) throw new Error('アイコンの幅の検査で問題が見つかりました\n' + bad.join('\n'));

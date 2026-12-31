@@ -1,6 +1,6 @@
 // プレイヤーの通常攻撃とスキル
 import { world } from '@minecraft/server';
-import { SKILLS } from '../data/classes.js';
+import { SKILLS, STAR_MP } from '../data/classes.js';
 import { P, dirty } from '../core/store.js';
 import { S, mp, heal, skillPow, learned } from '../core/stats.js';
 import { strike, aoe, foes, foesNear, alive, shoot, slow } from '../core/combat.js';
@@ -37,53 +37,113 @@ export function aim(p, range = 26, deg = 16) {
   }
   return b;
 }
-export function basic(p) {
+/** 短い手引き。画面の下に、少しの間だけ出す */
+const tip = (p, t) => {
+  footer(p, `§7${t}`);
+  P(p).silent = now() + 40;
+};
+/** 魔導士の星弾。MPが足りないときは、弾けない弱い弾になる */
+export function star(p) {
+  const r = P(p),
+    d = r.d,
+    t = now();
+  if (d.cls !== 'mage' || r.ko || t < r.next) return;
+  r.next = t + 12;
+  const full = d.mp >= STAR_MP;
+  if (full) d.mp -= STAR_MP;
+  else if (t > (r.dimT ?? 0)) {
+    r.dimT = t + 400;
+    tip(p, 'MPが足りず、星弾が弱くなっている。手を休めると、MPが戻る');
+  }
+  shoot({
+    owner: p,
+    pos: eye(p),
+    dir: p.getViewDirection(),
+    speed: 1.5,
+    life: 17,
+    color: full ? 'purple' : 'gray',
+    size: full ? 0.28 : 0.16,
+    r: 0.4,
+    target: aim(p, 25, 12),
+    homing: 0.2,
+    onHit: (f, l) => {
+      strike(p, f, full ? 1.0 : 0.35, { kb: 0.2 });
+      if (!full) return;
+      fx.wave(l, 1.8, 'purple', 0.3);
+      for (const o of foesNear(l, 1.8)) if (o !== f) strike(p, o, 0.45, {});
+    },
+  });
+  snd('mob.blaze.shoot', p.location, full ? 0.25 : 0.15, full ? 1.9 : 2.4);
+  anim(p, 'p_shoot');
+}
+// ---- 弓: 「使う」を押している間は引き、離すと放つ ----
+/** いっぱいまで引く時間(ティック)。本体の弓と同じ1秒。疾風の加護の間は、速く引ける */
+const PULL = r => (r.gale > now() ? 12 : 20);
+/** これより早く離すと、放てない */
+const PULL_MIN = 5;
+/** いっぱいまで引いた矢の威力(攻撃力の倍率) */
+const ARROW = 2.1;
+/** いま引いている割合(0から1)。引いていなければ0 */
+export const pulled = r => (r.pull ? Math.min(1, (now() - r.pull) / PULL(r)) : 0);
+/** 引きはじめる。auto は、離した合図が届かない引き方。いっぱいになったら、ひとりでに放つ */
+export function draw(p, auto = false) {
+  const r = P(p),
+    t = now();
+  if (r.d.cls !== 'bow' || r.ko || r.scene || r.ui || r.pull) return;
+  r.pull = r.drawT = t;
+  snd('leashknot.place', p.location, 0.35, 1.5);
+  // 引ききったときを、音と光で知らせる
+  script(
+    (function* () {
+      while (pulled(r) < 1) yield 1;
+      psnd(p, 'note.hat', 0.7, 1.7);
+      fx.burst('sparks', add(eye(p), p.getViewDirection(), 0.9), 'cyan', 5, 0.15);
+      if (auto) loose(p);
+    })(),
+    () => p.isValid && r.pull === t,
+  );
+}
+/** 引くのをやめる(持ち物の枠を替えたときなど)。矢は放たない */
+export const relax = p => {
+  P(p).pull = 0;
+};
+/** 離して、放つ */
+export function loose(p) {
   const r = P(p),
     t = now(),
-    c = r.d.cls;
-  if (!c || r.ko || t < r.next) return;
-  if (c === 'sword') return;
-  const g = r.gale > t;
-  if (c === 'bow') {
-    r.next = t + (g ? 6 : 10);
-    shoot({
-      owner: p,
-      pos: eye(p),
-      dir: p.getViewDirection(),
-      speed: 2.3,
-      life: 13,
-      color: g ? 'green' : 'cyan',
-      size: 0.2,
-      r: 0.3,
-      target: aim(p, 28, 9),
-      homing: 0.16,
-      onHit: f => strike(p, f, 0.92, { kb: 0.25 }),
-    });
-    snd('random.bow', p.location, 0.5, 1.25);
-    anim(p, 'p_shoot');
-  } else {
-    r.next = t + 12;
-    shoot({
-      owner: p,
-      pos: eye(p),
-      dir: p.getViewDirection(),
-      speed: 1.5,
-      life: 17,
-      color: 'purple',
-      size: 0.28,
-      r: 0.4,
-      target: aim(p, 25, 12),
-      homing: 0.2,
-      onHit: (f, l) => {
-        strike(p, f, 0.85, { kb: 0.2 });
-        fx.wave(l, 1.8, 'purple', 0.3);
-        for (const o of foesNear(l, 1.8)) if (o !== f) strike(p, o, 0.4, {});
-      },
-    });
-    snd('mob.blaze.shoot', p.location, 0.25, 1.9);
-    anim(p, 'p_shoot');
+    n = r.pull ? t - r.pull : 0,
+    k = pulled(r);
+  r.pull = 0;
+  if (!n || r.d.cls !== 'bow' || r.ko || r.scene || r.ui) return;
+  if (n < PULL_MIN) {
+    if (t > (r.shotT ?? -999) + 200) tip(p, '「使う」を押し続けて弓を引き、離すと放つ');
+    return;
   }
+  // 引いた長さと威力の関係は、本体の弓と同じ。半分しか引かないと、威力は4割ほど
+  const w = (k * k + k * 2) / 3,
+    g = r.gale > t;
+  r.shotT = t;
+  shoot({
+    owner: p,
+    pos: eye(p),
+    dir: p.getViewDirection(),
+    speed: 1.1 + 1.3 * w,
+    life: 13,
+    color: g ? 'green' : 'cyan',
+    size: 0.14 + 0.1 * w,
+    r: 0.3,
+    target: aim(p, 28, 9),
+    homing: 0.16,
+    onHit: f => strike(p, f, ARROW * w, { kb: 0.15 + 0.25 * w }),
+  });
+  snd('random.bow', p.location, 0.3 + 0.3 * w, 0.8 + 0.4 * w);
+  anim(p, 'p_shoot');
 }
+/** 弓で「攻撃」したとき。矢は出ない。前の版の遊び方のままの人に、放ち方を知らせる */
+export const swingBow = p => {
+  const r = P(p);
+  if (!r.pull && now() > (r.shotT ?? -999) + 400) tip(p, '矢は、「使う」を押し続けて弓を引き、離すと放つ');
+};
 /** 剣を振ったとき、直接当てた相手のほかも浅く斬る */
 export function cleave(p) {
   const r = P(p),
