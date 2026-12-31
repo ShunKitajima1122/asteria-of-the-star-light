@@ -606,6 +606,8 @@ const kills = async (p, cond, max = 1200, o) => {
   let nx = t0 + 240;
   while (now() - t0 < max) {
     if (cond()) return true;
+    // 敵から離れるうちに、迷宮の入口から出てしまうことがある。遊ぶ人なら歩いて戻る所だが、道探しでは、岩を回りこんで戻れない
+    if (o?.home && !P(p).dg && !P(p).ko) await tp(p, o.home);
     if (!bot(p, o) && o?.home && hd(p.location, o.home) > 6 && now() % 20 < 2) p.navigateToLocation(o.home, 1);
     await wait(2);
     if (now() > nx) {
