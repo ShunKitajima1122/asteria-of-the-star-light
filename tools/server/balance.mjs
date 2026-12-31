@@ -5,7 +5,16 @@ import { spawnSync } from 'node:child_process';
 import { readJson, walk } from '../lib/files.mjs';
 import { write, main } from '../dev/common.mjs';
 
-export function fights() {
+/** 推奨レベルに届かないまま来た人。レベルが低く、薬も少ない [レベル, 回復薬, エーテル] */
+const LEAN = {
+  forest: [6, 6, 2],
+  desert: [11, 6, 3],
+  snow: [17, 6, 3],
+  volcano: [22, 6, 3],
+  zephyr: [25, 6, 4],
+  nox: [26, 8, 4],
+};
+export function fights(lean) {
   const names = { forest: '森', desert: '砂漠', snow: '雪山', volcano: '火山', zephyr: 'ゼフィル', nox: 'ノクス' };
   return Object.keys(names).flatMap(id =>
     ['sword', 'bow', 'mage'].map(cls => ({
@@ -15,7 +24,8 @@ export function fights() {
         'dungeon',
         ['zephyr', 'nox'].includes(id) ? 'castle' : id,
         cls,
-        id === 'nox' ? 'nox:1.0' : 'boss',
+        id === 'nox' ? 'nox:1.0' : 'boss:0.75',
+        ...(lean ? [LEAN[id]] : []),
       ].join(':'),
       sec: id === 'nox' ? 420 : 190,
       about: names[id] + ' ' + cls + ' の戦闘計測',
@@ -113,6 +123,7 @@ if (path.resolve(process.argv[1] ?? '') === path.resolve('tools/server/balance.m
         jobs: { type: 'string' },
         repeat: { type: 'string', default: '3' },
         list: { type: 'boolean' },
+        lean: { type: 'boolean' },
         report: { type: 'string' },
         baseline: { type: 'string' },
       },
@@ -144,6 +155,7 @@ if (path.resolve(process.argv[1] ?? '') === path.resolve('tools/server/balance.m
         [
           'tools/server/test.mjs',
           '--balance',
+          ...(v.lean ? ['--lean'] : []),
           ...selected,
           ...(v.list ? ['--list'] : ['--repeat', v.repeat]),
           '--jobs',

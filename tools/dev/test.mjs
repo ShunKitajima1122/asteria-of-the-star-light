@@ -145,6 +145,7 @@ test('戦闘計測はサーバー異常と試験の再実行を除き、死亡�
   );
   assert.deepEqual([r.runs, r.first, r.winPercent, r.seconds, r.secondsDelta, r.deaths], [2, 1, 50, 45, -3, 1]);
   assert.equal(new Set(fights().map(f => f.scenario)).size, 18);
+  assert.match(fights(true).find(f => f.name === 'snow-bow').scenario, /^dungeon:snow:bow:boss:0\.75:\d+,\d+,\d+$/);
 });
 test('配布準備は未実施・失敗・重複を拒否し、変更履歴を版ごとに選ぶ', () => {
   const rows = all.map(name => ({ name, passed: true, battle: { won: true } }));

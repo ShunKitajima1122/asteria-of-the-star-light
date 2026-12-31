@@ -2674,7 +2674,7 @@ const T = {
       }),
     );
   },
-  async dungeon(k, cls = 'bow', mode = 'walk', part = '0123') {
+  async dungeon(k, cls = 'bow', mode = 'walk', part = '0123', kit = '') {
     const real = mode === 'real',
       // dungeon:snow:bow:boss:0.93 のように書くと、よけるのがうまい人で、ボスの強さを測れる
       dodge = part.includes('.') ? +part : 0.75;
@@ -2697,9 +2697,12 @@ const T = {
         volcano: [25, 5, 4, 5, 4],
         castle: [28, 5, 8, 5, 7],
       }[k],
+      // dungeon:snow:bow:boss:0.75:17,6,2 のように書くと、レベル17、回復薬6個、エーテル2個で挑む
+      [lv = L[0], pots = 14, ethers = 10] = kit ? kit.split(',').map(Number) : [],
       p = await join('Dan' + k, MD.warps.town);
     await begin(p);
     await tp(p, MD.warps.town);
+    L[0] = lv;
     setup(p, cls, ...L);
     const d = P(p).d;
     d.main = k === 'castle' ? STEP.ZEPHYR : k === 'forest' ? STEP.FOREST : STEP.LIGHTS;
@@ -2709,8 +2712,8 @@ const T = {
         WD().lights[q] = 1;
       }
     }
-    give(p, k === 'forest' ? 'potion_s' : k === 'desert' || k === 'snow' ? 'potion_m' : 'potion_l', 14);
-    give(p, 'ether_s', 10);
+    give(p, k === 'forest' ? 'potion_s' : k === 'desert' || k === 'snow' ? 'potion_m' : 'potion_l', pots);
+    give(p, 'ether_s', ethers);
     const D = DG[k],
       M = MD.dungeons[k];
     log('開始', k, cls, 'Lv' + d.lv, S(p));
