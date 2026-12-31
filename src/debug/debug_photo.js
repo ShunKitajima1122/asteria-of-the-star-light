@@ -10,7 +10,7 @@ import { alive } from './core/combat.js';
 const KEY = 'aster:photo';
 const views = ['今の視点', '背後から', '正面から', '高い所から', 'ボスと向き合う', '保存した構図'];
 const times = [null, 23000, 1000, 6000, 12500, 18000];
-const stopTags = [
+export const stopTags = [
   'sky',
   'spawner',
   'hud',

@@ -2,6 +2,7 @@
 //   確認用のワールド(npm run build -- --trial 印)にだけ入る。配布用のワールドには、このフォルダーごと入らない
 //   作るときに src/scripts と同じ所へ置かれるので、import は src/scripts から見た場所で書く
 import { installPhotos, photoMenu, takingPhoto } from './debug_photo.js';
+import { installReplay, replayMenu } from './debug_replay.js';
 import { world } from '@minecraft/server';
 import MD from './data/mapdata.js';
 import { CLASSES, SKILL_MAX } from './data/classes.js';
@@ -601,6 +602,7 @@ export async function openDebug(p) {
         { t: '頼みごと', i: 'm_talk', f: () => subs(p) },
         { t: '星のかけらと宝箱', i: 'm_star', f: () => finds(p) },
         { t: '街の時', i: 'm_bed', f: () => hours(p) },
+        { t: '自動プレイ観戦', i: 'm_map', f: () => replayMenu(p) },
         { t: takingPhoto() ? '撮影を終える' : '撮影モード', i: 'm_map', f: () => photoMenu(p) },
         {
           t: '職業を変える',
@@ -638,6 +640,7 @@ function tick() {
 /** 手帳にボタンを足して、動かし始める */
 export function start() {
   installPhotos();
+  installReplay();
   extra.push(p => ({ t: 'デバッグ', i: 'm_gear', f: () => openDebug(p) }));
   every(10, tick, 'debug');
 }

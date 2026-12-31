@@ -91,7 +91,7 @@ await Promise.all([
   // デバッグの画面(src/debug)と試験の台本は、配る物に入れない
   item('配布用のパックに、確認用の物が入っていないか', () => {
     const { entry } = readJson(path.join(BP, 'manifest.json')).modules.find(m => m.type === 'script'),
-      bad = walk(BP).filter(f => /debug|test/i.test(f));
+      bad = [...walk(BP).filter(f => /debug|test|replay/i.test(f)), ...walk(RP).filter(f => /replay/i.test(f))];
     if (entry !== 'scripts/main.js') bad.push(`入口が ${entry}`);
     return bad.map(t => `${t}(generator/packs.mjs)`);
   }),

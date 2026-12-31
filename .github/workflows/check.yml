@@ -166,8 +166,9 @@ jobs:
           SHARD: ${{ matrix.part }}
         run: |
           read -r -a tests <<< "$TESTS"
-          npm test -- "${tests[@]}" --shard "$SHARD" --jobs 3
+          mkdir -p build/test
           git rev-parse HEAD > build/test/revision.txt
+          npm test -- "${tests[@]}" --shard "$SHARD" --jobs 3
       - name: 試験の結果と戦闘記録
         if: always()
         uses: actions/upload-artifact@v7
@@ -176,6 +177,7 @@ jobs:
           path: |
             build/test/result.json
             build/test/revision.txt
+            build/test/replays
           retention-days: 7
           if-no-files-found: error
           overwrite: true
@@ -186,6 +188,41 @@ jobs:
           name: play-log-${{ strategy.job-index }}
           overwrite: true
           path: build/test/logs
+          retention-days: 7
+
+  replay:
+    name: 観戦用ワールド
+    needs: [build, play]
+    # 失敗した戦いも手帳から見直せるようにする。通常の点検結果は変えない。
+    if: ${{ !cancelled() && github.event.repository.fork == false && needs.build.outputs.play == 'true' && contains(needs.build.outputs.tests, 'boss-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: result-*
+          path: build/parts
+      - name: 今回記録した戦いを手帳に入れる
+        run: |
+          mkdir -p build/replays
+          for part in build/parts/result-*; do
+            [[ -d "$part/replays" ]] || continue
+            [[ "$(cat "$part/revision.txt")" == "$GITHUB_SHA" ]]
+            cp "$part"/replays/*.json.gz build/replays/
+          done
+          compgen -G 'build/replays/*.json.gz' > /dev/null
+          npm run build -- --trial "Replay-${GITHUB_SHA::7}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: replay-world
+          path: dist/Asteria-Replay-*.mcworld
+          if-no-files-found: error
           retention-days: 7
 
   result:

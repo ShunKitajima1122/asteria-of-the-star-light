@@ -22,6 +22,7 @@ import {
 import { banner, tell } from '../core/screen.js';
 import {
   hazard,
+  probe,
   shock,
   shoot,
   sweep,
@@ -52,7 +53,11 @@ export const RUN = 0.28,
   START = 1.2,
   LAND = 10;
 export const loc = B => B.f.e.location;
-export const anim = (B, a) => safe(() => B.f.e.playAnimation('animation.aster.' + a, { blendOutTime: 0.2 }));
+export const anim = (B, a) =>
+  safe(() => {
+    B.f.e.playAnimation('animation.aster.' + a, { blendOutTime: 0.2 });
+    probe.motion?.(a);
+  });
 /** 動きが始まってから、振りおろす・突き出すなどの瞬間までの長さ(ティック)。generator/art/anims.mjs に合わせる */
 const PEAK = { slam: 22, swing: 15, thrust: 17, lunge: 12, breath: 18 };
 /** 動きの、振りおろす瞬間などが t ティック後に来るように始める。予兆の長さと同じ数を渡す */
@@ -453,6 +458,7 @@ export function* tired(B, n, mod = 1.3) {
 }
 /** 大技の前の、大きな知らせ。t は中央の見出し、sub はその下の文 */
 export const alarm = (B, t, sub) => {
+  probe.alarm?.(t, sub);
   for (const p of inA(B)) banner(p, `§6${t}`, `§e${sub}`, 46, 3, 8);
 };
 export const say = (B, t) => {

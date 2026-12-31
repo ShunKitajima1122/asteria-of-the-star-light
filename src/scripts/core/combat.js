@@ -526,8 +526,8 @@ export function inside(s, p) {
   return false;
 }
 /** area(場所) が偽を返す所には、描かない */
-export function telegraph(s, t, c, area) {
-  const f = (l, r) => fx.tele(l, r, t, c);
+export function telegraph(s, t, c, area, draw = fx.tele) {
+  const f = (l, r) => draw(l, r, t, c);
   if (s.k === 'circle') f(s.l, s.r);
   else if (s.k === 'ring') {
     const m = (s.r0 + s.r1) / 2,
@@ -552,7 +552,7 @@ export function telegraph(s, t, c, area) {
   }
 }
 /** 攻撃の控え。自動プレイの試験(src/test)と、仕様書の表を作る道具(tools/docs)が、関数を入れて使う */
-export const probe = { hazard: null, shock: null, sweep: null, shot: null, hurt: null };
+export const probe = { hazard: null, shock: null, sweep: null, shot: null, hurt: null, motion: null, alarm: null };
 /** src の攻撃を shape の範囲へ delay tick 後に当てる。src.due に、出した攻撃がすべて当たり終わる時を控える */
 export function hazard(src, shape, delay, mult, o = {}) {
   src.due = Math.max(src.due ?? 0, now() + delay);
@@ -574,7 +574,7 @@ export function hazard(src, shape, delay, mult, o = {}) {
 }
 /** 広がる衝撃波。通りすぎる瞬間に地面にいると当たる(ジャンプでよける)。o.stop が真を返すと、途中で消える */
 export function shock(src, l, max, speed, mult, o = {}) {
-  probe.shock?.(l, max, speed, mult, o.stop);
+  probe.shock?.(l, max, speed, mult, o.stop, o.color);
   let r = 1;
   const hit = new Set();
   const id = system.runInterval(() => {
@@ -609,7 +609,7 @@ export function shock(src, l, max, speed, mult, o = {}) {
  *   a0: はじめの向き(度)  turn: 1ティックに回る角度  warn: 予兆の長さ  life: 回る長さ  w: 左右の幅
  *   o.area: 光を出す所を選ぶ関数。ボスの間の外には出さない */
 export function sweep(src, l, { n, len, w, a0, turn, warn, life }, mult, o = {}) {
-  probe.sweep?.({ l, n, len, w, a0, turn, warn, life }, mult);
+  probe.sweep?.({ l, n, len, w, a0, turn, warn, life }, mult, o.color);
   const arms = a => Array.from({ length: n }, (_, i) => rotY({ x: 1, z: 0 }, a + (i * 360) / n)),
     hit = new Map(),
     dots = (a, step, size, sec) => {
