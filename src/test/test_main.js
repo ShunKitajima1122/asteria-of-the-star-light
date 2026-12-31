@@ -4,6 +4,7 @@ import * as mc from '@minecraft/server';
 import * as gt from '@minecraft/server-gametest';
 import cfg from './test_cfg.js';
 import { battleMeter } from './test_battle.js';
+import { recordBattle, action } from './test_replay.js';
 import MD from './data/mapdata.js';
 import { auto } from './core/ui.js';
 import { P, WD, save, renew } from './core/store.js';
@@ -28,7 +29,7 @@ import { STARS, STAR_LATER } from './data/stars.js';
 import { TIMES, NIGHT, LIGHTS, LIGHT_IDS, CHEST_LOOT, CHEST_FIXED } from './data/world.js';
 import { S, hpR, hpC, full, refresh, give, count, gainExp, need, hp } from './core/stats.js';
 import { DG } from './systems/dungeon.js';
-import { entOf, touch, syncEntities, undefine, has } from './systems/entities.js';
+import { DV, entOf, touch, syncEntities, undefine, has, litOf } from './systems/entities.js';
 import { residents, whereIs } from './core/where.js';
 import { phase, turnTo, pass, stage, detain } from './systems/life.js';
 import { happened, mark, choose, flames } from './systems/town.js';
@@ -117,6 +118,7 @@ const signals = id => {
 const lateness = (sounds, beats) => sounds.map(s => s.t - Math.max(...beats.filter(t => t <= s.t)));
 const took = { skill: 0, melee: 0, n: 0, max: 0, dark: 0, back: 0, by: new Map() };
 probe.hurt = (p, d, k, m, f) => {
+  action('hit', Math.round(d), f?.type);
   took[k] += d;
   took.n++;
   took.max = Math.max(took.max, d / S(p).maxHp);
@@ -166,7 +168,8 @@ probe.hazard = (s, d, m) => {
 };
 /** 広がる衝撃波 */
 const shocks = [];
-probe.shock = (l, max, speed, m, stop) => {
+probe.shock = (l, max, speed, m, stop, color) => {
+  action('shock', l, max, speed, color ?? 'orange');
   if (m) shocks.push({ l, max, speed, t0: now(), stop });
 };
 /** n ティックあとに l を通る衝撃波。広がりきった物と、途中で消えた物は捨てる(core/combat.js の shock) */
@@ -180,7 +183,10 @@ const rolling = (l, n) => {
 };
 /** 床をなぎ払う光。いちばん新しい1つ */
 let beam = null;
-probe.sweep = o => (beam = { ...o, t0: now() });
+probe.sweep = (o, m, color) => {
+  action('sweep', o, color ?? 'purple');
+  beam = { ...o, t0: now() };
+};
 /** 光が n ティックあとに l を通るなら、光の回る向きを返す */
 const swept = (l, n) => {
   const b = beam,
@@ -366,6 +372,7 @@ function bot(p, o = {}) {
   if (!passes(known, l, { x: 0, z: 0 }, 0)) {
     const { d, n } = wayOut(known, l, o.A, o.lava, stay);
     run(round(l, d, n + 0.8, o.lava));
+    action('evade');
     B.walk = t;
     return f;
   }
@@ -398,6 +405,7 @@ function bot(p, o = {}) {
       if (mel && k !== 'oath' && dd > reach + 1) continue;
       if (k === 'frost' && dd > 5) continue;
       if (cast(p, k)) {
+        action('cast', k);
         B.sk = t + 14;
         break;
       }
@@ -434,6 +442,7 @@ function bot(p, o = {}) {
       if (t - B.atk >= 11) {
         B.atk = t;
         p.attackEntity(f.e);
+        action('strike');
       }
     }
   } else {
@@ -1038,6 +1047,154 @@ const T = {
       ok(w.getTimeOfDay() === TIMES[0] && !w.gameRules.doDayLightCycle, '空も、はじめの真夜中に戻る', w.getTimeOfDay());
     }
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  async replay() {
+    await area('t', -24, -24, 24, 40);
+    await wait(20);
+    const { startReplay, adjustReplay, finishReplay, installReplay, watching, replayMenu } =
+      await import('./debug_replay.js');
+    const { default: records } = await import('./debug_records.js');
+    const { suspended } = await import('./core/util.js');
+    const p = await join('Replay', MD.warps.town);
+    await begin(p);
+    await tp(p, MD.warps.town);
+    setup(p, 'bow', 10, 3, 1, 2, 0);
+    installReplay();
+    const d = P(p).d,
+      before = p.location,
+      gold = d.gold,
+      exp = d.exp,
+      main = d.main,
+      record = records[0];
+    ok(record.ticks === 1032 && record.read().frames.length === 517, 'フェンリスの見本は撃破までの51.6秒');
+    pf(/フェンリス/, /見本/);
+    fill = () => [0, 2, 0];
+    try {
+      ok((await replayMenu(p)) === 'end', '手帳から観戦');
+      fill = null;
+      ok(!!(await until(() => watching()?.ready, 180)), '舞台を読み込む');
+      const s = watching();
+      if (!s) return;
+      ok(
+        p.getGameMode() === mc.GameMode.Spectator && suspended.has('dungeon') && !DG.snow.boss,
+        '通常のボスを呼ばずに観戦',
+      );
+      ok(!startReplay(p, record), '観戦を重ねない');
+      await wait(8);
+      ok(s.actors.get('self')?.isValid && s.actors.get('boss')?.isValid, '両方の姿がある', [...s.actors.keys()]);
+      adjustReplay(s, 2, 0.5, 670, true);
+      await wait(6);
+      ok(
+        s.time === 670 && s.active.length >= 5 && [...s.actors.keys()].filter(k => k.startsWith('prop')).length === 4,
+        '吹雪の予兆と氷の柱4本で止まる',
+        [s.time, s.active.length, [...s.actors.keys()]],
+      );
+      const l = s.actors.get('self')?.location;
+      ok(l && Math.hypot(l.x - 123.97, l.z + 184.4) < 0.15, '記録どおり氷柱の陰にいる', l);
+      ok(s.active.filter(e => e[1] === 'effect' && e[3] === 'rune').length === 4, '吹雪で柱の陰に四つの光');
+      adjustReplay(s, 1, 0.5, 48, false);
+      await wait(8);
+      ok(
+        Math.abs(s.time - 52) <= 1 && !s.actors.has('self') && s.actors.has('boss'),
+        '巻き戻し、一人称、半分の速さ',
+        s.time,
+      );
+      adjustReplay(s, 3, 2, 100, false);
+      await wait(8);
+      ok(Math.abs(s.time - 116) <= 2 && !s.actors.has('boss') && s.actors.has('self'), 'ボスの目と倍速', s.time);
+      adjustReplay(s, 4, 1, 400, false);
+      await wait(6);
+      ok(watching() === s && s.actors.has('boss'), '自由視点');
+      adjustReplay(s, 2, 2, 1028, false);
+      await wait(50);
+      ok(!watching() && !s.actors.size && !suspended.size, '最後まで再生し、個体と停止を片付ける');
+      ok(
+        p.getGameMode() === mc.GameMode.Adventure && hd(p.location, before) < 1 && !P(p).scene,
+        '上空視点で最後まで見ると観戦前の場所とモードに戻る',
+      );
+      for (const other of records.slice(1)) {
+        const t = Math.floor(other.ticks / 2);
+        if (!ok(startReplay(p, other, 2, 2, t), '戦闘記録を開く', [other.k, other.cls])) break;
+        await until(() => watching()?.ready, 180);
+        await wait(5);
+        const q = watching();
+        ok(q?.ready && q.actors.has('boss') && q.actors.has('self'), '両者を配置する', [other.k, other.cls, t]);
+        if (q && other.clip) {
+          const lamps = () => q.room.lamps.map((_, i) => q.actors.get('lamp' + i) ?? q.lamps[i]);
+          const state = () =>
+            lamps()
+              .map((e, i) => (q.lamps[i] ? q.lit[i] : e?.getProperty('aster:lit')))
+              .join('');
+          const lit = q.room.lamps.map((_, i) => litOf('dl_' + i)).join('');
+          ok(
+            lamps().length === 4 &&
+              lamps().every(
+                (e, i) =>
+                  e?.isValid && e.getProperty('aster:v') === DV.darklamp && d3(e.location, q.room.lamps[i]) < 0.1,
+              ),
+            '星の灯籠が四か所にある',
+          );
+          adjustReplay(q, 2, 0.25, 248, true);
+          await wait(8);
+          const warning = q.active.find(e => e[1] === 'dots' && e[3] === 'red');
+          ok(
+            warning?.[4].length === 81 &&
+              q.drawn.has(warning) &&
+              q.active.some(e => e[1] === 'alarm' && e[3] === '夜の牙'),
+            '夜の牙の床の光と警告が途中からでも見える',
+          );
+          const tooth = [...q.actors.entries()].find(([key]) => key.startsWith('prop'))?.[1];
+          const age = tooth?.getProperty('aster:age');
+          await wait(8);
+          ok(
+            age > 0 && age < tooth.getProperty('aster:wait') * 4 && age === tooth.getProperty('aster:age'),
+            '一時停止中は牙が飛び出さない',
+          );
+          for (const [time, expected] of [
+            [350, '0000'],
+            [370, '0100'],
+            [620, '1111'],
+            [350, '0000'],
+          ]) {
+            adjustReplay(q, 0, 1, time, true);
+            await wait(5);
+            ok(state() === expected && !q.active.includes(warning), '消灯・点灯・巻き戻し ' + expected, state());
+          }
+          const temp = lamps().filter(e => e?.typeId === 'aster:replay_lamp');
+          finishReplay();
+          await wait(3);
+          ok(
+            temp.every(e => !e.isValid) && lit === q.room.lamps.map((_, i) => litOf('dl_' + i)).join(''),
+            '観戦の灯籠だけが消え、本編は変わらない',
+          );
+          continue;
+        }
+        if (q) {
+          adjustReplay(q, 0, 1, Math.max(0, other.ticks - 20), false);
+          await wait(8);
+        }
+        finishReplay();
+        await wait(3);
+      }
+      ok(startReplay(p, record, 2, 1, 450), '再度開始');
+      await wait(10);
+    } finally {
+      fill = null;
+      finishReplay();
+    }
+    await wait(6);
+    ok(
+      p.getGameMode() === mc.GameMode.Adventure &&
+        hd(p.location, before) < 1 &&
+        !p.getDynamicProperty('aster:replayReturn') &&
+        !P(p).scene,
+      '途中終了でも元の場所とモードへ戻る',
+      p.location,
+    );
+    ok(
+      gold === d.gold && exp === d.exp && main === d.main && !DG.snow.beaten[4] && !DG.snow.boss,
+      '所持金・経験値・物語・撃破は変わらない',
+    );
   },
   /** 撮影を終えたとき、元の時刻と装備に戻る。記録に仮の装備は残さない */
   async photo() {
@@ -2531,6 +2688,7 @@ const T = {
         return void (await T.moves(p, D.boss, L, part));
       }
       const t1 = now();
+      let recording = recordBattle(p, k, i, mode, R.boss, log);
       const meter = battleMeter(mode, n, () => ({
         tick: now(),
         cls,
@@ -2593,7 +2751,9 @@ const T = {
       while (!D.beaten[i] && now() - t1 < 20 * (i === 5 ? 420 : 150)) {
         // 2ティックごとに、次の判断や薬の使用よりも先に撃破を調べる。
         meter.observe(D.boss);
+        recording?.sample(D.boss);
         if (mode === 'nox1' && D.boss?.type === 'boss_nox2') {
+          recording?.close(true);
           sys.clearRun(watch);
           const battle = measure(true);
           ok(true, '第一形態を倒す', { sec: battle?.ticks / 20, 挑戦: tries, 薬: battle?.potions });
@@ -2614,6 +2774,8 @@ const T = {
           });
         }
         if (d.dead > dd) {
+          recording?.close(false);
+          recording = null;
           dd = d.dead;
           tries++;
           log('  倒れた', {
@@ -2633,9 +2795,11 @@ const T = {
           give(p, 'potion_l', 4);
           await tp(p, R.arrive ?? add(R.boss, { x: 0, z: 1 }, 6));
           await until(() => D.boss && !D.boss.scene, 500);
+          recording = recordBattle(p, k, i, mode, R.boss, log);
         }
       }
       sys.clearRun(watch);
+      recording?.close(!!D.beaten[i]);
       const battle = measure(D.beaten[i]);
       ok(D.beaten[i], `ボス ${n} 撃破`, {
         sec: battle?.ticks / 20,
