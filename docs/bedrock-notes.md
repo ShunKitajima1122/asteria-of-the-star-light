@@ -61,6 +61,11 @@ Minecraft 1.26.71と `@minecraft/server` 2.12.0で、実際に測って分かっ
 ## 戦い
 
 - `beforeEvents.entityHurt` の中で読む体力（`currentValue`）は、**元のダメージをすでに引いた値**です。元の体力は `currentValue + 変更する前の damage` で求めます。
+- 弓のように「押している間」と「離したとき」を分けたい道具には、`minecraft:use_modifiers` の `use_duration` に長い時間（秒）を書きます。書かないと、押した合図しか届きません。公式サーバーでシミュレートプレイヤーに使わせると、次の順に届きました。
+  - 押したとき: `itemUse`、`itemStartUse`
+  - 離したとき: `itemReleaseUse`、`itemStopUse`
+  - 途中で枠を替えたとき: `itemStopUse` だけ
+  - ブロックに向けて `useItemInSlotOnBlock` で使わせると、`itemStartUse` は届きません。人が手の届くブロックへ向けて押したときに届くかは、実際のゲームではまだ確かめていません。届かなくても放てるように、`itemUse` のあとで引きはじめ、いっぱいになったら、ひとりでに放ちます（`systems/skills.js` の `draw` の `auto`）。
 - 落ちて傷つくのは、3段半からです。公式サーバーで測ると、歩いて3段落ちても傷つかず、3.5段で1、4.1段で2でした。跳んでから落ちると、跳んだ高さの分も足されます。
 - 本体の弾（`minecraft:shooter`）は、当たった通知が来ても、`entityHurt` を取り消して自前のダメージに置きかえると、ダメージが入りませんでした。弾はスクリプトで飛ばしています（`core/combat.js` の `shoot`）。本体の弾は、敵に間合いをとらせるためだけに撃たせ、出た瞬間に消しています。
 - `applyKnockback` で人を押すと、それまでの速さが半分になり、横の強さの0.4倍の速さが足されます。強さ1で、合わせて0.88マス動きます。シミュレートプレイヤーを公式サーバーで押して測りました（`npm test -- measure-push`）。流砂などの引き寄せる強さは、この値から決めています（`bosses/common.js` の `pull`）。
