@@ -82,7 +82,7 @@ const PULL = r => (r.gale > now() ? 12 : 20);
 /** これより早く離すと、放てない */
 const PULL_MIN = 5;
 /** いっぱいまで引いた矢の威力(攻撃力の倍率) */
-export const ARROW = 2.7;
+export const ARROW = 3.0;
 /** いま引いている割合(0から1)。引いていなければ0 */
 export const pulled = r => (r.pull ? Math.min(1, (now() - r.pull) / PULL(r)) : 0);
 /** 引きはじめる。auto は、離した合図が届かない引き方。いっぱいになったら、ひとりでに放つ */
@@ -132,10 +132,11 @@ export function loose(p) {
     color: g ? 'green' : 'cyan',
     size: 0.14 + 0.1 * w,
     r: 0.3,
-    pierce: k >= 1, // いっぱいまで引いた矢は、敵を貫く。続けては放てないので、群れにも戦えるように
+    // いっぱいまで引いた矢は、敵を貫いて押し返す。よけて走ると引きがゆるみ、続けては放てないので、群れに囲まれやすい
+    pierce: k >= 1,
     target: aim(p, 28, 9),
     homing: 0.16,
-    onHit: f => strike(p, f, ARROW * w, { kb: 0.15 + 0.5 * w }),
+    onHit: f => strike(p, f, ARROW * w, { kb: 0.2 + 1.2 * w }),
   });
   snd('random.bow', p.location, 0.3 + 0.3 * w, 0.8 + 0.4 * w);
   anim(p, 'p_shoot');

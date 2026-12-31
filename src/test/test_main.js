@@ -2576,6 +2576,36 @@ const T = {
     );
     ok(stopped.手前 > 0 && !stopped.うしろ, '引ききらない矢は、手前の敵で止まる', stopped);
     removeFoe(g);
+    // 足を止めた敵に当てて、押し返した長さを測る
+    const push = async n => {
+      const at = { x: f.e.location.x, z: p.location.z + 4 },
+        m = spawnFoe('goblin', { ...at, y: d0().getTopmostBlock(at).y + 1 }, { quiet: true });
+      m.maxHp = 1e6;
+      m.e.addEffect('slowness', 200, { amplifier: 9, showParticles: false });
+      r.invul = now() + 100;
+      await wait(6);
+      sweepField();
+      // 足もとを狙うと、遅い矢は、手前の地面に当たることがある
+      p.lookAtLocation(up(m.e.location, 0.8));
+      p.useItemInSlot(0);
+      await wait(n);
+      sweepField();
+      const from = { ...m.e.location };
+      p.stopUsingItem();
+      let most = 0;
+      for (let i = 0; i < 16; i++) {
+        await wait(1);
+        most = Math.max(most, hd(m.e.location, from));
+      }
+      removeFoe(m);
+      return +most.toFixed(2);
+    };
+    const pushed = [await push(22), await push(10)];
+    ok(
+      pushed[0] > 2 && pushed[1] > 0.5 && pushed[1] < pushed[0] * 0.75,
+      '矢は敵を押し返す。いっぱいまで引くと、大きく押し返す',
+      pushed,
+    );
     const swap = await shot(async () => {
       p.useItemInSlot(0);
       await wait(22);
@@ -2803,7 +2833,8 @@ const T = {
       await walk({ ...fl(R) });
       await wait(14);
       const t0 = now(),
-        b0 = P(p).B?.pot ?? 0;
+        b0 = P(p).B?.pot ?? 0,
+        h0 = took.skill + took.melee;
       if (R.kind === 'fight' || R.kind === 'crystal') {
         ok(
           (await kills(p, () => D.open.has(i) || d.dead > dead0, 3600, { range: 40, home: fl(R) })) && D.open.has(i),
@@ -2812,6 +2843,7 @@ const T = {
             sec: (now() - t0) / 20,
             hp: +hpR(p).toFixed(2),
             pot: (P(p).B?.pot ?? 0) - b0,
+            被害: +((took.skill + took.melee - h0) / S(p).maxHp).toFixed(2),
             dead: d.dead - dead0,
             lv: d.lv,
           },
