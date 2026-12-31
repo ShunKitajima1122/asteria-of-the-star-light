@@ -30,6 +30,7 @@ import G from '../data/glyph.js';
 import { gearSync } from './gear.js';
 import { rematch } from './dungeon.js';
 import { pass, phase } from './life.js';
+import { hudSet } from './story.js';
 import { PHASES } from '../data/life.js';
 const D = p => P(p).d,
   wallet = d => `${G.gold} 所持金 §e${fmt(d.gold)}G§r`;
@@ -525,6 +526,7 @@ export function setClass(p, c) {
   refresh(p);
   full(p);
   gearSync(p, true);
+  hudSet(p, false); // 本体のハートは、職業が決まって、HPの目盛りが出るまでの代わり
   save(p);
   psnd(p, 'random.totem', 0.5, 1.3);
   fx.beam(p.location, 'gold', 5, 1.2, 1.4);

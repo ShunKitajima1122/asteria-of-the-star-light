@@ -877,6 +877,7 @@ const T = {
     log('interact', it);
     await until(() => P(p).d.main === STEP.FIRST, 200);
     ok(P(p).d.cls === 'sword' && P(p).d.main === STEP.FIRST, '職業を選び、次の目的へ', [P(p).d.cls, P(p).d.main]);
+    ok(p.onScreenDisplay.isForcedHidden(mc.HudElement.Health), '職業を選ぶと、本体のハートは隠れる');
     const tale = read.map(plain).join();
     ok(tale.includes('星喰いノクス') && tale.includes('夜のまま'), '演出を飛ばしても、トモリが常夜の由来を話す');
     await wait(10);
