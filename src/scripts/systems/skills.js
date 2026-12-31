@@ -180,6 +180,8 @@ export function guard(p) {
 const buff = (p, k, n) => {
   P(p)[k] = now() + n;
 };
+/** スキルの段階を、初めから何回上げたか。威力のないスキルは、これで効果を伸ばす */
+const raised = (p, id) => (P(p).d.sk[id] ?? 1) - 1;
 const party = (p, r) =>
   players().filter(q => q.dimension.id === p.dimension.id && d3(q.location, p.location) <= r && P(q).d.cls && !P(q).ko);
 const DO = {
@@ -217,7 +219,7 @@ const DO = {
     snd('beacon.activate', p.location, 1, 1.4);
     for (const q of party(p, 8)) {
       buff(q, 'oath', 160);
-      heal(q, S(q).maxHp * 0.15);
+      heal(q, S(q).maxHp * (0.15 + 0.02 * raised(p, 'oath')));
       fx.rune(q.location, 2, 'gold', 2);
       fx.burst('rise', up(q.location, 0.4), 'gold', 14, 0.8);
     }
@@ -290,8 +292,9 @@ const DO = {
     anim(p, 'p_shoot');
   },
   gale(p) {
-    buff(p, 'gale', 200);
-    p.addEffect('speed', 200, { amplifier: 1, showParticles: false });
+    const n = 200 + 10 * raised(p, 'gale');
+    buff(p, 'gale', n);
+    p.addEffect('speed', n, { amplifier: 1, showParticles: false });
     snd('mob.phantom.swoop', p.location, 0.8, 1.5);
     fx.wave(p.location, 3, 'green', 0.5);
     fx.burst('leaves', up(p.location, 1), 'green', 24, 1);
@@ -363,7 +366,7 @@ const DO = {
   heal(p) {
     anim(p, 'p_cast');
     for (const q of party(p, 10)) {
-      heal(q, S(q).maxHp * (0.35 + 0.03 * ((P(p).d.sk.heal ?? 1) - 1)));
+      heal(q, S(q).maxHp * (0.35 + 0.03 * raised(p, 'heal')));
       fx.beam(q.location, 'green', 3, 1, 1);
       fx.burst('rise', up(q.location, 0.3), 'green', 18, 0.8);
     }

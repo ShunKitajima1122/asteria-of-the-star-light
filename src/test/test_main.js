@@ -2582,7 +2582,6 @@ const T = {
         m = spawnFoe('goblin', { ...at, y: d0().getTopmostBlock(at).y + 1 }, { quiet: true });
       m.maxHp = 1e6;
       m.e.addEffect('slowness', 200, { amplifier: 9, showParticles: false });
-      r.invul = now() + 100;
       await wait(6);
       sweepField();
       // 足もとを狙うと、遅い矢は、手前の地面に当たることがある
@@ -2705,7 +2704,28 @@ const T = {
             strong,
           ]);
         }
-        // 3. 1分間、使えるときに、いつもスキルと通常攻撃を使う
+        // 3. 威力のないスキルは、回復する量か、続く時間が伸びる
+        for (const k of ks.filter(k => !SKILLS[k].pow)) {
+          const gain = async lv => {
+            d.sk[k] = lv;
+            r.cd[k] = r.oath = r.gale = 0;
+            d.mp = most;
+            hpC(p).setCurrentValue(hpC(p).effectiveMax * 0.3);
+            await wait(2);
+            const a = hpR(p);
+            cast(p, k);
+            return [+(hpR(p) - a).toFixed(3), Math.max(r.oath, r.gale, now()) - now()];
+          };
+          const got = [await gain(1), await gain(5), await gain(SKILL_MAX)];
+          ok(
+            [0, 1].every(i => got[i + 1].some((v, j) => v > got[i][j] * 1.1)),
+            `${SKILLS[k].name}は、段階を上げると、効果が伸びる`,
+            got,
+          );
+          d.sk[k] = 1;
+        }
+        r.oath = r.gale = 0;
+        // 4. 1分間、使えるときに、いつもスキルと通常攻撃を使う
         full(p);
         for (const k of ks) r.cd[k] = 0;
         let short = 0,
