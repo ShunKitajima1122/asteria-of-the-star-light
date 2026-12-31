@@ -152,20 +152,19 @@ export function consume(p, id) {
   }
   const fh = hpR(p) >= 0.999,
     fm = r.d.mp >= s.maxMp - 0.5;
-  if (I.hp && I.mp ? fh && fm : I.hp ? fh : I.mp ? fm : false) {
+  if (I.buff ? false : I.hp && I.mp ? fh && fm : I.hp ? fh : I.mp ? fm : false) {
     say(p, `§7${I.mp && !I.hp ? 'MP' : 'HP'}は満タンだ`);
     return false;
   }
   if (!take(p, id)) return false;
   r.cd.item = t + 20;
-  if (I.hp) heal(p, s.maxHp * I.hp + (I.flat ?? 0));
-  if (I.mp) mp(p, s.maxMp * I.mp);
+  if (I.hp) heal(p, I.hp);
+  if (I.mp) mp(p, I.mp);
   if (I.buff) {
     r.bento = t + I.buff * 20;
-    heal(p, s.maxHp * 0.2);
     tell(p, '§eおなかが満ちて、力がわいてきた! §73分間、攻撃力+10%・HPの自然回復量アップ');
   }
-  if (I.hp || I.buff) DG[r.dg]?.boss?.sip?.(p);
+  if (I.hp) DG[r.dg]?.boss?.sip?.(p);
   r.poison = null;
   psnd(p, I.buff ? 'random.eat' : 'random.drink', 0.8, 1.1);
   fx.burst('rise', up(p.location, 0.4), I.mp && !I.hp ? 'blue' : I.buff ? 'gold' : 'green', 14, 0.7);

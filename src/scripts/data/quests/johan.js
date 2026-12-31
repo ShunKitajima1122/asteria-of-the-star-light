@@ -26,5 +26,5 @@ export const quest = {
       ],
     ],
   ],
-  reward: { gold: 900, exp: 1200, items: [['potion_l', 1]] },
+  reward: { gold: 900, exp: 1200, items: [['potion_m', 1]] },
 };

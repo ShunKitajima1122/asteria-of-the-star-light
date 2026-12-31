@@ -26,5 +26,5 @@ export const quest = {
     ],
     ['dawn', 'そうかい、そう言ってたかい。……ふふ。\n帰ってくる時分が分かるってのは、いいもんだねえ。ありがとう。'],
   ],
-  reward: { gold: 120, exp: 160, items: [['potion_m', 1]] },
+  reward: { gold: 120, exp: 160, items: [['potion_s', 1]] },
 };

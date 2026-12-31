@@ -167,23 +167,24 @@ export const DUNGEONS = {
   },
 };
 /** 宝箱の中身: 段階ごと。道具は、items=野外の宝箱 deep=迷宮の宝箱。お金と素材は、宝箱の n(何個分か)だけ掛けて渡す。固定の装飾品は CHEST_FIXED
- *   回復薬とエーテルは、物語を進めるだけで余らない数にする。もらえる数の合計は tools/check/gifts.mjs が調べる
+ *   道具は [鍵, 数, 入っている割合]。割合を省くと、かならず入っている。回復薬とエーテルは、入っていないことのほうが多い
+ *   もらえる数の合計は tools/check/gifts.mjs が調べる
  *   灯守べんとうは入れない。人の手で作られ、人から人へ渡る物なので、店・頼みごと・本編のお礼でだけ手に入る */
 export const CHEST_LOOT = [
   {
     gold: [30, 60],
     items: [
-      ['potion_s', 1],
+      ['potion_s', 1, 0.3],
       ['feather', 1],
     ],
     mats: [['gel', 3]],
   },
   {
     gold: [80, 140],
-    items: [['potion_s', 1]],
+    items: [['potion_s', 1, 0.3]],
     deep: [
-      ['potion_s', 2],
-      ['ether_s', 1],
+      ['potion_s', 1, 0.5],
+      ['ether_s', 1, 0.25],
     ],
     mats: [
       ['fang', 2],
@@ -194,13 +195,13 @@ export const CHEST_LOOT = [
   {
     gold: [200, 320],
     items: [
-      ['potion_m', 1],
-      ['ether_s', 1],
+      ['potion_s', 1, 0.25],
+      ['ether_s', 1, 0.2],
       ['feather', 1],
     ],
     deep: [
-      ['potion_m', 1],
-      ['ether_s', 1],
+      ['potion_m', 1, 0.25],
+      ['ether_s', 1, 0.3],
       ['feather', 2],
     ],
     mats: [
@@ -210,10 +211,10 @@ export const CHEST_LOOT = [
   },
   {
     gold: [420, 600],
-    items: [['potion_m', 1]],
+    items: [['potion_s', 1, 0.25]],
     deep: [
-      ['potion_m', 2],
-      ['ether_m', 1],
+      ['potion_m', 1, 0.3],
+      ['ether_m', 1, 0.15],
     ],
     mats: [
       ['fur', 3],
@@ -222,10 +223,10 @@ export const CHEST_LOOT = [
   },
   {
     gold: [700, 1000],
-    items: [['ether_m', 1]],
+    items: [['ether_s', 1, 0.25]],
     deep: [
-      ['potion_l', 1],
-      ['ether_m', 1],
+      ['potion_l', 1, 0.15],
+      ['ether_m', 1, 0.2],
     ],
     mats: [
       ['scale', 3],
@@ -235,8 +236,8 @@ export const CHEST_LOOT = [
   {
     gold: [1100, 1600],
     deep: [
-      ['potion_l', 2],
-      ['elixir', 2],
+      ['potion_l', 1, 0.3],
+      ['elixir', 1, 0.1],
     ],
     mats: [['night', 3]],
   },

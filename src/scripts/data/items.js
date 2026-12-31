@@ -62,19 +62,22 @@ export const MATS = {
   ember: { name: '溶岩核', from: '火山の火の精・溶岩ゴーレム', sell: 66 },
   night: { name: '常夜の結晶', from: '常夜の城の魔物', sell: 90 },
 };
+// 道具。hp・mp=回復する量(割合ではない) need=この数だけ星灯が戻ると、店に並ぶ
+//   薬は、強い敵との戦いのために、お金をためて買う物。値段は、同じころに作る装備と見くらべて決める
 export const ITEMS = {
-  potion_s: { name: '回復薬', price: 25, hp: 0.3, flat: 40, stack: 16, desc: 'HPを30%+40 回復' },
-  potion_m: { name: '上回復薬', price: 90, hp: 0.55, flat: 80, stack: 16, need: 1, desc: 'HPを55%+80 回復' },
-  potion_l: { name: '特上回復薬', price: 240, hp: 0.85, flat: 150, stack: 16, need: 2, desc: 'HPを85%+150 回復' },
-  ether_s: { name: 'エーテル', price: 40, mp: 0.4, stack: 16, desc: 'MPを40%回復' },
-  ether_m: { name: '上エーテル', price: 140, mp: 0.8, stack: 16, need: 2, desc: 'MPを80%回復' },
-  elixir: { name: 'エリクサー', price: 900, hp: 1, mp: 1, flat: 0, stack: 8, need: 3, desc: 'HPとMPを全回復' },
+  potion_s: { name: '回復薬', price: 120, hp: 60, stack: 16, desc: 'HPを60回復' },
+  potion_m: { name: '上回復薬', price: 450, hp: 130, stack: 16, need: 1, desc: 'HPを130回復' },
+  potion_l: { name: '特上回復薬', price: 1400, hp: 250, stack: 16, need: 2, desc: 'HPを250回復' },
+  ether_s: { name: 'エーテル', price: 180, mp: 20, stack: 16, desc: 'MPを20回復' },
+  ether_m: { name: '上エーテル', price: 700, mp: 50, stack: 16, need: 2, desc: 'MPを50回復' },
+  elixir: { name: 'エリクサー', price: 5000, hp: 500, mp: 100, stack: 8, need: 3, desc: 'HPを500、MPを100回復' },
   bento: {
     name: '灯守べんとう',
-    price: 60,
+    price: 150,
+    hp: 40,
     stack: 8,
     buff: 180,
-    desc: 'HPを20%回復。3分間、攻撃力+10%・HPの自然回復量アップ',
+    desc: 'HPを40回復。3分間、攻撃力+10%・HPの自然回復量アップ',
     tip: 'HP回復。3分間、攻撃力アップ',
   },
   feather: {

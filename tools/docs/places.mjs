@@ -94,7 +94,9 @@ const loot = () =>
       i,
       `${l.gold.map(num).join('〜')}G`,
       join(l.mats.map(x => mat(...x))),
-      ...[l.items, l.deep].map(t => t && join(t.map(x => item(...x)))),
+      ...[l.items, l.deep].map(
+        t => t && join(t.map(([k, n, rate = 1]) => h`${item(k, n)}${rate < 1 ? `（${rate * 100}%）` : ''}`)),
+      ),
       join(
         uniq(
           MD.chests.filter(c => c.tier === i),

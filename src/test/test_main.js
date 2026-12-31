@@ -43,7 +43,7 @@ import { star, cast, cleave, pulled, relax } from './systems/skills.js';
 import { consume } from './systems/player.js';
 import { gearSync } from './systems/gear.js';
 import { skillsOf, CLASSES, SKILLS, SKILL_MAX, STAR_MP } from './data/classes.js';
-import { ACCS } from './data/items.js';
+import { ACCS, ITEMS } from './data/items.js';
 import { objective, main, subState, subFinish, markOf, awaited, cleared } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
 import { base, BOSSES } from './data/enemies.js';
@@ -2379,28 +2379,65 @@ const T = {
     await wait(5);
     ok(d.gold > g0, '宝箱');
     {
-      // 迷宮の宝箱は、置く数を減らしたぶん、お金と素材を多くしてある。道具は、表の数がそのまま入る
+      // 迷宮の宝箱は、置く数を減らしたぶん、お金と素材を多くしてある。道具は、表の割合で入っている
       const { openChest } = await import('./systems/entities.js');
       const bad = [],
-        have = l => l.map(([k]) => count(p, k) + (d.box?.[k] ?? 0));
-      for (const c of MD.chests.filter(c => /_d\d$/.test(c.id))) {
+        have = l => l.map(([k]) => count(p, k) + (d.box?.[k] ?? 0)),
+        deep = MD.chests.filter(c => /_d\d$/.test(c.id)),
+        real = Math.random;
+      for (const [lucky, c] of /** @type {[boolean, typeof deep[0]][]} */ (
+        [true, false].flatMap(x => deep.map(c => [x, c]))
+      )) {
+        d.chests = d.chests.filter(id => id !== c.id);
         const L = CHEST_LOOT[c.tier],
           g = d.gold,
           m = { ...d.mats },
           i = have(L.deep),
           a = CHEST_FIXED[c.id];
-        openChest(p, c);
-        const got = d.gold - g;
+        Math.random = () => (lucky ? 0 : 0.999);
+        try {
+          openChest(p, c);
+        } finally {
+          Math.random = real;
+        }
+        // 前にもらった装飾品は、2つめから、お金に代わる
+        const got = d.gold - g - (a && !lucky ? 400 : 0);
         if (
           got < L.gold[0] * c.n ||
           got > L.gold[1] * c.n ||
           L.mats.some(([k, n]) => (d.mats[k] ?? 0) - (m[k] ?? 0) !== Number(n) * c.n) ||
-          have(L.deep).some((n, j) => n - i[j] !== L.deep[j][1]) ||
+          have(L.deep).some((n, j) => n - i[j] !== (lucky || !L.deep[j][2] ? L.deep[j][1] : 0)) ||
           (a && !d.accOwn.includes(a))
         )
-          bad.push([c.id, c.n, got, d.mats, i, have(L.deep), d.accOwn]);
+          bad.push([c.id, lucky, c.n, got, d.mats, i, have(L.deep), d.accOwn]);
       }
-      ok(!bad.length, '迷宮の宝箱は、書いてある量の中身と装飾品が入っている', bad);
+      ok(!bad.length, '迷宮の宝箱は、書いてある量の中身と装飾品が入っている。薬は、入っていないこともある', bad);
+    }
+    {
+      // 薬は、レベルが上がっても同じ量だけ回復する
+      const got = [];
+      for (const lv of [5, 40])
+        for (const [k, n] of [
+          ['potion_s', ITEMS.potion_s.hp],
+          ['bento', ITEMS.bento.hp],
+        ]) {
+          d.lv = lv;
+          refresh(p);
+          hpC(p).setCurrentValue(hpC(p).effectiveMax * 0.2);
+          P(p).cd.item = 0;
+          give(p, k, 1);
+          const a = hp(p);
+          consume(p, k);
+          got.push(Math.abs(hp(p) - a - Number(n)) <= 1 ? 'ok' : [lv, k, a, hp(p)]);
+        }
+      ok(
+        got.every(x => x === 'ok'),
+        '薬の回復量は、割合ではなく、決まった数',
+        got,
+      );
+      d.lv = 5;
+      refresh(p);
+      full(p);
     }
     await tp(p, MD.stars[0]);
     await until(() => entOf('s_0'), 200);

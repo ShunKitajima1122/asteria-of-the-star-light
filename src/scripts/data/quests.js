@@ -89,7 +89,7 @@ export const MAIN = [
     reward: {
       gold: 120,
       items: [
-        ['potion_s', 2],
+        ['potion_s', 1],
         ['feather', 3],
         ['bento', 1],
       ],
@@ -164,11 +164,7 @@ export const MAIN = [
     reward: {
       gold: 1500,
       exp: 1500,
-      items: [
-        ['potion_l', 1],
-        ['ether_m', 1],
-        ['elixir', 1],
-      ],
+      items: [['potion_l', 1]],
     },
   },
   { title: '光の橋', goal: '北の「星わたりの岬」へ向かう', type: 'reach', at: 'cape', r: 9 },
@@ -210,8 +206,8 @@ export const tasks = d => {
 /** ゼフィルを倒した人に渡る「ゼフィルの遺品」 */
 export const RELIC = {
   items: [
-    ['potion_l', 1],
-    ['ether_m', 1],
+    ['potion_m', 1],
+    ['ether_s', 1],
   ],
   mats: [['night', 4]],
 };
@@ -239,7 +235,7 @@ export const SUBS = {
 export const STAR_REWARDS = [
   {
     n: 5,
-    reward: { exp: 300, sp: 1, items: [['ether_s', 2]] },
+    reward: { exp: 300, sp: 1, items: [['ether_s', 1]] },
     text: 'ひとつ、ふたつ……ほら、五つ。空に帰っていくわ。\nあなたにも、星の力を少し分けてあげる。',
   },
   {
@@ -249,14 +245,14 @@ export const STAR_REWARDS = [
   },
   {
     n: 19,
-    reward: { sp: 4, ap: 10, gold: 4000, items: [['elixir', 3]] },
+    reward: { sp: 4, ap: 10, gold: 4000, items: [['elixir', 1]] },
     text: '……見て。星と星のあいだ、もう寂しくないでしょう?\nみんな、おかえりなさい。',
   },
 ];
 // ギルドランク: 点数が貯まると上がる
 export const RANKS = [
   { n: 'F', p: 0 },
-  { n: 'E', p: 3, reward: { gold: 150, items: [['potion_s', 2]] } },
+  { n: 'E', p: 3, reward: { gold: 150, items: [['potion_s', 1]] } },
   { n: 'D', p: 8, reward: { gold: 400, sp: 1 } },
   {
     n: 'C',
@@ -265,12 +261,12 @@ export const RANKS = [
       gold: 900,
       items: [
         ['potion_m', 1],
-        ['ether_s', 2],
+        ['ether_s', 1],
       ],
     },
   },
   { n: 'B', p: 24, reward: { gold: 1800, sp: 2 } },
-  { n: 'A', p: 36, reward: { gold: 3500, items: [['elixir', 2]] } },
+  { n: 'A', p: 36, reward: { gold: 3500, items: [['elixir', 1]] } },
   { n: 'S', p: 50, reward: { gold: 8000, sp: 3, ap: 6 } },
 ];
 /** ギルド依頼: レベルに合う敵から3件を作る */

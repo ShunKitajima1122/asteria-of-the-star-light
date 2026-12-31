@@ -311,7 +311,7 @@ export function openChest(p, c) {
     p,
     {
       gold: irnd(gold[0] * k, gold[1] * k),
-      items: c.n ? deep : items,
+      items: (c.n ? deep : items).filter(([, , rate = 1]) => Math.random() < +rate),
       mats: times(mats),
       acc: CHEST_FIXED[c.id],
     },
