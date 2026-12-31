@@ -69,7 +69,16 @@ export const player = body(
     getHeadLocation: () => ({ ...player.location, y: player.location.y + 1.6 }),
     // フリガナの行は、印 {星灯} に戻して記録する。チャットの「%」は、重ねて渡してある(core/ruby.js の percent)
     sendMessage: t => seen({ k: 'say', t: marked(t.replaceAll('%%', '%')) }),
-    onScreenDisplay: any({ setTitle: (t, o) => seen({ k: 'title', t: marked(t), sub: marked(o.subtitle ?? '') }) }),
+    onScreenDisplay: any({
+      setTitle: (t, o) =>
+        seen({
+          k: 'title',
+          t: marked(t),
+          sub: marked(o.subtitle ?? ''),
+          from: tick,
+          to: tick + o.fadeInDuration + o.stayDuration + o.fadeOutDuration,
+        }),
+    }),
   },
 );
 const dimension = any({
@@ -159,7 +168,7 @@ export function run(n, until = () => false) {
   if (bad.length) throw new Error(`代用品の世界で動かせない(tools/docs/game.mjs): ${bad[0]}`);
 }
 /** 起きたことを、f の間だけ、l に集める */
-function watch(f, l = []) {
+export function watch(f, l = []) {
   const t0 = tick,
     put = o => l.push({ t: tick - t0, ...o });
   seen = put;
@@ -292,7 +301,7 @@ export function speeches(type) {
   });
   return [...out, ...said(down).map((t, j) => [j ? '' : '倒したあと', t])];
 }
-/** 物語の場面の字幕 { 場面: [{ t: 大きい文字, sub: 小さい文字 }, …] } */
+/** 物語の場面の字幕 { 場面: [{ t: 大きい文字, sub: 小さい文字, from: 出る時, to: 消えきる時 }, …] } */
 export function captions() {
   // 結末まで進むので、世界と遊んでいる人の記録を、あとで元に戻す
   const kept = [WD(), P(player).d].map(o => [o, JSON.stringify(o)]),

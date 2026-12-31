@@ -49,7 +49,8 @@ export function scene(p, on) {
   }
 }
 const T = (p, t, s, stay = 50) => banner(p, t, s, stay, 14, 14);
-/** 場面を進める。ジャンプで飛ばせる */
+/** 場面を進める。ジャンプで飛ばせる。list は [大きい文字, 小さい文字(なければ空), 長さ] の並び。
+ *  大きい文字は、1行に TITLE 字まで(core/ruby.js)。長い文は、切りのよい所に改行を入れる */
 function* lines(p, list) {
   const r = P(p);
   for (const [t, s, w = 74] of list) {
@@ -77,8 +78,8 @@ export function intro(p) {
       yield 30;
       footer(p, '§8ジャンプでとばす');
       yield* lines(p, [
-        ['§7消えた朝', '§7夜を動かす四つの{星灯}が、奪われた。', 110],
-        ['§7残された{灯火}', '§eたった一つの小さな{灯}が残っていた。', 110],
+        ['§7{星灯}が、奪われた。', '', 104],
+        ['§e小さな{灯}だけが\n残っていた。', '', 104],
       ]);
       safe(() =>
         p.camera.fade({
@@ -389,7 +390,6 @@ export function ending(ps) {
     scene(p, true);
     P(p).track = null;
     P(p).forceTrack = 'ending';
-    T(p, '§f夜がほどける', '§fあの小さな灯は、消えなかった。', 60);
     safe(() =>
       p.camera.fade({
         fadeColor: { red: 1, green: 0.96, blue: 0.86 },
@@ -399,7 +399,9 @@ export function ending(ps) {
   }
   script(
     (function* () {
-      yield 54; // 画面が、すっかり白くなるまで
+      yield 26; // ノクスを倒したときの「レベルアップ!」が、消えきるまで。残っていると、その小さい文字もいっしょに出る
+      each(p => solo(p, '§f夜が明ける', 54, 14, 14));
+      yield 28; // 画面が、すっかり白くなるまで
       each(lift);
       yield 6;
       world.setTimeOfDay(SUNRISE);
@@ -420,20 +422,19 @@ export function ending(ps) {
       each(p =>
         script(
           lines(p, [
-            ['§e海の向こうに', '§e金色の線が、すっと伸びた。', 105],
-            ['§eルーメンの街に', '§e窓を開ける音が、ひとつ、またひとつ。', 105],
+            ['§e明るい線が、\nすっと伸びた。', '', 120],
+            ['§e窓を開ける音が、\nひとつ、またひとつ。', '', 120],
             // 同時に見ている仲間と、鐘を鳴らす時刻と街に戻る時刻を合わせる
             ...(withZephyr(P(p).d)
               ? [
-                  ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 72],
-                  ['§bゼフィル', '§f' + TRAVELERS.boss_nox.last, 78],
-                  ['§6星灯のアステリア', '§e― 夜明け ―', 70],
+                  ['§e何十年ぶりかの、\n朝の鐘だ。', '', 72],
+                  ['§bゼフィル', '§f' + TRAVELERS.boss_nox.last, 80],
+                  ['§6星灯のアステリア', '§e― 夜明け ―', 144],
                 ]
               : [
-                  ['§eそして、鐘が鳴る', '§e何十年ぶりかの、朝の鐘だ。', 105],
-                  ['§6星灯のアステリア', '§e― 夜明け ―', 115],
+                  ['§e何十年ぶりかの、\n朝の鐘だ。', '', 120],
+                  ['§6星灯のアステリア', '§e― 夜明け ―', 176],
                 ]),
-            ['§6おわり', '', 110],
           ]),
           () => p.isValid,
           'end',
@@ -442,8 +443,8 @@ export function ending(ps) {
       for (let i = 0; i < 560; i += 10) {
         // 白い画面が晴れたら、見まわせるようにする。動けるようにはしない。上へ行くジャンプが、場面を飛ばすジャンプとぶつかるため
         if (i === 30) each(p => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Camera, true));
-        // 「そして、鐘が鳴る」
-        if (i >= 210 && i <= 420 && i % 70 === 0) each(p => P(p).skip || psnd(p, 'block.bell.hit', 0.8, 0.72));
+        // 「何十年ぶりかの、朝の鐘だ。」
+        if (i >= 260 && i <= 470 && (i - 260) % 70 === 0) each(p => P(p).skip || psnd(p, 'block.bell.hit', 0.8, 0.72));
         yield 10;
         if (ps.every(p => !p.isValid || P(p).skip)) break;
       }
