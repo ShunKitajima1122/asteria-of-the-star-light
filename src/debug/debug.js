@@ -204,6 +204,7 @@ export function go(p, o, fit) {
     main: o.main,
     cnt: 0,
     clear: ones(lit),
+    won: {},
     track: LIGHTS[o.dg] ? o.dg : null,
     heard: {},
     warps: [

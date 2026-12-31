@@ -2,7 +2,7 @@
 import MD from '../data/mapdata.js';
 import { MAIN, STEP, SUBS, RANKS, STAR_REWARDS, huntReward, tasks } from '../data/quests.js';
 import { LIGHTS, LIGHT_IDS, REGIONS } from '../data/world.js';
-import { ENEMIES } from '../data/enemies.js';
+import { ENEMIES, SPAWNS } from '../data/enemies.js';
 import { NPCS } from '../data/npcs.js';
 import { STARS } from '../data/stars.js';
 import { P, dirty, save } from '../core/store.js';
@@ -98,9 +98,11 @@ export function subFinish(p, k) {
   return true;
 }
 // ---- ギルドの討伐依頼 ----
+/** 野外にいる敵。迷宮だけの敵は、倒した人の前にはもう出てこないので、依頼にしない */
+const WILD = new Set(Object.values(SPAWNS).flatMap(l => l.map(([k]) => k)));
 export const huntOffers = d => {
   const l = Object.entries(ENEMIES)
-    .filter(([, e]) => !e.prop && e.lv <= d.lv + 2 && (e.region !== 'castle' || d.main >= STEP.ZEPHYR))
+    .filter(([k, e]) => WILD.has(k) && e.lv <= d.lv + 2 && (e.region !== 'castle' || d.main >= STEP.ZEPHYR))
     .sort((a, b) => b[1].lv - a[1].lv)
     .slice(0, 7);
   const s = d.hseed ?? 0,

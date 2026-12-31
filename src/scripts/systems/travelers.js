@@ -79,6 +79,8 @@ export function fell(p, D) {
   if (n + 1 === READY) return key;
 }
 
+/** 部屋 i のボスが、いま倒されたか、もう出てこないか */
+const gone = (D, i) => D.beaten[i] || D.past.has(i);
 // 一度だけ現れる影も、同行中の空席も、花も本人にだけ見える。
 export function travelerView(p, D, key) {
   const r = P(p),
@@ -88,8 +90,8 @@ export function travelerView(p, D, key) {
   if (n === FLOWER) return { hide: 0, v: DV.white_flower };
   if (n !== READY && n !== 2) return { hide: 1 };
   // 城に入り直して玉座の戦いが復活したとき、生きている騎士とその灯を同時に出さない。
-  if (key === 'boss_nox' && !D.beaten[4]) return { hide: 1 };
-  if (D.beaten[key === 'boss_nox' ? 5 : 4]) return { hide: 1 };
+  if (key === 'boss_nox' && !gone(D, 4)) return { hide: 1 };
+  if (gone(D, key === 'boss_nox' ? 5 : 4)) return { hide: 1 };
   if (n === 2 && (r.faded === key || d3(p.location, a.loc) < 4)) return { hide: 1 };
   return { hide: 0, v: DV[sid(key)] };
 }
@@ -195,7 +197,7 @@ export function tickTraveler(p, D) {
   if (!D || D.rematch || r.ko || r.scene || !r.d.cls) return;
   for (const [key, a] of Object.entries(TRAVELERS)) {
     if (a.k !== D.k || r.flame === key) continue;
-    if (key === 'boss_nox' && !D.beaten[4]) continue;
+    if (key === 'boss_nox' && !gone(D, 4)) continue;
     const n = progress(r.d, key);
     if (!n || n >= PASSED) continue;
     const dist = d3(p.location, a.loc);

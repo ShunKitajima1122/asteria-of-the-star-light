@@ -60,7 +60,7 @@ export const MATS = {
   icecore: { name: '氷晶', from: '雪原の氷の精・イエティ', sell: 48 },
   scale: { name: '火蜥蜴の鱗', from: '火山のサラマンダー', sell: 46 },
   ember: { name: '溶岩核', from: '火山の火の精・溶岩ゴーレム', sell: 66 },
-  night: { name: '常夜の結晶', from: '常夜の城の魔物', sell: 90 },
+  night: { name: '常夜の結晶', from: '常夜の城と外庭の魔物', sell: 90 },
 };
 // 道具。hp・mp=回復する量(割合ではない) need=この数だけ星灯が戻ると、店に並ぶ
 //   薬は、強い敵との戦いのために、お金をためて買う物。値段は、同じころに作る装備と見くらべて決める

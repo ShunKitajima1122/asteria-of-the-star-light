@@ -6,7 +6,7 @@ import cfg from './test_cfg.js';
 import { battleMeter } from './test_battle.js';
 import MD from './data/mapdata.js';
 import { auto } from './core/ui.js';
-import { P, WD, save, renew } from './core/store.js';
+import { P, WD, save, renew, drop } from './core/store.js';
 import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, yawOf, loaded } from './core/util.js';
 import {
   on,
@@ -958,6 +958,15 @@ const T = {
       old(12),
     ]);
     ok(renew({ v: 2, main: 7 }).main === 7, 'いまの版の記録は、変えない');
+    const hunts = [
+      { k: 'black_knight', n: 7, c: 2 },
+      { k: 'wolf', n: 5, c: 1 },
+    ];
+    ok(
+      String(renew({ v: 2, main: 12, hunts }).hunts.map(h => h.c)) === '7,1',
+      '前に受けた黒騎士の討伐依頼は、果たしたことになる',
+      hunts,
+    );
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** デバッグの画面(確認用のワールドにだけ付く)で、物語の地点へ順に移る。part: 0=ヴォルガの手前まで 1=そのあと、前へ戻るまで */
@@ -3386,7 +3395,8 @@ const T = {
         }),
       open = f => shut(f).every(x => x.startsWith('0/'));
     await wait(70);
-    ok([0, 1, 2].every(closed), 'このとき、入口への道は閉じている(困っていた状態)', [0, 1, 2, 3].map(shut));
+    ok(closed(2), 'このとき、仕掛けの部屋の扉は閉じている(困っていた状態)', [0, 1, 2, 3].map(shut));
+    ok([0, 1, 3].every(open), '倒したことのある敵とボスの部屋の扉は、開いている', [0, 1, 2, 3].map(shut));
     ok(await until(() => entOf('leave_' + k), 200), '泉のそばに、外への光がある', entOf('leave_' + k)?.nameTag);
     p.navigateToLocation(R[3].leave, 1);
     ok(await until(() => d3(p.location, R[3].leave) < 1.9, 200), '復帰した所から、外への光まで歩ける', at(p.location));
@@ -3406,14 +3416,17 @@ const T = {
     touch(p, entOf('rest_' + k));
     await wait(80);
     ok([0, 1, 2].every(open), '泉に触れると、入口への道も開く', [0, 1, 2, 3].map(shut));
-    const beat = async () => {
-      await tp(p, R[4].arrive ?? add(B, { x: 0, y: 0, z: 1 }, 6));
+    const beat = async mate => {
+      const l = R[4].arrive ?? add(B, { x: 0, y: 0, z: 1 }, 6);
+      await tp(p, l);
+      if (mate) await tp(mate, add(l, { x: 1, y: 0, z: 0 }, 2));
       if (!(await until(() => D.boss, 300))) return ok(false, 'ボスが現れない', [r.dg, r.room, at(p.location)]);
       await until(() => !D.boss?.scene, 400);
       await wait(20);
       const f = D.boss.f;
       for (let i = 0; i < 20 && !D.beaten[4]; i++) {
         r.invul = now() + 60;
+        if (mate) P(mate).invul = now() + 60;
         f.mod = 1;
         f.invul = false;
         if (alive(f)) {
@@ -3424,8 +3437,14 @@ const T = {
       }
       return D.beaten[4];
     };
-    ok(await beat(), 'とり戻し済みの迷宮で、もう一度ボスを倒す');
+    const q = await join('Nii', MD.warps.town);
+    await begin(q);
+    setup(q, 'bow', 40, 6, 10, 6, 10);
+    P(q).d.main = STEP.LIGHTS;
+    P(q).invul = now() + 1e4;
+    ok(await beat(q), 'まだの仲間を手伝って、もう一度ボスを倒す');
     ok(await until(() => entOf('lamp_' + k), 200), '星灯が出る', entOf('lamp_' + k)?.nameTag);
+    await tp(q, MD.warps.town);
     ok(await until(() => entOf('exit_' + k), 200), 'もう一度倒したときも、外への光が出る');
     undefine('exit_' + k);
     r.tT = -99;
@@ -3469,6 +3488,202 @@ const T = {
     sys.clearRun(eye);
     const share = (d.lv - 60 + d.exp / need(d.lv)).toFixed(2);
     ok(foe?.lv === 62 && +share > 0.1, '追憶のボスは、挑む人より2つ上のレベルになり、経験値も増える', [foe?.lv, share]);
+    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+  },
+  /** 迷宮で一度倒した敵とボスは、もう出てこない。まだの人が入ると、今まで通りに出てくる */
+  async once(k = 'forest') {
+    const M = MD.dungeons[k],
+      D = DG[k],
+      R = M.rooms,
+      xs = [M.entry.x, ...R.map(r => r.x)],
+      zs = [M.entry.z, ...R.map(r => r.z)];
+    const { reset } = await import('./systems/dungeon.js');
+    await area('d', Math.min(...xs) - 28, Math.min(...zs) - 28, Math.max(...xs) + 28, Math.max(...zs) + 28);
+    await area('t', -24, -24, 24, 40);
+    await area('s', -8, 200, 8, 224);
+    await wait(20);
+    const player = async (name, main) => {
+      const p = await join(name, MD.warps.town);
+      await begin(p);
+      await tp(p, MD.warps.town);
+      setup(p, 'bow', 40, 6, 10, 6, 10);
+      P(p).d.main = main;
+      P(p).d.base = P(p).d.rest = 'town';
+      P(p).invul = now() + 1e6;
+      return p;
+    };
+    const gates = f => M.gates.filter(g => g.from === f),
+      seals = f =>
+        gates(f).reduce(
+          (n, g) => n + g.cells.filter(([x, y, z]) => d0().getBlock({ x, y, z })?.typeId === 'aster:seal').length,
+          0,
+        ),
+      open = f => seals(f) === 0,
+      closed = f => seals(f) === gates(f).reduce((n, g) => n + g.cells.length, 0);
+    const mid = i => R[i].arrive ?? R[i].spots?.[0] ?? { x: R[i].x, y: R[i].y0 + 1, z: R[i].z },
+      left = i => [...foes.values()].filter(f => f.room === k && f.ri === i && alive(f)),
+      home = p => tp(p, MD.warps.town);
+    /** 部屋 i へ入って、敵が出るか。t ティックまで待つ */
+    const meets = async (p, i, t) => {
+      await tp(p, mid(i));
+      return until(() => left(i).length || (D.boss && D.bossRoom === i), t);
+    };
+    /** 部屋 i の敵を、出てこなくなるまで倒す */
+    const clearOut = async (p, i) => {
+      for (let n = 0; n < 80 && !D.open.has(i); n++) {
+        for (const f of left(i)) {
+          f.mod = 1;
+          f.invul = false;
+          setFoeR(f, 0.002);
+          strike(p, f, 50);
+        }
+        await wait(5);
+      }
+      return D.open.has(i);
+    };
+    /** みなが迷宮を出て、だれもいないまま、しばらくたつ */
+    const deserted = async (...ps) => {
+      for (const p of ps) await home(p);
+      D.idle = 1190;
+      const done = await until(() => !D.dirty && !D.boss, 200);
+      await wait(4);
+      return done;
+    };
+    const won = p => P(p).d.won[k] ?? [];
+    if (k === 'castle') {
+      const p = await player('Ichi', STEP.ZEPHYR),
+        d = P(p).d;
+      // 城壁の外では、いつでも敵に会える。素材と討伐依頼が、行き止まりにならないように
+      const wild = () => [...foes.values()].filter(f => f.field && f.def.region === 'castle');
+      for (const x of [50.5, -50.5]) {
+        const z = -330.5;
+        await tp(p, { x, y: d0().getTopmostBlock({ x, z }).y + 1, z });
+        const t0 = now(),
+          some = await until(() => wild().length > 1, 600);
+        ok(some && !P(p).dg, '城壁の外には、敵がいる', {
+          所: [x, z],
+          秒: (now() - t0) / 20,
+          敵: wild().map(f => f.type),
+        });
+        for (const f of wild()) removeFoe(f);
+      }
+      ok(await meets(p, 0, 200), 'まだ倒していない中庭には、敵が出る', left(0).length);
+      ok((await clearOut(p, 0)) && won(p).includes(0), '倒すと、記録が付く', won(p));
+      ok(await deserted(p), '城を出てしばらくすると、元に戻る');
+      ok(!(await meets(p, 0, 100)) && open(0), '戻ってくると、中庭の敵はいない。扉は開いている', seals(0));
+      ok(await meets(p, 1, 200), '次の大広間には、敵が出る', left(1).length);
+      await deserted(p);
+      // 仲間を手伝って、先に玉座の騎士を倒した人。自分の番が来たら、騎士はまた現れる
+      d.won.castle = [0, 1, 2, 3, 4];
+      ok(await meets(p, 4, 200), '先に仲間を手伝った人にも、玉座の騎士は現れる', D.boss?.type);
+      ok(open(0), '結晶の部屋まで倒した人には、道が開いている');
+      await deserted(p);
+      d.main = STEP.ZEPHYR + 1;
+      ok(!(await meets(p, 4, 160)) && open(3), '玉座の騎士を倒した人には、もう現れない', seals(3));
+      await until(() => entOf('pt_castle'), 200);
+      P(p).tT = -99;
+      touch(p, entOf('pt_castle'));
+      ok(
+        await until(() => D.boss && D.bossRoom === 5, 300),
+        '玉座のゲートから上がると、最後の戦いが始まる',
+        D.boss?.type,
+      );
+      await deserted(p);
+      d.main = STEP.NOX + 1;
+      ok(!(await meets(p, 5, 160)), '夜明けをむかえた人には、最後のボスも現れない');
+      ok(await until(() => entOf('exit_castle'), 200), 'かわりに、外への光がある');
+      P(p).tT = -99;
+      touch(p, entOf('exit_castle'));
+      await wait(60);
+      ok(hd(p.location, MD.warps.town) < 5, 'そこから街へ帰れる', p.location);
+      ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+      return;
+    }
+    const p = await player('Ichi', STEP.LIGHTS),
+      d = P(p).d;
+    if (k === 'volcano') {
+      const V = R[2].devices,
+        press = async j => {
+          await until(() => entOf(`pz_${k}_${j}`), 200);
+          P(p).tT = -99;
+          touch(p, entOf(`pz_${k}_${j}`));
+          await wait(4);
+        };
+      await tp(p, mid(2));
+      await until(() => D.rs[2], 100);
+      await press(0);
+      ok(left(2).length === 3, '最初の弁を回すと、敵が出る', left(2).length);
+      for (const f of left(2)) removeFoe(f);
+      D.rs[2].end = now();
+      await until(() => !D.rs[2].end, 100);
+      await press(0);
+      ok(D.rs[2].end && !left(2).length, '時間切れのあと、もう一度回しても、倒した敵は出てこない', left(2).length);
+      for (let j = 1; j < V.length; j++) await press(j);
+      ok(D.open.has(2) && won(p).includes(2), '四つとも回すと、道が開く', won(p));
+      await deserted(p);
+      await tp(p, mid(2));
+      await until(() => D.rs[2] && !D.open.has(2), 100);
+      await press(0);
+      ok(D.rs[2].end && !left(2).length, '別の日に来ても、仕掛けは解き直せて、敵は出てこない', left(2).length);
+      ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
+      return;
+    }
+    ok(await meets(p, 0, 200), 'はじめて入った部屋には、敵が出る', left(0).length);
+    ok(closed(0), '倒すまで、扉は閉じている', seals(0));
+    ok((await clearOut(p, 0)) && open(0) && String(won(p)) === '0', '倒すと、扉が開き、記録が付く', won(p));
+    ok(await deserted(p), '迷宮を出てしばらくすると、元に戻る');
+    ok(closed(0), '扉も閉じる', seals(0));
+    ok(!(await meets(p, 0, 120)) && open(0), '戻ってきた人の前には、敵が出ない。扉は開いている', seals(0));
+    ok((await meets(p, 1, 200)) && closed(1), '次の部屋には、敵が出る', left(1).length);
+    await clearOut(p, 1);
+    ok(await meets(p, 4, 300), 'はじめてのボスは、現れる', D.boss?.type);
+    await until(() => !D.boss?.scene, 400);
+    for (let i = 0; i < 40 && !D.beaten[4]; i++) {
+      const f = D.boss?.f;
+      if (f && alive(f)) {
+        f.mod = 1;
+        f.invul = false;
+        setFoeR(f, 0.002);
+        strike(p, f, 50);
+      }
+      await wait(5);
+    }
+    ok(D.beaten[4] && won(p).includes(4) && !d.clear[k], 'ボスを倒し、星灯に触れずに出る', won(p));
+    await deserted(p);
+    ok(!(await meets(p, 4, 160)) && open(3), '戻ってきても、ボスは出てこない。扉は開いている', seals(3));
+    const lamp = () => entOf('lamp_' + k),
+      seen = (q, sid) => JSON.parse(P(q).ov?.[sid]?.replace(/^[^{]*/, '') ?? '{}').hide;
+    ok(await until(() => lamp() && entOf('exit_' + k), 200), '星灯と、外への光がある');
+    await wait(20);
+    ok(seen(p, 'lamp_' + k) === 0, '倒した人には、見えている', P(p).ov);
+    const q = await player('Nii', STEP.LIGHTS);
+    await tp(q, mid(3));
+    await wait(30);
+    ok(seen(q, 'lamp_' + k) !== 0 && !D.boss, 'まだの人には、見えない', P(q).ov?.['lamp_' + k]);
+    ok(closed(0) && closed(1) && closed(3), 'まだの人が入ると、扉が閉じる', [0, 1, 2, 3].map(seals));
+    P(p).tT = -99;
+    touch(p, lamp());
+    await wait(20);
+    ok(d.clear[k] === 1, 'あとからでも、星灯をとり戻せる', d.clear);
+    ok((await meets(q, 0, 200)) && !D.boss, 'まだの人が入った部屋には、敵が出る', left(0).length);
+    ok(await meets(q, 4, 300), 'まだの人がボスの間に入ると、ボスが現れる', D.boss?.type);
+    ok(!has('lamp_' + k) && !has('exit_' + k), '戦いのあいだ、星灯と外への光は消えている');
+    await home(q);
+    await home(p);
+    await until(() => !D.boss, 300);
+    await tp(p, mid(4));
+    ok(!(await until(() => D.boss, 160)), 'まだの人が帰ると、ボスはもう出てこない');
+    await deserted(p);
+    // この記録のない版から続ける人。灯をとり戻していれば、すべて倒したことにする
+    save(p);
+    p.setDynamicProperty('aster:data', JSON.stringify({ ...d, won: undefined }));
+    drop(p.id);
+    P(p).dg = k;
+    P(p).invul = now() + 1e6;
+    refresh(p);
+    ok(JSON.stringify(P(p).d.won) === '{}' && P(p).d.clear[k], '前の版の記録には、空の記録が足される', P(p).d.won);
+    ok(!(await meets(p, 1, 120)) && open(0) && open(1), '灯をとり戻した迷宮には、敵が出ない', [0, 1, 2, 3].map(seals));
+    reset(D);
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** 畑でとびはねても、たたいても、作物がなくならないか */

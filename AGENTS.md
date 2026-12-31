@@ -84,6 +84,7 @@
 - **敵の弾**: 本体の弾は当たっても効かせられない。`core/combat.js` の `shoot` を使う。
 - **ダメージ**: `beforeEvents.entityHurt` の中で読む体力は、すでに引かれた値。ダメージはすべて `strike` と `hurtPlayer` を通す。
 - **配置**: 住人と仕掛けは `systems/entities.js` の `define` で置く。足りなければ出し、重複は消してくれる。
+- **迷宮の敵とボス**: 一度倒した人の前には、もう出てこない（[しくみ](docs/architecture.md#一度倒した敵)）。迷宮にしかいない敵を、頼みごとや討伐依頼にしない。
 - **住人の居場所**: 住人は日課で歩いていて、決まった所にはいない。いまの場所は `core/where.js` の `whereIs`、日課は `data/npcs/住人ID.js` の `life`。日課や居場所を変えたら `npm run check` の「住人の一日」で確かめる（[しくみ](docs/architecture.md#住人の暮らし)）。
 - **例外**: くり返しや遅らせる処理は `core/util.js` の `every`・`later`・`script`・`safe` を使う。例外が起きてもゲームは止まらず、試験では不合格になる。
 

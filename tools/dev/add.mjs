@@ -27,7 +27,8 @@ const hint = {
   boss: 'generator/art/bosses.mjs に姿を描き、bosses/ にこのボスのファイルを足して技を書き、moves.js に登録する。迷宮に戦う場所を作る。試験は boss- moves- party',
   item: 'generator/art/icons.mjs に絵を描き、効果、店、入手先を確認。試験は town hotbar field',
   building: '場所、向き、居場所、道を確認。既存の建物を壊さない座標に変更。試験は npcs life- walk-',
-  dungeon: 'generator/layout.mjs と generator/dungeons.mjs、入口、帰り道、扉、ボスを確認。試験は dungeon- walk- again-',
+  dungeon:
+    'generator/layout.mjs と generator/dungeons.mjs、入口、帰り道、扉、ボスを確認。試験は dungeon- walk- again- once-',
 };
 export async function scaffold(type, raw) {
   if (

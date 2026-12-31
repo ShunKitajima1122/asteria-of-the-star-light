@@ -4,7 +4,7 @@ import { DUNGEONS, LIGHTS } from '../data/world.js';
 import { STEP } from '../data/quests.js';
 import { ENEMIES } from '../data/enemies.js';
 import { named } from '../data/yomi.js';
-import { P } from '../core/store.js';
+import { P, dirty } from '../core/store.js';
 import { foes, spawnFoe, removeFoe, alive, hurtPlayer, setFoeR, setParty } from '../core/combat.js';
 import { dim, now, players, d3, hd, up, later, safe, rnd, irnd, loaded, script } from '../core/util.js';
 import { banner, note, footer, tell } from '../core/screen.js';
@@ -31,7 +31,8 @@ for (const k of DK) {
     m: MD.dungeons[k],
     R,
     info: DUNGEONS[k],
-    open: new Set(),
+    open: new Set(), // 敵を倒すか、仕掛けを解いて開いた部屋。だれもいなくなってしばらくすると、元に戻る
+    past: new Set(), // 中にいる人が、みな倒したことのある部屋(recall)
     rs: {},
     boss: null,
     bossRoom: -1,
@@ -41,20 +42,92 @@ for (const k of DK) {
     cool: 0,
     fights: R.map((r, i) => (r.kind === 'fight' ? i : -1)).filter(i => i >= 0),
     restI: R.findIndex(r => r.rest),
+    last: R.length - 1, // 最後のボスの部屋
   };
 }
 export const inD = k => players().filter(p => P(p).dg === k && !P(p).ko);
+// ---- 倒した敵の記録 ----
+//   一度倒した敵とボスは、もう出てこない。まだ倒していない人が入ってくると、今まで通りに出てくる。追憶の戦いは別
+/** 記録 d の人が、迷宮 k の部屋 i の敵を倒したことがあるか。灯をとり戻した迷宮は、すべて倒したことにする(この記録のない版から続ける人のため)。
+ *  城のボスだけは、物語の進みで決める。先に仲間を手伝って倒した人の番が来たとき、ボスがいないと、物語が進まない */
+export const hasWon = (d, k, i) =>
+  k === 'castle'
+    ? d.main > (i === 5 ? STEP.NOX : STEP.ZEPHYR) || (i < 4 && !!d.won.castle?.includes(i))
+    : !!d.clear[k] || !!d.won[k]?.includes(i);
+/** 部屋 i で、もう戦わなくてよい人か。灯の泉まで進んだことがあれば、手前の部屋はすませている */
+const passed = (D, i, p) => {
+  const d = P(p).d;
+  return hasWon(d, D.k, i) || (D.R[D.restI].kind === 'rest' && i < D.restI && d.warps.includes('d_' + D.k));
+};
+/** 部屋 i の敵を倒した人(who はIDの集まり)に、記録を付ける。途中で倒れて、外で目を覚ました人もふくむ */
+function credit(D, i, who) {
+  for (const p of players()) {
+    if (!who.has(p.id)) continue;
+    const l = (P(p).d.won[D.k] ??= []);
+    if (!l.includes(i)) l.push(i);
+    dirty(p);
+  }
+}
+/** 中にいる人。倒れて、外へ戻るまでの人もふくむ */
+const inside = D => players().filter(p => P(p).dg === D.k && P(p).d.cls);
+const opened = (D, i) => D.open.has(i) || D.past.has(i);
+/** 中にいる人がみな倒したことのある部屋を、開けておく。まだの人が入ってきたら、閉じて、今まで通りにする */
+function recall(D) {
+  const here = inside(D);
+  let back = -1;
+  D.R.forEach((R, i) => {
+    if (R.kind === 'puzzle') return; // 仕掛けは、いつも解き直す
+    // 戦いの途中の部屋は、決着がつくまで続ける
+    const live = (D.boss && D.bossRoom === i) || (D.rs[i]?.live && !D.open.has(i)),
+      // 灯の泉の部屋の扉は、先のボスを倒したことがあれば、泉に触れなくても開いている
+      on = !D.rematch && !live && here.every(p => passed(D, R.kind === 'rest' ? i + 1 : i, p));
+    if (on) D.past.add(i);
+    else if (D.past.delete(i) && !live && !D.rematch && back < 0) back = i;
+  });
+  still(D, here);
+  if (back < 0 || now() < (D.told ?? 0)) return;
+  D.told = now() + 1200;
+  for (const p of here)
+    if (passed(D, back, p)) tell(p, '§7まだここを越えていない人が入ってきた。魔物の気配が、もどってくる……。');
+}
+/** ボスのいないボスの間には、倒したことのある人にだけ、星灯と外への光が見えている */
+function still(D, here = inside(D)) {
+  const won = p => hasWon(P(p).d, D.k, D.last),
+    on = !D.boss && !D.beaten[D.last] && !D.rematch && here.some(won);
+  if (on === !!D.still) return;
+  D.still = on;
+  undefine('lamp_' + D.k);
+  undefine('exit_' + D.k);
+  if (!on) return;
+  const l = D.R[D.last].boss,
+    castle = D.k === 'castle';
+  // 倒したあと、星灯に触れずに出た人も、ここでとり戻せる
+  if (!castle)
+    placeLamp(
+      D,
+      { ...l, x: D.R[D.last].x, z: D.R[D.last].z },
+      here.filter(won).every(p => P(p).d.clear[D.k]),
+      won,
+    );
+  placeExit(D, { ...l, z: D.R[D.last].z + (castle ? 6 : 5) }, castle ? MD.warps.town : undefined, won);
+}
 const gateOpen = (D, g) => {
   if (D.k === 'castle')
-    return g.from === 0 ? D.open.has(0) : D.open.has(2) && D.open.has(3) && !(D.boss && D.bossRoom === 4);
+    return g.from === 0 ? opened(D, 0) : opened(D, 2) && opened(D, 3) && !(D.boss && D.bossRoom === 4);
   if (g.from === D.restI && D.boss) return false;
-  return D.open.has(g.from);
+  return opened(D, g.from);
 };
+/** l が、扉 g の戸口をふさいでいるか */
+const inGate = (g, l) =>
+  g.cells.some(
+    ([a, b, c]) => l.x > a - 0.28 && l.x < a + 1.28 && l.z > c - 0.28 && l.z < c + 1.28 && l.y < b + 1 && l.y > b - 1.8,
+  );
 function syncGates(D, force) {
   for (const g of D.m.gates) {
     const o = gateOpen(D, g),
       t = now();
     if (!force && g.s === o && t - (g.at ?? 0) < 60) continue;
+    if (!force && !o && g.s && players().some(p => inGate(g, p.location))) continue; // 戸口の人が動くまで、閉じるのを待つ
     let ok = true;
     for (const [x, y, z] of g.cells) {
       const b = loaded({ x, y, z }) ? dim().getBlock({ x, y, z }) : null;
@@ -95,9 +168,12 @@ export function reset(D) {
     D.boss = null;
   }
   D.open.clear();
+  D.past.clear();
+  D.still = false;
   D.rs = {};
   D.beaten = {};
   D.rematch = false;
+  D.stirred = false; // 弁の部屋の敵が、もう出たか
   D.seenPz = false;
   D.dirty = false;
   D.idle = 0;
@@ -136,7 +212,8 @@ function wave(D, i, ps) {
 }
 const left = (D, i) => [...foes.values()].filter(f => f.room === D.k && f.ri === i && alive(f));
 function fight(D, i, ps) {
-  const s = (D.rs[i] ??= { w: -1, wait: 0, live: true });
+  const s = (D.rs[i] ??= { w: -1, wait: 0, live: true, who: new Set() });
+  for (const p of ps) s.who.add(p.id);
   const l = left(D, i);
   if (l.length) {
     s.wait = 0;
@@ -158,11 +235,15 @@ function fight(D, i, ps) {
   if (s.w < 1) {
     s.w++;
     wave(D, i, ps);
-  } else clearRoom(D, i);
+  } else {
+    credit(D, i, s.who);
+    clearRoom(D, i);
+  }
 }
 // ---- 結晶の部屋(城) ----
 function crystal(D, i, ps) {
-  const s = (D.rs[i] ??= { live: true });
+  const s = (D.rs[i] ??= { live: true, who: new Set() });
+  for (const p of ps) s.who.add(p.id);
   const R = D.R[i];
   if (!s.on) {
     s.on = true;
@@ -183,6 +264,7 @@ function crystal(D, i, ps) {
     return;
   }
   if (!alive(s.f)) {
+    credit(D, i, s.who);
     clearRoom(D, i);
     return;
   }
@@ -235,6 +317,7 @@ const flash = (D, j, t = 9) => {
 };
 function solved(D, i) {
   D.rs[i].done = true;
+  credit(D, i, new Set(inD(D.k).map(p => p.id)));
   const l = D.R[i].hint;
   fx.wave(l, 8, 'gold', 0.8);
   fx.beam(l, 'gold', 6, 1, 1.2);
@@ -333,8 +416,11 @@ function press(D, i, j, p) {
     fx.burst('smoke', up(l, 1), 'white', 10, 0.4);
     if (first) {
       s.end = now() + 400;
+      // 時間切れでやり直しても、倒した敵は、もう出てこない
+      const calm = D.stirred || inside(D).every(q => passed(D, i, q));
+      D.stirred = true;
       let n = 0;
-      for (const t of ['salamander', 'salamander', 'ash_skeleton']) {
+      for (const t of calm ? [] : ['salamander', 'salamander', 'ash_skeleton']) {
         const f = spawnFoe(t, R.spots[n++ % R.spots.length], { room: D.k });
         f.ri = i;
         f.expMul = 0.4;
@@ -411,10 +497,7 @@ function invite(D, i) {
     const x = l.x - g.x,
       z = l.z - g.z,
       q = x * g.dx + z * g.dz,
-      stuck = g.cells.some(
-        ([a, b, c]) =>
-          l.x > a - 0.28 && l.x < a + 1.28 && l.z > c - 0.28 && l.z < c + 1.28 && l.y < b + 1 && l.y > b - 1.8,
-      );
+      stuck = inGate(g, l);
     if (!stuck && (q > 0 || q < -2.8 || Math.abs(x * g.dz - z * g.dx) > 3.4 || Math.abs(l.y - g.y) > 4)) continue;
     p.teleport(g.in);
     r.invul = Math.max(r.invul ?? 0, now() + 30);
@@ -452,6 +535,7 @@ function boss(D, i, ps) {
   }
   const q = ps.filter(p => inRoom(R, p.location, -2.2));
   if (!q.length || D.beaten[i] || t < D.cool) return;
+  if (!D.rematch && q.every(p => hasWon(P(p).d, D.k, i))) return; // 倒したことのある人だけなら、出てこない
   if (D.k === 'volcano' && !D.rematch && !q.some(p => canPass(D, 3, p))) {
     D.cool = t + 200;
     for (const p of q) {
@@ -467,6 +551,7 @@ function boss(D, i, ps) {
   D.bossRoom = i;
   D.out = 0;
   D.boss = startBoss(type, D, i, q, { rematch: D.rematch, down: (f, l, B) => bossDown(D, i, f, l, B) });
+  recall(D);
   invite(D, i);
   syncGates(D, true);
 }
@@ -477,37 +562,40 @@ function bossDown(D, i, f, l, B) {
   const ps = players().filter(
     p => P(p).d.cls && ((P(p).dg === D.k && within(D.k, i, p.location, 8)) || f.by.has(p.id)),
   );
-  /* 倒れて戻る途中の仲間もふくむ */ clearRoom(D, i, true);
+  /* 倒れて戻る途中の仲間もふくむ */ credit(D, i, new Set(ps.map(p => p.id)));
+  clearRoom(D, i, true);
   if (D.k === 'castle' && i === 4) setLit('pt_castle', 1);
   safe(() => finishTravelers(B, ps, l), 'farewell');
   onBossDown(D, i, f, l, ps);
 }
-export function placeLamp(D, l, again) {
+/** 決まった人(only)にだけ見せる物の、置き方。だれにでも見せる物は、すぐに出す */
+const shown = only => (only ? { hidden: true, when: only, view: p => ({ hide: only(p) ? 0 : 1 }) } : { now: true });
+export function placeLamp(D, l, again, only) {
   const v = DV['lamp_' + D.k];
   define({
+    ...shown(only),
     sid: 'lamp_' + D.k,
     type: 'device',
     v,
     loc: l,
     lit: 1,
     name: `${LIGHTS[D.k].color}${named(LIGHTS[D.k].name, again)}\n§7${again ? 'あたたかく光っている' : '触れて星灯を取り戻す'}`,
-    now: true,
-    use: p => lampTouched(D, p, l),
+    use: p => (!only || only(p)) && lampTouched(D, p, l),
   });
 }
-export function placeExit(D, l, to) {
+export function placeExit(D, l, to, only) {
   if (has('exit_' + D.k)) return;
   define({
+    ...shown(only),
     sid: 'exit_' + D.k,
     type: 'device',
     v: DV.portal,
     loc: l,
     lit: 1,
     name: '§b外への光',
-    now: true,
-    use: p => warpTo(p, to ?? D.m.exit),
+    use: p => (!only || only(p)) && warpTo(p, to ?? D.m.exit),
   });
-  fx.beam(l, 'cyan', 5, 1.2, 1.5);
+  if (!only) fx.beam(l, 'cyan', 5, 1.2, 1.5);
 }
 /** ボスの直前まで、部屋を開けておく。past を付けると、城は、ゼフィルを倒したあとになる */
 export function openUp(D, past) {
@@ -572,8 +660,10 @@ export function initDungeons() {
             spring(p, 'd_' + k);
             if (D.R[i].kind === 'rest') {
               D.dirty = true;
-              for (let j = 0; j < i; j++) D.open.add(j);
-              /* 星門や復帰で直接ここへ来た人も、入口まで歩いて戻れるように */ clearRoom(D, i);
+              // 星門や復帰で直接ここへ来た人も、入口まで歩いて戻れるように。敵の部屋は recall が開ける
+              D.R.forEach((x, j) => j < i && x.kind === 'puzzle' && D.open.add(j));
+              recall(D);
+              clearRoom(D, i);
               if (k === 'volcano') setLit('pt_volcano', 1);
             }
           },
@@ -666,6 +756,7 @@ export function tickDungeon() {
     }
     D.idle = 0;
     D.dirty = true;
+    recall(D);
     syncGates(D);
     D.R.forEach((R, i) => {
       const q = ps.filter(p => (D.rs[i]?.live ? within(k, i, p.location, 2.5) : inRoom(R, p.location, -1.3)));
@@ -673,7 +764,7 @@ export function tickDungeon() {
         if (q.length || (D.boss && D.bossRoom === i)) safe(() => boss(D, i, ps), 'boss');
         return;
       }
-      if (!q.length || D.open.has(i)) return;
+      if (!q.length || opened(D, i)) return;
       safe(() => ({ fight, crystal, puzzle })[R.kind]?.(D, i, q), 'room');
     });
     for (const p of ps) safe(() => guide(D, p), 'guide');
@@ -695,7 +786,7 @@ function guide(D, p) {
       return go(g ? '扉に近づいて戦いに加わろう' : '光のゲートから戦いに加わろう', g ?? D.R[j - 1]?.portal);
     return go(D.boss.f.dead ? '…' : (D.boss.tip?.() ?? 'ボスを倒せ!'));
   }
-  if (R && !D.open.has(i)) {
+  if (R && !opened(D, i)) {
     if (R.kind === 'fight') {
       const n = left(D, i).length;
       return go(n ? `魔物をすべて倒そう (残り${n})` : '…気配がする');
@@ -711,22 +802,28 @@ function guide(D, p) {
       );
     if (R.kind === 'crystal') return go('闇の結晶を砕け!', R.crystal);
   }
-  if (D.k === 'castle') {
-    if (i === 5 || (i === 4 && D.beaten[4]))
-      return go(D.beaten[5] ? '…夜が明ける' : i === 4 ? '玉座のゲートから、上へ' : '…', i === 4 ? D.R[4].portal : null);
-    if (!D.open.has(0)) return go('中庭の魔物を倒そう', D.R[0]);
-    if (!D.open.has(1)) return go('大広間へ進もう', D.R[1]);
-    const c = [2, 3].filter(j => !D.open.has(j)).sort((a, b) => hd(p.location, D.R[a]) - hd(p.location, D.R[b]))[0];
-    if (c) return go(`東西の闇の結晶を砕こう (残り${[2, 3].filter(j => !D.open.has(j)).length})`, D.R[c].crystal);
-    return go('玉座の間へ', D.R[4]);
+  // みなが、最後のボスまで倒したことのある迷宮
+  if (D.past.has(D.last) && (D.k === 'castle' || P(p).d.clear[D.k])) {
+    if (i !== D.last) return go('魔物の気配は、もうない');
+    return go('「外への光」に触れて帰ろう', { ...R.boss, z: R.z + 5 });
   }
-  if (D.beaten[4]) {
+  if (D.k === 'castle') {
+    const down = D.beaten[4] || D.past.has(4);
+    if (i === 5 || (i === 4 && down))
+      return go(D.beaten[5] ? '…夜が明ける' : i === 4 ? '玉座のゲートから、上へ' : '…', i === 4 ? D.R[4].portal : null);
+    if (!opened(D, 0)) return go('中庭の魔物を倒そう', D.R[0]);
+    if (!opened(D, 1)) return go('大広間へ進もう', D.R[1]);
+    const c = [2, 3].filter(j => !opened(D, j)).sort((a, b) => hd(p.location, D.R[a]) - hd(p.location, D.R[b]))[0];
+    if (c) return go(`東西の闇の結晶を砕こう (残り${[2, 3].filter(j => !opened(D, j)).length})`, D.R[c].crystal);
+    return down ? go('玉座のゲートへ', D.R[4].portal) : go('玉座の間へ', D.R[4]);
+  }
+  if (D.beaten[4] || D.past.has(4)) {
     const B = D.R[4].boss;
     return P(p).d.clear[D.k]
       ? go('「外への光」に触れて帰ろう', R?.leave ?? { ...B, z: B.z + 5 })
       : go('星灯に触れて、灯を取り戻そう', B);
   }
-  const n = D.R.findIndex((_, j) => !D.open.has(j));
+  const n = D.R.findIndex((_, j) => !opened(D, j));
   if (n < 0) return go('奥へ進もう');
   if (n === 4) {
     if (D.R[3].portal && i !== 4) return go('光のゲートへ §7(この先はボス)', D.R[3].portal);

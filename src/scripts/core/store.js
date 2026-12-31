@@ -33,6 +33,7 @@ export const fresh = () => ({
   starR: 0,
   warps: [],
   clear: {},
+  won: {}, // 迷宮ごとに、敵を倒した部屋の番号(systems/dungeon.js の hasWon)
   rest: 'shrine',
   base: 'shrine',
   book: {},
@@ -50,6 +51,8 @@ export function renew(o) {
     else if (o.main === 6) o.main = !o.clear?.forest ? STEP.FOREST : tasks(o).length ? STEP.SMITH : STEP.LIGHTS;
   }
   o.v = 2;
+  // 黒騎士は城の中にしかいない。一度倒すと、もう出てこないので、前に受けた討伐依頼は、果たしたことにする
+  for (const h of o.hunts ?? []) if (h.k === 'black_knight') h.c = h.n;
   return o;
 }
 const ps = new Map();

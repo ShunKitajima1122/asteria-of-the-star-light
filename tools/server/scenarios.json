@@ -155,6 +155,24 @@
   { "name": "again-snow", "scenario": "again:snow", "sec": 80, "about": "灯をとり戻したあとの雪山の迷宮" },
   { "name": "again-castle", "scenario": "again:castle", "sec": 64, "about": "結末のあとの城" },
   {
+    "name": "once-forest",
+    "scenario": "once:forest",
+    "sec": 80,
+    "about": "森の迷宮で一度倒した敵とボスは、もう出てこない。まだの人が入ると、今まで通りに出てくる"
+  },
+  {
+    "name": "once-volcano",
+    "scenario": "once:volcano",
+    "sec": 45,
+    "about": "弁の部屋で倒した敵は、やり直しても出てこない"
+  },
+  {
+    "name": "once-castle",
+    "scenario": "once:castle",
+    "sec": 70,
+    "about": "城の敵は一度だけ。玉座の騎士と最後のボスは、物語の番が来るまで何度でも現れる"
+  },
+  {
     "name": "enemies-field",
     "scenario": "aggro:slime,rabbit,goblin,mushroom,treant,wolf:8",
     "sec": 82,

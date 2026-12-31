@@ -92,7 +92,7 @@ function lookup(kind, id) {
       enemies: related(ENEMIES, e => e.region === area),
       spawns: SPAWNS[area],
     });
-    add('boss-' + area, 'dungeon-' + area, 'walk-' + area + '-', 'again-' + area, 'party', 'field');
+    add('boss-' + area, 'dungeon-' + area, 'walk-' + area + '-', 'again-' + area, 'once-' + area, 'party', 'field');
     if (kind === 'boss')
       add('props', ...scenarios.map(s => s.name).filter(n => n.includes('-' + id.slice(5)) && !n.startsWith('debug-')));
     if (kind === 'enemy' || kind === 'area') add('enemies-');
