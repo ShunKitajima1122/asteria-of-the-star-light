@@ -2,7 +2,7 @@
 import { TRAVELERS, travelerName, travelerAnswers } from '../data/travelers.js';
 import { STEP } from '../data/steps.js';
 import { P, save } from '../core/store.js';
-import { refresh } from '../core/stats.js';
+import { full, refresh } from '../core/stats.js';
 import { clear, d3, dirTo, loaded, now, safe, up, yawOf, later, script } from '../core/util.js';
 import { banner, tell, footer } from '../core/screen.js';
 import { menu, pages, session } from '../core/ui.js';
@@ -30,15 +30,37 @@ export const progress = (d, key) => {
 };
 export const withZephyr = d => progress(d, 'boss_nox') === FLOWER;
 
-function setAid(p, active) {
+/** fight=いっしょに戦っている戦いの控え(B.opt)。戦っていなければ null */
+function setAid(p, fight) {
   const r = P(p);
-  if (!!r.aid === active) return;
-  r.aid = active;
+  if (!!r.aid === !!fight) return;
+  r.aid = fight;
   refresh(p);
 }
 export function partWays(p) {
   P(p).flame = null;
-  setAid(p, false);
+  setAid(p, null);
+}
+/** 倒れるはずの傷を受けた人を、同行している灯火が支える。支えたら true。1つの戦いで一度だけで、ノクスの2つの姿は1つの戦いに数える。
+ *  本体のイベントの中から呼ばれるので、世界を変えることは、次のティックにする */
+export function uphold(p) {
+  const r = P(p);
+  if (!r.aid || r.aid.upheld?.has(p.id)) return false;
+  (r.aid.upheld ??= new Set()).add(p.id);
+  r.invul = now() + 60;
+  later(1, () => {
+    if (!p.isValid || r.ko) return;
+    full(p);
+    r.poison = null;
+    const l = p.location,
+      who = r.flame === 'boss_nox' ? '騎士' : '旅人';
+    banner(p, `§b${who}の灯が、あなたを支えた`, '§fHPとMPが、すべて戻った。§7力を借りられるのは、一度きり', 34, 2, 10);
+    fx.beam(l, 'cyan', 5, 1.2, 1.4);
+    fx.wave(l, 5, 'cyan', 0.6);
+    fx.burst('rise', up(l, 0.4), 'cyan', 26, 1);
+    psnd(p, 'random.totem', 0.7, 1.2);
+  });
+  return true;
 }
 const inside = (B, p) => B && !B.opt.rematch && within(B.D.k, B.i, p.location, 2.5);
 export function fell(p, D) {
@@ -98,9 +120,11 @@ async function speak(p, D, key) {
     d.flags['heard_' + key] = 1;
     save(p);
   }
-  const info = d.flags.frail
-    ? '攻撃のダメージとMPの自然回復量が増えます。HPの上限は1のままです。'
-    : '最大HP、攻撃のダメージ、MPの自然回復量が増え、敵の攻撃に耐えやすくなります。';
+  const info =
+    (d.flags.frail
+      ? '攻撃のダメージとMPの自然回復量が増えます。HPの上限は1のままです。'
+      : '最大HP、攻撃のダメージ、MPの自然回復量が増え、敵の攻撃に耐えやすくなります。') +
+    '\nHPが0になっても、一度だけ、HPとMPが全回復して立ち上がれます。';
   const choice = await menu(p, name, a.ask + '\n\n§7この先のボス戦で、' + info, [
     { t: yes, v: 1 },
     { t: no, v: 2 },
@@ -163,8 +187,8 @@ export function tickTraveler(p, D) {
     if (D?.k !== TRAVELERS[r.flame].k || D.rematch || r.ko || (B && keyOf(B) !== r.flame) || (!B && r.aid)) {
       partWays(p);
     } else {
-      const active = !!inside(B, p);
-      setAid(p, active);
+      const active = inside(B, p);
+      setAid(p, active ? B.opt : null);
       if (active) (B.opt.led ??= new Set()).add(p.id);
     }
   }

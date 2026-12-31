@@ -10,7 +10,8 @@ import { fx, floatText, snd, VOICE } from './fx.js';
 import { ruby } from './ruby.js';
 import G from '../data/glyph.js';
 export const foes = new Map();
-export const on = { kill: [], knockout: null };
+/** 出来事のたびに呼ぶ処理。uphold は、倒れるはずの人を支えたら true を返す */
+export const on = { kill: [], knockout: null, uphold: null };
 const UNIT = 1000;
 export const alive = f => !!f && !f.dead && f.e.isValid;
 const hc = f => f.e.getComponent('minecraft:health');
@@ -113,7 +114,7 @@ export function calc(p, f, mult, o = {}) {
     t = now(),
     k = K(r.d.lv);
   let d = ((s.atk * mult * k) / (k + f.df)) * variance();
-  if (r.aid) d *= 1.3;
+  if (r.aid) d *= 1.5;
   if (r.bento > t) d *= 1.1;
   const crit = Math.random() < s.crit + (r.gale > t ? 0.2 : 0) + (o.crit ?? 0);
   if (crit) d *= s.critd;
@@ -192,10 +193,10 @@ export const aoe = (p, l, r, mult, o = {}) => {
 };
 export const slow = (f, ticks, amp) =>
   safe(() => f.e.addEffect('slowness', ticks, { amplifier: f.boss ? Math.min(1, amp) : amp, showParticles: false }));
-const mitig = r => (r.guard > now() ? 0.3 : 1) * (r.oath > now() ? 0.5 : 1) * (r.aid ? 0.7 : 1);
+const mitig = r => (r.guard > now() ? 0.3 : 1) * (r.oath > now() ? 0.5 : 1) * (r.aid ? 0.4 : 1);
 /** 傷を受けたあと、次の攻撃を受けない長さ */
 const mercyTicks = r => (r.aid && !r.d.flags.frail ? 20 : 10);
-/** 威力の代わりに渡すと、当たった人は、かならず倒れる(ノクスの大技)。受け流しも、旅人の灯火の守りも、傷を受けたすぐあとの無敵も効かない。スキルの無敵は効く */
+/** 威力の代わりに渡すと、当たった人は、かならず倒れる(ノクスの大技)。受け流しも、旅人の灯火の守りも、傷を受けたすぐあとの無敵も効かない。スキルの無敵は効く。倒れるはずの人を灯火が支えるのは、この傷でも同じ */
 export const FATAL = 99;
 /** 灯火モードの人が受け流している間は、0(当たらない)を返す。どの攻撃でも倒れるので、減らすだけでは受け流せない */
 const calcP = (r, src, mult, s) => {
@@ -299,7 +300,7 @@ export function initCombat() {
       }
       if (ev.damage >= left(hpC(e)) - 0.01) {
         ev.cancel = true;
-        if (!r.ko) {
+        if (!on.uphold?.(e)) {
           r.ko = true;
           // 床で焼いた傷では、相手は本体から届かないので、控えておいたほうを使う
           const f = by ? foes.get(by.id) : src.cause === 'override' ? r.foe : null;

@@ -15,6 +15,7 @@ import { initPlayers, tickPlayer, knockout, join } from './systems/player.js';
 import { syncWorld, syncSky } from './systems/story.js';
 import { gather, tickLife, tickNear, tickResidents } from './systems/life.js';
 import { mark, syncTown } from './systems/town.js';
+import { uphold } from './systems/travelers.js';
 import { tickChatter } from './systems/chatter.js';
 import { initBustle, tickBustle } from './systems/bustle.js';
 initCombat();
@@ -24,6 +25,7 @@ initPlayers();
 initBustle();
 on.kill.push(onKill);
 on.knockout = knockout;
+on.uphold = uphold;
 // 頼みごとを終えると、街のどこかが変わる。ゆかりの場所に、星のかけらが落ちてくる物もある
 evt.gift.push((p, k) => mark('gift_' + k), starFall);
 // 長老と話し終えると、街はふだんの暮らしに戻り、星台のふちに剣が眠る

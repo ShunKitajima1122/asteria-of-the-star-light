@@ -45,7 +45,7 @@ function current(r) {
   const s = derive(r.d);
   if (r.aid) {
     if (!r.d.flags.frail) s.maxHp = Math.round(s.maxHp * 1.5);
-    s.mpr *= 1.5;
+    s.mpr *= 2;
   }
   return s;
 }

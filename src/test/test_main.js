@@ -1620,9 +1620,9 @@ const T = {
   },
   async travelers() {
     const { TRAVELERS } = await import('./data/travelers.js'),
-      { progress, travelerView, withZephyr } = await import('./systems/travelers.js'),
+      { progress, travelerView, withZephyr, uphold } = await import('./systems/travelers.js'),
       { derive } = await import('./core/stats.js'),
-      { hurtPlayer, calc } = await import('./core/combat.js'),
+      { hurtPlayer, calc, FATAL } = await import('./core/combat.js'),
       { DV } = await import('./systems/entities.js'),
       { openUp } = await import('./systems/dungeon.js'),
       D = DG.forest,
@@ -1652,9 +1652,23 @@ const T = {
       touch(p, e);
       await until(() => !r.ui, 80);
     };
-    const lose = async (D, at) => {
+    /** 同行している灯火は、倒れる傷を一度だけ支える。どの傷(mult)でも同じ */
+    const upheld = async (D, mult) => {
+      hpC(p).setCurrentValue(hpC(p).effectiveMax * 0.3);
+      d.mp = 0;
+      r.invul = r.mercy = 0;
+      hurtPlayer(p, D.boss.f, mult);
+      await wait(3);
+      const back = [r.ko, hpR(p), d.mp / S(p).maxMp];
+      hurtPlayer(p, D.boss.f, FATAL);
+      await wait(3);
+      ok(!back[0] && back[1] > 0.99 && back[2] > 0.99, '倒れる傷を受けても、HPとMPが全回復して立ち上がる', back);
+      ok(!r.ko && hpR(p) > 0.99, '立ち上がったすぐあとは、傷つかない', [r.ko, hpR(p)]);
+    };
+    const lose = async (D, at, aided) => {
       await tp(p, at);
       if (!ok(await until(() => D.boss && !D.boss.scene, 210), 'ボスとの戦いが始まる')) return;
+      if (aided) await upheld(D, 999);
       r.invul = r.mercy = 0;
       hurtPlayer(p, D.boss.f, 999);
       ok(await until(() => r.ko, 30), 'ボスの一撃で倒れる');
@@ -1680,8 +1694,8 @@ const T = {
     D.rematch = false;
     await walk(key, /一緒に/);
     ok(r.flame === key && !r.aid, '扉の外ではまだ効果なし');
-    await lose(D, center);
-    ok(!r.aid && !r.flame && progress(d, key) === 3, '敗れても誘い直せる');
+    await lose(D, center, true);
+    ok(!r.aid && !r.flame && progress(d, key) === 3, '支えられるのは一度だけ。敗れても誘い直せる');
     const q = await join('Solo');
     await begin(q);
     setup(q, 'sword', 8, 2, 2, 2, 2);
@@ -1695,16 +1709,17 @@ const T = {
     ok(
       r.aid &&
         S(p).maxHp === Math.round(normal.maxHp * 1.5) &&
-        S(p).mpr === normal.mpr * 1.5 &&
+        S(p).mpr === normal.mpr * 2 &&
         !P(q).aid &&
         S(q).maxHp === normal.maxHp,
       '本人だけHP・MP回復量が増える',
     );
     const deal = u => calc(u, f, 10, { crit: -1 }).d;
-    ok(deal(p) > deal(q), '与ダメージが上がる');
+    ok(deal(p) > deal(q) * 1.2, '与ダメージが上がる');
     for (const u of [p, q]) P(u).invul = P(u).mercy = 0;
     const hit = u => hurtPlayer(u, f, 1);
-    ok(hit(p) < hit(q) && r.mercy - P(q).mercy === 10, '被ダメージ軽減と無敵時間延長');
+    ok(hit(p) < hit(q) * 0.5 && r.mercy - P(q).mercy === 10, '被ダメージが半分より少なくなり、無敵時間がのびる');
+    ok(!uphold(q) && !P(q).ko, '同行していない人は、支えられない');
     d.flags.frail = 1;
     ok(refresh(p).maxHp === 1, '灯火モードではHP1のまま');
     delete d.flags.frail;
@@ -1749,9 +1764,11 @@ const T = {
     await walk(N, /夜を終わらせよう/);
     await tp(p, pos);
     ok(r.aid && r.flame === N, 'ゼフィルの灯が宿る');
+    await until(() => C.boss && !C.boss.scene, 240);
+    await upheld(C, FATAL);
     await finish(C);
     await until(() => C.boss?.type === 'boss_nox2', 150);
-    ok(r.aid && r.flame === N, '真体にも同行が続く');
+    ok(r.aid && r.flame === N && !uphold(p), '真体にも同行が続く。支えられるのは、2つの姿を通して一度だけ');
     await finish(C);
     await until(() => C.beaten[5], 160);
     ok(withZephyr(d) && !r.aid && !withZephyr(P(q).d), 'ゼフィルと夜を明かした人だけを記録');
