@@ -14,24 +14,22 @@ import {
   weaponName,
   armorName,
 } from '../data/items.js';
-import { CLASSES, FRAIL } from '../data/classes.js';
+import { CLASSES } from '../data/classes.js';
 import { named } from '../data/yomi.js';
 import { ENEMIES, BOSSES } from '../data/enemies.js';
 import { RANKS, STAR_REWARDS, STEP, tasks } from '../data/quests.js';
 import { LIGHTS, LIGHT_IDS } from '../data/world.js';
 import { STARS, STAR_LATER } from '../data/stars.js';
-import { NPCS } from '../data/npcs.js';
 import MD from '../data/mapdata.js';
 import { cleared, huntOffers, huntAccept, huntFinish, starOpen, starReady } from './quest.js';
 import { setRest, fade, warpTo, register } from './warp.js';
-import { fmt, later, now, players, hd } from '../core/util.js';
+import { fmt, later, players, hd } from '../core/util.js';
 import { banner, tell } from '../core/screen.js';
 import { psnd, fx } from '../core/fx.js';
 import G from '../data/glyph.js';
 import { gearSync } from './gear.js';
 import { rematch } from './dungeon.js';
 import { pass, phase } from './life.js';
-import { hudSet } from './story.js';
 import { PHASES } from '../data/life.js';
 const D = p => P(p).d,
   wallet = d => `${G.gold} 所持金 §e${fmt(d.gold)}G§r`;
@@ -411,43 +409,6 @@ export const MENUS = {
     },
   },
   library: { t: '魔物図鑑を見る', i: 'm_book', f: p => book(p) },
-  frail: {
-    t: '{灯火}モードのこと',
-    i: 'm_flame',
-    off: d => d.flags.frail,
-    f: async p => {
-      const [ask, thanks] = NPCS.tomori.frail,
-        r = P(p);
-      if (
-        !(await confirm(
-          p,
-          NPCS.tomori.name,
-          `\n${ask}\n\n§6{灯火}モード§r\n${FRAIL.join('\n')}\n\n`,
-          '灯火モードにする',
-          'やめておく',
-        )) ||
-        !(await confirm(
-          p,
-          '最後の確認',
-          '\n一度選ぶと、はじめからやり直すまで、やめられません。\n灯火モードにしますか?\n\n',
-          'はい、灯火モードにします',
-          'やめておく',
-        ))
-      )
-        return;
-      r.d.flags.frail = 1;
-      r.invul = now() + 1200; // 言葉を読んでいる間に、祠のそばのスライムに倒されないように
-      refresh(p);
-      full(p);
-      hudSet(p, false);
-      save(p);
-      psnd(p, 'random.totem', 0.4, 1.7);
-      fx.burst('gather', { ...p.location, y: p.location.y + 1 }, 'gold', 24, 1.4);
-      await pages(p, NPCS.tomori.name, [thanks]);
-      r.invul = now() + 60;
-      banner(p, '§6{灯火}モード', '§e小さな灯をひとつ、夜明けまで');
-    },
-  },
 };
 /** 街の時を、その区切りまで進める。街の外にいる人がいる間は、進めない */
 const skip = ph => {

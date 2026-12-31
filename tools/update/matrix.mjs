@@ -163,6 +163,9 @@ try {
   }
   assert.equal(renew({ ...data(), clear: { forest: true }, wT: 1, aT: 1 }).main, STEP.SMITH);
   assert.equal(renew({ ...data(), clear: { forest: true } }).main, STEP.LIGHTS);
+  // なくなった「灯火モード」の印だけを消す。印の入れ物がない記録でも、止まらない
+  assert.deepEqual(renew({ ...data(), flags: { intro: 1, frail: 1 } }).flags, { intro: 1 });
+  assert.ok(!renew({ ...data(), flags: undefined }).flags);
   write('build/migrations.json', result);
 } finally {
   fs.rmSync(work, { recursive: true, force: true });

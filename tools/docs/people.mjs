@@ -19,7 +19,6 @@ const MENUS = {
   astro: '星のかけら',
   library: '魔物図鑑',
   camp: '休む',
-  frail: '灯火モード',
 };
 
 // ---- 居場所 ----

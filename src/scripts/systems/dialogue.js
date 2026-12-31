@@ -4,8 +4,7 @@ import { MAIN, SUBS, STEP } from '../data/quests.js';
 import { P, WD, dirty } from '../core/store.js';
 import { session, pages, menu, confirm } from '../core/ui.js';
 import { residents, asleep } from '../core/where.js';
-import { d3, later } from '../core/util.js';
-import { tell } from '../core/screen.js';
+import { d3 } from '../core/util.js';
 import { psnd } from '../core/fx.js';
 import { main, advance, subState, subHave, subAccept, subFinish, subMeet, awaited } from './quest.js';
 import { MENUS, pickClass, setClass } from './shop.js';
@@ -124,11 +123,6 @@ async function converse(p, id, woke) {
       setClass(p, c);
     }
     if (advance(p, at) && MAIN[at].phase !== undefined && !WD().dawn) turnTo(MAIN[at].phase);
-    if (at === STEP.WAKE)
-      later(
-        60, // 「次の目的」のあと
-        () => p.isValid && tell(p, '§7トモリにもう一度話しかけると、\n§7HPの上限が1になる「{灯火}モード」も選べます。'),
-      );
     return;
   }
   if (!d.cls) {

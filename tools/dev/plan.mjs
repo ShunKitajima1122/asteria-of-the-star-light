@@ -5,7 +5,7 @@ export const scenarios = readJson(path.join(ROOT, 'tools/server/scenarios.json')
 const names = scenarios.map(s => s.name);
 if (new Set(names).size !== names.length || names.some(n => !/^[a-z][a-z0-9-]*$/.test(n)))
   throw Error('試験名は重複のない英小文字・数字・ハイフンにしてください');
-const town = 'town life- voices asks manners home morning npcs gate- forge story texts frail';
+const town = 'town life- voices asks manners home morning npcs gate- forge story texts';
 const dungeons =
   'dungeon- boss- moves- traits- doom- props walk- again- once- party door crater bridge field reload travelers debug-travelers';
 const rules = [
@@ -21,11 +21,7 @@ const rules = [
     '暮らし',
     town,
   ],
-  [
-    /^src\/scripts\/data\/npcs\/\w+\.js$/,
-    '住人',
-    'life- town voices asks manners home morning npcs forge story texts frail',
-  ],
+  [/^src\/scripts\/data\/npcs\/\w+\.js$/, '住人', 'life- town voices asks manners home morning npcs forge story texts'],
   [/^src\/scripts\/data\/chats(?:\/\w+)?\.js$/, '立ち話', 'life- town voices home morning gate- texts'],
   [/^src\/scripts\/data\/quests\/\w+\.js$/, '頼みごと', 'town asks home morning stars forge reload party voices texts'],
   [/^src\/scripts\/bosses\/\w+\.js$/, 'ボス', dungeons + ' debug- tags'],
@@ -34,11 +30,7 @@ const rules = [
     '魔物',
     dungeons + ' enemies- tags stars asks story',
   ],
-  [
-    /^src\/scripts\/data\/(?:items|classes)\.js$/,
-    '装備',
-    dungeons + ' forge town hotbar story frail asks stars debug-',
-  ],
+  [/^src\/scripts\/data\/(?:items|classes)\.js$/, '装備', dungeons + ' forge town hotbar story asks stars debug-'],
   [/^src\/debug\/[\w/]+\.js$/, '試遊', 'debug- story'],
   [/^generator\/(?:town|homes|squares|yards|rooms|timber|life)\.mjs$/, '街', town + ' farm plants walk- stars bridge'],
   [/^generator\/(?:dungeons|castle|cave)\.mjs$/, '迷宮', dungeons + ' enemies- stars lava'],

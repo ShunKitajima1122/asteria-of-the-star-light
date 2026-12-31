@@ -23,7 +23,7 @@ import { gearSync, giveBook } from './systems/gear.js';
 import { pickClass, respec, setClass } from './systems/shop.js';
 import { ORDER, placeOf, warpTo } from './systems/warp.js';
 import { DG, openUp, reset } from './systems/dungeon.js';
-import { ending, hudSet, syncWorld } from './systems/story.js';
+import { ending, syncWorld } from './systems/story.js';
 import { gather, pass, phase, resetLife, stage } from './systems/life.js';
 import { resetChatter } from './systems/chatter.js';
 import { syncTown } from './systems/town.js';
@@ -518,18 +518,6 @@ const fight = p =>
           },
         },
         { t: 'HPとMPを全回復', i: 'potion_l', f: () => full(p) },
-        {
-          t: `灯火モード\nいまは「${r.d.flags.frail ? '入' : '切'}」`,
-          i: 'm_flame',
-          f: () => {
-            if (r.d.flags.frail) delete r.d.flags.frail;
-            else r.d.flags.frail = 1;
-            refresh(p);
-            full(p);
-            hudSet(p, false);
-            save(p);
-          },
-        },
       ],
     };
   });

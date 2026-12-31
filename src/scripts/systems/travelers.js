@@ -123,9 +123,7 @@ async function speak(p, D, key) {
     save(p);
   }
   const info =
-    (d.flags.frail
-      ? '攻撃のダメージとMPの自然回復量が増えます。HPの上限は1のままです。'
-      : '最大HP、攻撃のダメージ、MPの自然回復量が増え、敵の攻撃に耐えやすくなります。') +
+    '最大HP、攻撃のダメージ、MPの自然回復量が増え、敵の攻撃に耐えやすくなります。' +
     '\nHPが0になっても、一度だけ、HPとMPが全回復して立ち上がれます。';
   const choice = await menu(p, name, a.ask + '\n\n§7この先のボス戦で、' + info, [
     { t: yes, v: 1 },

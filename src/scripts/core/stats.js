@@ -27,7 +27,7 @@ export function derive(d) {
       c.atk *
       (1 + s('atk')),
     def: (ARMOR_DEF[d.aT] * (1 + d.aP * 0.055) + L * 0.8 + q.vit * 0.8) * c.def * (1 + s('def')),
-    maxHp: d.flags?.frail ? 1 : Math.round((100 + c.hp * (L - 1) + q.vit * 5) * (1 + s('hp'))), // 灯火モードは、何を足しても1
+    maxHp: Math.round((100 + c.hp * (L - 1) + q.vit * 5) * (1 + s('hp'))),
     maxMp: Math.round((c.mp0 + c.mp * (L - 1) + q.int * 0.5) * (1 + s('mp'))),
     crit: clamp(0.05 + q.dex * 0.004 + s('crit'), 0, 0.75),
     critd: 1.5 + s('critd'),
@@ -44,7 +44,7 @@ export function derive(d) {
 function current(r) {
   const s = derive(r.d);
   if (r.aid) {
-    if (!r.d.flags.frail) s.maxHp = Math.round(s.maxHp * 1.5);
+    s.maxHp = Math.round(s.maxHp * 1.5);
     s.mpr *= 2;
   }
   return s;

@@ -3,7 +3,7 @@
 //   escape(w, MD) … 落ちると出られない所を手当てする。火口の岩棚は溶岩湖に変え、小さな穴は底を上げる
 //   strand(w, MD) … 残った問題を { 種類: ['x,y,z 説明', …] } で返す。audit.mjs から呼ばれ、1件でもあれば作成が止まる
 //   leaks(w, MD)  … 迷宮の扉を全部閉じても先の部屋へ回りこめてしまう抜け道を、同じ形で返す
-//   灯火モード(傷を1つ受けると倒れる)のために、傷つかない歩き方だけでも、どこへでも行けて街へ戻れるかを見る
+//   HPの少ない人でも進めるように、傷つかない歩き方だけで、どこへでも行けて街へ戻れるかも見る
 import { P, PAL, info, AIR } from './lib/world.mjs';
 import { VOLCANO } from './layout.mjs';
 import { STARS } from '../src/scripts/data/stars.js';

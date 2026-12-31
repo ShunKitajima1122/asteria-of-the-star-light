@@ -32,11 +32,7 @@ export const hudSet = (p, all) =>
     if (all) p.onScreenDisplay.hideAllExcept([HudElement.TouchControls]);
     else {
       p.onScreenDisplay.resetHudElementsVisibility();
-      const d = P(p).d; // 本体のハートは10個のままなので、灯火モードの人には出さない
-      p.onScreenDisplay.setHudVisibility(
-        HudVisibility.Hide,
-        d.cls && (d.opt.hud || d.flags.frail) ? HIDE : HIDE.slice(1),
-      );
+      p.onScreenDisplay.setHudVisibility(HudVisibility.Hide, P(p).d.opt.hud && P(p).d.cls ? HIDE : HIDE.slice(1));
     }
   });
 export function scene(p, on) {

@@ -56,7 +56,6 @@ export async function* round() {
     rich = { mats: every(MATS, 999), gold: 9999999, lv: 40, ap: 100, sp: 40, book: every({ ...ENEMIES, ...BOSSES }) };
   for (const cls of Object.keys(CLASSES)) {
     for (const l of [1, 5]) yield* look('手帳', { ...rich, cls, main: STEP.FREE, sk: every(SKILLS, l) }, /能力/);
-    yield* look('手帳', { ...rich, cls, main: STEP.FREE, flags: { frail: 1 } }, /能力/);
     yield* look('手帳', { cls, main: STEP.LIGHTS }, /能力/);
   }
   for (const [i, a] of accs.entries())

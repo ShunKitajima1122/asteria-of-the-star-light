@@ -198,12 +198,6 @@
   },
   { "name": "story", "scenario": "story", "sec": 30, "about": "始まりの演出から、職業を選んで最初の目的が出るまで" },
   {
-    "name": "frail",
-    "scenario": "frail",
-    "sec": 45,
-    "about": "灯火モード。トモリに話して選ぶと、傷1つで倒れ、受け流しだけが防ぐ。やり直すと終わる"
-  },
-  {
     "name": "debug-1",
     "scenario": "debug:0",
     "sec": 110,
@@ -312,7 +306,12 @@
   },
   { "name": "tags", "scenario": "tags", "sec": 39, "about": "名札は近くの敵だけに出る。目盛りの幅がいつも同じ" },
   { "name": "texts", "scenario": "texts", "sec": 20, "about": "画面に出る文と、矢印の向き" },
-  { "name": "check", "scenario": "check", "sec": 72, "about": "はしご・霧・装飾品・床の攻撃など、目立たない部品" },
+  {
+    "name": "check",
+    "scenario": "check",
+    "sec": 72,
+    "about": "はしご・霧・装飾品・受け流し・落ちて傷つく高さなど、目立たない部品"
+  },
   {
     "name": "measure-hp",
     "scenario": "hpx",

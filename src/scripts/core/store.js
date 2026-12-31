@@ -53,6 +53,7 @@ export function renew(o) {
   o.v = 2;
   // 黒騎士は城の中にしかいない。一度倒すと、もう出てこないので、前に受けた討伐依頼は、果たしたことにする
   for (const h of o.hunts ?? []) if (h.k === 'black_knight') h.c = h.n;
+  delete o.flags?.frail; // HPの上限が1になる「灯火モード」の印。もうないので、選んでいた人も、ふつうの体力に戻る
   return o;
 }
 const ps = new Map();

@@ -197,13 +197,11 @@ export const slow = (f, ticks, amp) =>
 const mitig = r =>
   (r.guard > now() ? 0.3 : 1) * (r.oath > now() ? 0.5 : 1) * (r.gale > now() ? 0.8 : 1) * (r.aid ? 0.4 : 1);
 /** 傷を受けたあと、次の攻撃を受けない長さ */
-const mercyTicks = r => (r.aid && !r.d.flags.frail ? 20 : 10);
+const mercyTicks = r => (r.aid ? 20 : 10);
 /** 威力の代わりに渡すと、当たった人は、かならず倒れる(ノクスの大技)。受け流しも、旅人の灯火の守りも、傷を受けたすぐあとの無敵も効かない。スキルの無敵は効く。倒れるはずの人を灯火が支えるのは、この傷でも同じ */
 export const FATAL = 99;
-/** 灯火モードの人が受け流している間は、0(当たらない)を返す。どの攻撃でも倒れるので、減らすだけでは受け流せない */
 const calcP = (r, src, mult, s) => {
   if (mult === FATAL) return s.maxHp;
-  if (r.d.flags.frail && r.guard > now()) return 0;
   const k = K(src.lv);
   return Math.max(1, Math.round(((src.atk * mult * k) / (k + s.def)) * variance() * mitig(r)));
 };
@@ -219,13 +217,11 @@ export function hurtPlayer(p, src, mult = 1, o = {}) {
     g = r.guard > now() && !fatal;
   probe.hurt?.(p, d, 'skill', mult, src);
   // 相手を渡すと、本体が、その相手から離れる向きへ弾く
-  if (d)
-    p.applyDamage(
-      (d / s.maxHp) * hpC(p).effectiveMax,
-      src.e?.isValid && !o.floor ? { cause: 'override', damagingEntity: src.e } : { cause: 'override' },
-    );
+  p.applyDamage(
+    (d / s.maxHp) * hpC(p).effectiveMax,
+    src.e?.isValid && !o.floor ? { cause: 'override', damagingEntity: src.e } : { cause: 'override' },
+  );
   shown(p, d, g);
-  if (!d) return 0;
   if (o.kb && !g)
     safe(() => {
       const v = o.from ? dirTo(o.from, p.location) : { x: 0, z: 0 };
@@ -238,8 +234,7 @@ export function hurtPlayer(p, src, mult = 1, o = {}) {
 function shown(p, d, g) {
   const r = P(p);
   r.combat = now();
-  if (r.d.opt.dmg)
-    floatText({ ...p.location, y: p.location.y + 2.1 }, g ? `§9${d || '受け流した!'}` : `§c-${d}`, { scale: 1.1 });
+  if (r.d.opt.dmg) floatText({ ...p.location, y: p.location.y + 2.1 }, g ? `§9${d}` : `§c-${d}`, { scale: 1.1 });
   if (g) {
     snd('item.shield.block', p.location, 0.8, 1.1);
     fx.burst('sparks', up(p.location, 1.2), 'white', 8, 0.4);
@@ -285,19 +280,14 @@ export function initCombat() {
             g = r.guard > now();
           probe.hurt?.(e, d, 'melee', undefined, f);
           ev.damage = (d / s.maxHp) * hpC(e).effectiveMax;
-          if (!d) ev.cancel = true;
           system.run(() =>
             safe(() => {
               if (!e.isValid) return;
               shown(e, d, g);
-              if (d && !g) f.onHurt?.(e, d / s.maxHp);
+              if (!g) f.onHurt?.(e, d / s.maxHp);
               if (f.def.poison && !g && Math.random() < 0.35) r.poison = { n: 5, src: f };
             }),
           );
-        } else if (r.d.flags.frail) {
-          // どの傷でも倒れる。閉まる扉にはさまれたときだけは、よけようがないので数えない
-          if (src.cause === 'suffocation') ev.cancel = true;
-          else if (raw > 0) ev.damage = left(hpC(e));
         } else ev.damage *= src.cause === 'fall' ? 0.5 : /lava|fire|magma/i.test(src.cause) ? 0.7 : 1;
       }
       if (ev.damage >= left(hpC(e)) - 0.01) {

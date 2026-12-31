@@ -319,6 +319,19 @@ const sweepField = () => {
   for (const f of [...foes.values()]) if (f.field) removeFoe(f);
 };
 /** 動かず、攻撃もしない的を、n マス先に置いて向かいあう */
+/** 相手 f から続けて30回受けた、傷の合計。傷にはばらつきがあるので、守りの効きめは、これで比べる */
+const wounds = (p, f) => {
+  const r = P(p);
+  let n = 0;
+  for (let i = 0; i < 30; i++) {
+    r.mercy = r.invul = 0;
+    hpC(p).resetToMaxValue();
+    n += hurtPlayer(p, f, 1);
+  }
+  hpC(p).resetToMaxValue();
+  r.invul = now() + 1e6;
+  return n;
+};
 const dummy = async (p, cls, lv, x, z, n = 7) => {
   await until(() => loaded({ x, y: 70, z }), 200);
   const y = d0().getTopmostBlock({ x, z }).y + 1,
@@ -1279,150 +1292,6 @@ const T = {
     ok(d.cls === 'mage' && eq(0) === 'aster:staff_5' && !d.ap, '職業を変えられる', [d.cls, eq(0), d.ap]);
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
-  /** 灯火モード(HPの上限が1)を、選んで、倒れて、やり直してやめるまで */
-  async frail() {
-    await area('t', -24, -24, 24, 24);
-    await area('s', -24, 184, 40, 240);
-    await wait(20);
-    const { hudText } = await import('./core/hud.js'),
-      { openMenu } = await import('./systems/menu.js'),
-      { hurtPlayer } = await import('./core/combat.js'),
-      { guard } = await import('./systems/skills.js'),
-      G = (await import('./data/glyph.js')).default,
-      p = await join('Tomoshi');
-    await begin(p);
-    const D = () => P(p).d,
-      vis = visit(p),
-      buttons = [],
-      f0 = auto.fn,
-      max = () => S(p).maxHp;
-    auto.fn = (q, s) => {
-      buttons.push(...(s.buttons ?? []));
-      return f0(q, s);
-    };
-    /** トモリに話しかけ、画面に出たボタンを返す */
-    const talk = async (...press) => {
-      buttons.length = 0;
-      P(p).invul = now() + 1e6; // 祠のまわりには、スライムがいる
-      pf(...press);
-      await vis('tomori');
-      return buttons.join();
-    };
-    const first = await talk(/剣士/, /この力/);
-    ok(D().main === STEP.FIRST && !first.includes('灯火モード'), '職業を選ぶ前は、灯火モードを選べない', D().main);
-    ok((await talk()).includes('灯火モードのこと'), '職業を選んだあと、トモリの画面に「灯火モードのこと」がある');
-    await talk(/灯火モードのこと/, /やめておく/);
-    ok(!D().flags.frail && max() === 100, 'やめておくと、何も変わらない', max());
-    await talk(/灯火モードのこと/, /灯火モードにする$/, /やめておく/);
-    ok(!D().flags.frail && max() === 100, '最後の確認でやめても、何も変わらない', max());
-
-    /** 高さ h から落として、倒れたかを返す */
-    const fall = async h => {
-      const c = MD.warps.town,
-        n = D().dead;
-      await until(() => !P(p).ko, 100);
-      full(p);
-      P(p).invul = 0;
-      p.teleport({ x: c.x, y: c.y + h, z: c.z });
-      await wait(30);
-      return D().dead > n;
-    };
-    ok(!(await fall(8)), 'ふつうの人は、8段落ちても倒れない', [hp(p), max()]);
-
-    read.length = 0;
-    await talk(/灯火モードのこと/, /灯火モードにする$/, /はい、/);
-    const said = read.map(plain).join();
-    ok(D().flags.frail === 1 && max() === 1 && hp(p) === 1, '灯火モードにすると、HPの上限が1になる', [hp(p), max()]);
-    ok(
-      said.includes('HPの上限が、ずっと1になります。') && said.includes('ちゃんと燃えてる'),
-      '決まりとトモリの言葉が出る',
-    );
-    ok(p.onScreenDisplay.isForcedHidden(mc.HudElement.Health), '本体のハートは出さない');
-    const line = () => hudText(p).split('\n')[0];
-    ok(line().startsWith(`${G.hp}${G.h4} §f1§7/1 `), 'HPの目盛りは1つだけで、「1/1」と出る', line());
-    ok(!(await talk()).includes('灯火モード'), '選んだあとは、トモリの画面からボタンがなくなる');
-    ok(JSON.parse(String(p.getDynamicProperty('aster:data'))).flags.frail === 1, '選んだことは、すぐに保存される');
-
-    gainExp(p, 1e5);
-    D().acc[0] = Object.keys(ACCS).find(k => ACCS[k].hp);
-    refresh(p);
-    pf(/能力/, /おまかせ/);
-    openMenu(p);
-    await until(() => !P(p).ui, 200);
-    ok(
-      D().lv > 5 && D().ap === 0 && D().st.vit === 0,
-      'おまかせで割りふっても、効かない「体」には点を使わない',
-      D().st,
-    );
-    ok(max() === 1, 'レベルが上がっても、HPの上がる装飾品を付けても、上限は1のまま', [D().lv, D().acc[0], max()]);
-
-    // 倒れ方
-    ok(!(await fall(3)), '3段の高さから落ちても、倒れない');
-    ok(await fall(5), '5段の高さから落ちると、倒れる');
-    const c = MD.warps.town;
-    /** 無敵でない、元気な姿に戻してから、そばにスライムを置いて f をし、倒れたかを返す */
-    const hit = async f => {
-      const n = D().dead;
-      await until(() => !P(p).ko, 100);
-      await tp(p, c);
-      full(p);
-      Object.assign(P(p), { invul: 0, mercy: 0, guard: 0 });
-      const slime = spawnFoe('slime', { x: c.x + 6, y: c.y, z: c.z });
-      f(slime);
-      await wait(4);
-      removeFoe(slime);
-      return D().dead > n;
-    };
-    const shield = f => s => {
-      P(p).cd.guard = 0;
-      guard(p);
-      f(s);
-    };
-    for (const [name, f] of /** @type {[string, (s: any) => void][]} */ ([
-      ['近接攻撃', s => p.applyDamage(1, { cause: mc.EntityDamageCause.entityAttack, damagingEntity: s.e })],
-      ['技', s => hurtPlayer(p, s, 0.1)],
-    ])) {
-      ok(!(await hit(shield(f))) && hpR(p) === 1, `受け流している間は、敵の${name}を受けても傷つかない`, hpR(p));
-      ok(await hit(f), `受け流さなければ、敵の${name}1回で倒れる`);
-    }
-    for (const cause of ['lava', 'magma', 'contact', 'drowning'])
-      ok(await hit(() => p.applyDamage(1, { cause: /** @type {any} */ (cause) })), `${cause} の傷で、倒れる`);
-    // 命令で与えた suffocation は、本体が無視する。閉まった扉と同じように、ブロックで体をふさぐ
-    let choked = 0;
-    const sub = w.beforeEvents.entityHurt.subscribe(ev => {
-        if (ev.hurtEntity.id === p.id && ev.damageSource.cause === 'suffocation') choked++;
-      }),
-      box = id => {
-        for (let y = 0; y < 3; y++)
-          d0()
-            .getBlock({ x: Math.floor(c.x), y: c.y + y, z: Math.floor(c.z) })
-            .setType(id);
-      },
-      shut = await hit(() => box('minecraft:deepslate_bricks'));
-    // 体はすぐに外へ押し出されるので、傷は数回で止まる
-    await wait(20);
-    ok(choked && !shut && !P(p).ko && hpR(p) === 1, '閉まった扉にはさまれても、傷つかない', [choked, hpR(p)]);
-    box('minecraft:air');
-    w.beforeEvents.entityHurt.unsubscribe(sub);
-    await until(() => !P(p).ko, 100);
-    full(p);
-    ok(!consume(p, 'potion_s'), 'HPはいつも満タンなので、回復薬を使ってしまわない', count(p, 'potion_s'));
-
-    // やめるには、はじめからやり直すしかない
-    read.length = 0;
-    pf(/設定/, /はじめからやり直す/, /消してやり直す/, /はい、消します/);
-    openMenu(p);
-    await until(() => !P(p).ui, 200);
-    ok(
-      read.some(t => t.includes('灯火モードも、ここで終わります')),
-      'やり直す前の確かめに、灯火モードも終わると出る',
-    );
-    await until(() => P(p).scene, 100);
-    P(p).skip = true;
-    await until(() => !P(p).scene, 600);
-    ok(!D().flags.frail && max() === 100, 'はじめからやり直すと、灯火モードは終わる', max());
-    ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
-  },
   async town() {
     await area('t', -70, -70, 70, 70);
     await area('s', -8, 200, 8, 224);
@@ -1751,10 +1620,6 @@ const T = {
     const hit = u => hurtPlayer(u, f, 1);
     ok(hit(p) < hit(q) * 0.5 && r.mercy - P(q).mercy === 10, '被ダメージが半分より少なくなり、無敵時間がのびる');
     ok(!uphold(q) && !P(q).ko, '同行していない人は、支えられない');
-    d.flags.frail = 1;
-    ok(refresh(p).maxHp === 1, '灯火モードではHP1のまま');
-    delete d.flags.frail;
-    refresh(p);
     const finish = async D => {
       await until(() => D.boss && !D.boss.scene, 240);
       const f = D.boss.f;
@@ -2381,6 +2246,42 @@ const T = {
       removeFoe(f);
       await wait(5);
     }
+    {
+      setup(p, 'sword', 12, 2, 0, 2, 0);
+      const l = p.location,
+        f = spawnFoe('goblin', { x: l.x, y: l.y, z: l.z + 12 }, { quiet: true, atkMul: 3 }),
+        parry = async () => {
+          p.useItemInSlot(0);
+          await wait(2);
+          return r.guard > now();
+        },
+        worn = [wounds(p, f)],
+        held = await parry();
+      worn.push(wounds(p, f));
+      removeFoe(f);
+      ok(held && Math.abs(worn[1] / worn[0] - 0.3) < 0.05, '剣士が受け流すと、受けるダメージは0.3倍になる', worn);
+      await wait(24);
+      const soon = await parry();
+      await wait(26);
+      ok(!soon && (await parry()), '次に受け流せるのは、2.5秒後');
+    }
+    {
+      // 世界の検査(generator/walk.mjs)は、3段までなら、落ちても傷つかないものとして、道を調べている
+      const c = MD.warps.town,
+        fall = async h => {
+          full(p);
+          r.invul = 0;
+          p.teleport({ x: c.x, y: c.y + h, z: c.z });
+          let low = 1;
+          for (let i = 0; i < 30; i++) {
+            await wait(1);
+            low = Math.min(low, hpR(p));
+          }
+          return +(1 - low).toFixed(3);
+        },
+        hurt = [await fall(3), await fall(5)];
+      ok(!hurt[0] && hurt[1] > 0 && !r.ko, '3段の高さから落ちても、傷つかない。5段なら傷つく', hurt);
+    }
     refresh(p);
     full(p);
   },
@@ -2486,6 +2387,10 @@ const T = {
       d.lv = 5;
       refresh(p);
       full(p);
+      give(p, 'potion_s', 1);
+      P(p).cd.item = 0;
+      const n = count(p, 'potion_s');
+      ok(n && !consume(p, 'potion_s') && count(p, 'potion_s') === n, 'HPが満タンなら、回復薬を使わない', n);
     }
     await tp(p, MD.stars[0]);
     await until(() => entOf('s_0'), 200);
@@ -2618,22 +2523,11 @@ const T = {
     const fast = await hold(13);
     r.gale = 0;
     ok(fast.n === 1 && fast.d > full.d * 0.85, '疾風の加護の間は、短い時間で引ききる', [fast, full]);
-    // 傷にはばらつきがあるので、続けて受けて比べる
     const foe = spawnFoe('goblin', { x: p.location.x, y: p.location.y, z: p.location.z + 12 }, { quiet: true }),
-      wounds = gale => {
-        let n = 0;
-        r.gale = gale ? now() + 9 : 0;
-        for (let i = 0; i < 30; i++) {
-          r.mercy = r.invul = 0;
-          hpC(p).resetToMaxValue();
-          n += hurtPlayer(p, foe, 1);
-        }
-        r.gale = 0;
-        hpC(p).resetToMaxValue();
-        r.invul = now() + 1e6;
-        return n;
-      },
-      worn = [wounds(false), wounds(true)];
+      worn = [wounds(p, foe)];
+    r.gale = now() + 9;
+    worn.push(wounds(p, foe));
+    r.gale = 0;
     removeFoe(foe);
     ok(Math.abs(worn[1] / worn[0] - 0.8) < 0.06, '疾風の加護の間は、受けるダメージが2割減る', worn);
     const gauge = async () => (await import('./core/hud.js')).hudText(p).split('\n')[0],
@@ -4603,15 +4497,22 @@ const T = {
     touch(p, entOf('sword'));
     await wait(20);
     ok(auto.log.length > n0, '剣に触れると、文が出る', auto.log.slice(n0));
-    // はじめからやり直すと、街灯もはじめの様子に戻る
+    // 手帳から「はじめからやり直す」と、街灯もはじめの様子に戻る
     w.setTimeOfDay(5000);
     pass(2);
-    const out = fires();
-    (await import('./systems/player.js')).restart(p);
+    const out = fires(),
+      { openMenu } = await import('./systems/menu.js');
+    pf(/設定/, /はじめからやり直す/, /消してやり直す/, /やめる/);
+    openMenu(p);
+    await until(() => !r.ui, 200);
+    ok(P(p).d === d && d.cls, '最後の確認でやめると、何も消えない');
+    pf(/設定/, /はじめからやり直す/, /消してやり直す/, /はい、消します/);
+    openMenu(p);
     ok(await until(() => fires().join() === '8,0,15', 200), 'やり直すと、広場の街灯だけが灯った、はじめの街に戻る', [
       out,
       fires(),
     ]);
+    ok(!P(p).d.cls && P(p).d.lv === 1, 'やり直すと、記録もはじめに戻る', P(p).d.lv);
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** 区切り ph の from 秒めから to 秒めまで、街じゅうの住人を見張る。

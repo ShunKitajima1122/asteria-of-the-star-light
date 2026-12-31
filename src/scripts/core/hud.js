@@ -38,7 +38,7 @@ export function hudText(p) {
     if (r.flame) b.push(r.aid ? '§b灯火' : '§7同行');
     if (r.poison) b.push('§2毒');
     L.push(
-      `${G.hp}${bar(hpR(p), 'h', d.flags.frail ? 1 : 8)} §f${fmt(hp(p))}§7/${fmt(s.maxHp)}  ${G.mp}${bar(d.mp / s.maxMp, 'm', 6)} §b${Math.floor(d.mp)}${bow}${b.length ? '  ' + b.join(' ') : ''}`,
+      `${G.hp}${bar(hpR(p), 'h', 8)} §f${fmt(hp(p))}§7/${fmt(s.maxHp)}  ${G.mp}${bar(d.mp / s.maxMp, 'm', 6)} §b${Math.floor(d.mp)}${bow}${b.length ? '  ' + b.join(' ') : ''}`,
     );
   }
   const o = r.hint ?? objective(p);
