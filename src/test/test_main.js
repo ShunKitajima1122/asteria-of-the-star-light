@@ -3581,8 +3581,9 @@ const T = {
       for (const x of [50.5, -50.5]) {
         const z = -330.5;
         await tp(p, { x, y: d0().getTopmostBlock({ x, z }).y + 1, z });
+        // 敵は2秒ごとに、運まかせで湧く。浮島のふちはせまく、立てる所が少ないので、30秒では足りないことがある
         const t0 = now(),
-          some = await until(() => wild().length > 1, 600);
+          some = await until(() => wild().length > 1, 2400);
         ok(some && !P(p).dg, '城壁の外には、敵がいる', {
           所: [x, z],
           秒: (now() - t0) / 20,
