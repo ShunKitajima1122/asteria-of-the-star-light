@@ -3509,7 +3509,10 @@ const T = {
     ok((await beat()) && (await until(() => entOf('exit_' + k), 200)), '追憶の戦いでも、外への光が出る');
     sys.clearRun(eye);
     const share = (d.lv - 60 + d.exp / need(d.lv)).toFixed(2);
-    ok(foe?.lv === 62 && +share > 0.1, '追憶のボスは、挑む人より2つ上のレベルになり、経験値も増える', [foe?.lv, share]);
+    ok(foe?.lv === 52 && +share > 0.1, '追憶のボスは、レベル60の人にはレベル52になり、経験値は増える', [
+      foe?.lv,
+      share,
+    ]);
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** 迷宮で一度倒した敵とボスは、もう出てこない。まだの人が入ると、今まで通りに出てくる */
