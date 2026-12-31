@@ -6,7 +6,7 @@ import { ITEMS } from '../data/items.js';
 import { STEP } from '../data/quests.js';
 import { named } from '../data/yomi.js';
 import { P, WD, wdirty, dirty, save, saveAll, drop, fresh } from '../core/store.js';
-import { S, hpC, hpR, heal, full, mp, refresh, syncXp, take, count, gold, inv, hooks } from '../core/stats.js';
+import { S, hpC, hpR, heal, full, mp, mpRest, refresh, syncXp, take, count, gold, inv, hooks } from '../core/stats.js';
 import { hurtPlayer } from '../core/combat.js';
 import { now, players, hd, d3, up, later, safe, fmt } from '../core/util.js';
 import { banner, footer, tell } from '../core/screen.js';
@@ -291,7 +291,7 @@ export function tickPlayer(p) {
     else if (idle) heal(p, s.maxHp * 0.03 * b, false);
     else if (b > 1) heal(p, s.maxHp * 0.01, false);
   }
-  if (d.mp < s.maxMp) mp(p, (0.4 + s.maxMp * (tw || fire ? 0.1 : 0.012)) * s.mpr);
+  if (d.mp < s.maxMp) mp(p, mpRest(s, tw || fire));
   if (r.poison) {
     if (--r.poison.n < 0) r.poison = null;
     else {

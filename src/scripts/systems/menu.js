@@ -2,7 +2,7 @@
 import { P, dirty, save } from '../core/store.js';
 import { S, hp, refresh, need as needExp, LV_MAX, learned, skillPow, give, derive } from '../core/stats.js';
 import { loop, menu, pages, modal, session, confirm } from '../core/ui.js';
-import { CLASSES, FRAIL, STATS, SKILLS, SKILL_MAX, skillsOf } from '../data/classes.js';
+import { CLASSES, FRAIL, STATS, SKILLS, SKILL_MAX, SKILL_UP, skillsOf } from '../data/classes.js';
 import { MATS, ITEMS, ACCS, TIERS, weaponName, armorName } from '../data/items.js';
 import { named } from '../data/yomi.js';
 import { MAIN, SUBS, STEP, RANKS, WORKS } from '../data/quests.js';
@@ -134,7 +134,7 @@ const growth = p =>
                   p,
                   `${K.name}  Lv${l} ${G.to} ${l + 1}`,
                   // 題と一覧には、フリガナを出せない。転職した人は、覚えた知らせも見ないので、ここで読みを見せる
-                  `${read === K.name ? '' : `§b${read}§r`}\n${K.desc}\n\nMP ${K.mp}  待ち時間 ${K.cd}秒${K.pow ? `\n威力 §c${Math.round(s.atk * skillPow(p, k))}§r ${G.to} 約 §a${Math.round((s.atk * skillPow(p, k) * (1 + 0.12 * l)) / (1 + 0.12 * (l - 1)))}§r` : ''}\n\nスキル点を ${c} 使います (所持 ${d.sp})`,
+                  `${read === K.name ? '' : `§b${read}§r`}\n${K.desc}\n\nMP ${K.mp}  待ち時間 ${K.cd}秒${K.pow ? `\n威力 §c${Math.round(s.atk * skillPow(p, k))}§r ${G.to} 約 §a${Math.round((s.atk * skillPow(p, k) * (1 + SKILL_UP * l)) / (1 + SKILL_UP * (l - 1)))}§r` : ''}\n\nスキル点を ${c} 使います (所持 ${d.sp})`,
                   '強くする',
                 ))
               )
@@ -345,7 +345,7 @@ const map = p => {
   ]);
 };
 export const HELP = [
-  '§e【たたかい】§r\n・剣士は「攻撃」で斬り、「使う」で受け流します。\n・弓使いは、「使う」を押し続けて弓を引き、離すと矢を放ちます。\n・魔導士は、「攻撃」か「使う」で{星弾}を放ちます。1発ごとに、MPを少し使います。\n・ホットバーの2〜5番からスキルを選び、「使う」で発動します。MPが必要です。\n・通常攻撃を当てるとMPが回復します。',
+  '§e【たたかい】§r\n・剣士は「攻撃」で斬り、「使う」で受け流します。\n・弓使いは、「使う」を押し続けて弓を引き、離すと矢を放ちます。\n・魔導士は、「攻撃」か「使う」で{星弾}を放ちます。1発ごとに、MPを少し使います。\n・ホットバーの2〜5番からスキルを選び、「使う」で発動します。MPが必要です。\n・MPは、少しずつしか戻りません。街やたき火のそばなら、早く戻ります。剣士は、斬っても戻ります。',
   '§e【よけ方】§r\n・足もとが光ったら、攻撃の合図。すぐに外へ出ましょう。\n・地面を広がる波は、ジャンプで跳び越えます。\n・敵が光を集め始めたら、横に動くか、物陰へ。矢や魔法が飛んできます。\n・しばらく戦わずにいると、HPが自然に回復します。',
   '§e【強くなるには】§r\n・レベルが上がると、能力点が3点、スキル点が1点もらえます。\n・魔物の素材とお金で、新しい武器や防具を作れます。\n・作った物は、+10まで強化できます。\n・武器は街の鍛冶屋、防具は防具屋へ。\n・討伐依頼はギルドで何度でも受けられます。\n・旅の途中では、宝箱や装飾品、星のかけらを探してみましょう。\n・星のかけらのある所は、星読みルナが手がかりを話してくれます。',
   '§e【旅のしかた】§r\n・青い水晶「{星門}」に触れて場所を記録し、もう一度触れて行き先を選びます。\n・「帰還の羽」で街へ戻れます。ボス戦中は使えません。\n・「灯の泉」に触れると全回復し、その迷宮で倒れたときに泉へ戻れます。\n・四つの迷宮は、泉のそばの「外への光」から出られます。\n・倒れると所持金の5%を失います(最大2000G)。迷宮の外では、最後に休んだ宿や宿営地などで目を覚まします。',

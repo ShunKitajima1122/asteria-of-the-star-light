@@ -27,7 +27,7 @@ import {
 import { STEP, MAIN, SUBS, STAR_REWARDS } from './data/quests.js';
 import { STARS, STAR_LATER } from './data/stars.js';
 import { TIMES, NIGHT, LIGHTS, LIGHT_IDS, CHEST_LOOT, CHEST_FIXED } from './data/world.js';
-import { S, hpR, hpC, full, refresh, give, count, gainExp, need, hp } from './core/stats.js';
+import { S, hpR, hpC, full, mpRest, refresh, give, count, gainExp, need, hp } from './core/stats.js';
 import { DG } from './systems/dungeon.js';
 import { entOf, touch, syncEntities, undefine, has } from './systems/entities.js';
 import { residents, whereIs } from './core/where.js';
@@ -42,7 +42,7 @@ import { NPCS as PEOPLE } from './data/npcs.js';
 import { star, cast, cleave, pulled, relax } from './systems/skills.js';
 import { consume } from './systems/player.js';
 import { gearSync } from './systems/gear.js';
-import { skillsOf, CLASSES, SKILLS } from './data/classes.js';
+import { skillsOf, CLASSES, SKILLS, STAR_MP } from './data/classes.js';
 import { ACCS } from './data/items.js';
 import { objective, main, subState, subFinish, markOf, awaited, cleared } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
@@ -2211,11 +2211,11 @@ const T = {
       r.combat = now() - elapsed;
       d.mp = 0;
       await until(() => d.mp > 0, 25);
-      const expected = (0.4 + S(p).maxMp * rate) * S(p).mpr;
+      const expected = (0.5 + S(p).maxMp * rate) * S(p).mpr;
       ok(Math.abs(d.mp - expected) < 1e-6, label, [d.mp, expected]);
     };
-    await checkMp(0, 0.012, '戦闘中のMP自然回復');
-    await checkMp(101, 0.012, '戦闘終了から5秒を過ぎてもMPの自然回復量は変わらない');
+    await checkMp(0, 0.01, '戦闘中のMP自然回復');
+    await checkMp(101, 0.01, '戦闘終了から5秒を過ぎてもMPの自然回復量は変わらない');
     await tp(p, MD.warps.town);
     await checkMp(101, 0.1, '街ではMPの自然回復量が増える');
     full(p);
@@ -2493,6 +2493,106 @@ const T = {
       });
     ok(wall.n === 1, 'ブロックへ向けて使っても、引ききると矢が出る', wall);
     probe.shot = seen;
+  },
+  /** MPのめぐり。スキルを続けて使うと足りなくなり、すぐには戻らない */
+  async mana() {
+    const AT = { bow: [-46, 186], mage: [50, 98], sword: [-12, 142] };
+    await area('t', -24, -24, 24, 40);
+    await area('s', -8, 200, 8, 224);
+    for (const [k, [x, z]] of Object.entries(AT)) await area(k, x - 16, z - 16, x + 16, z + 16);
+    await wait(20);
+    await Promise.all(
+      Object.entries(AT).map(async ([cls, [x, z]]) => {
+        const p = await join('M' + cls, MD.warps.town);
+        await begin(p);
+        const f = await dummy(p, cls, 20, x, z, cls === 'sword' ? 2 : 7),
+          r = P(p),
+          d = r.d,
+          name = CLASSES[cls].name,
+          ks = skillsOf(cls),
+          most = S(p).maxMp,
+          sum = ks.reduce((n, k) => n + SKILLS[k].mp, 0),
+          perSec = mpRest(S(p), false);
+        const look = () => {
+          sweepField();
+          p.lookAtEntity(f.e);
+          setFoeR(f, 1);
+        };
+        // 1. 当てて戻るのは、剣士だけ
+        const hitOnce = async () => {
+          look();
+          if (cls === 'sword') p.attackEntity(f.e);
+          else strike(p, f, 1);
+          await wait(2);
+        };
+        d.mp = 10;
+        hpC(p).setCurrentValue(hpC(p).effectiveMax * 0.5);
+        const mp0 = d.mp,
+          hp0 = hpR(p);
+        await hitOnce();
+        if (cls === 'sword') ok(d.mp > mp0 + 1 && hpR(p) > hp0, '剣士は、斬るとMPとHPが戻る', [mp0, d.mp, hp0, hpR(p)]);
+        else ok(d.mp - mp0 < perSec * 1.5 && hpR(p) - hp0 < 0.05, `${name}は、当ててもMPが戻らない`, [mp0, d.mp]);
+        // 2. 魔導士の星弾
+        if (cls === 'mage') {
+          const cast1 = async () => {
+            const a = d.mp;
+            look();
+            r.next = 0;
+            star(p);
+            const used = a - d.mp;
+            await wait(14);
+            return { used, dmg: f.maxHp - foeHp(f) };
+          };
+          S(p).crit = 0;
+          d.mp = most;
+          const strong = await cast1();
+          d.mp = 0;
+          const weak = await cast1();
+          ok(strong.used === STAR_MP, '星弾は、1発ごとにMPを使う', strong);
+          ok(!weak.used && weak.dmg > 0 && weak.dmg < strong.dmg * 0.5, 'MPがないときは、MPを使わない弱い星弾になる', [
+            weak,
+            strong,
+          ]);
+        }
+        // 3. 1分間、使えるときに、いつもスキルと通常攻撃を使う
+        full(p);
+        for (const k of ks) r.cd[k] = 0;
+        let short = 0,
+          casts = 0,
+          first = 0;
+        const t0 = now();
+        while (now() - t0 < 1200) {
+          look();
+          for (const k of ks) {
+            if ((r.cd[k] ?? 0) > now()) continue;
+            if (d.mp < SKILLS[k].mp) {
+              short++;
+              first ||= now() - t0;
+            } else if (cast(p, k)) casts++;
+          }
+          if (cls === 'mage') star(p);
+          else if (cls === 'bow') fire(p);
+          else if (hd(p.location, f.e.location) < 3) p.attackEntity(f.e);
+          else p.moveToLocation(add(f.e.location, { x: 0, z: -1 }, 1.8), { speed: 1 });
+          await wait(cls === 'sword' ? 11 : 2);
+        }
+        const most1 = ks.reduce((n, k) => n + Math.floor(60 / (SKILLS[k].cd * (1 - S(p).cdr))) + 1, 0);
+        log('続けて使う', name, { 使えた回数: casts, 待ち時間だけなら: most1, はじめて足りなくなった秒: first / 20 });
+        if (cls !== 'sword') {
+          ok(sum <= most && sum > most * 0.7, `${name}: 4つのスキルを1度ずつ使うと、MPのほとんどがなくなる`, [
+            sum,
+            most,
+          ]);
+          ok(sum / perSec > 40, `${name}: 使い切ったMPが戻るまでに、40秒より長くかかる`, sum / perSec);
+          ok(first && first < 20 * 30 && casts < most1 * 0.7, `${name}: 続けて使うと、MPが足りなくなる`, [
+            first / 20,
+            casts,
+            most1,
+          ]);
+        } else ok(casts > most1 * 0.6, `${name}: 斬り続ければ、スキルの6割は使える`, [casts, most1]);
+        removeFoe(f);
+      }),
+    );
   },
   async dungeon(k, cls = 'bow', mode = 'walk', part = '0123') {
     const real = mode === 'real',

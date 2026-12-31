@@ -18,7 +18,7 @@ export const foeHp = f => (alive(f) ? (hc(f).currentValue / UNIT) * f.maxHp : 0)
 export const foeR = f => (alive(f) ? hc(f).currentValue / UNIT : 0);
 export const setFoeR = (f, r) => hc(f).setCurrentValue(clamp(r, 0.001, 1) * UNIT);
 // 目盛りは同じ文字を並べ、減った分は色だけを変える(幅がそろい、すき間ができない)。明るい色=1、暗い色=半分、灰色=空
-/** 画面のHP・MPの目盛り。n個のアイコンが、1つにつき4段階で減る */ export const bar = (r, k = 'h', n = 8) => {
+/** 画面のHP・MPなどの目盛り。n個のアイコンが、1つにつき4段階で減る */ export const bar = (r, k = 'h', n = 8) => {
   const v = clamp(r || 0, 0, 1) * n;
   let t = '';
   for (let i = 0; i < n; i++) t += G[k + clamp(Math.ceil((v - i) * 4), 0, 4)];
@@ -138,7 +138,14 @@ function hitFx(p, f, d, crit, o) {
   if (!f.dead) retag(f, true);
   const s = S(p);
   if (s.leech) heal(p, Math.max(1, d * s.leech), false);
-  if (!o.skill) mp(p, 1.5 + s.maxMp * 0.012);
+  // 斬るたびにMPとHPが戻るのは、敵のすぐそばで戦う剣士だけ。まとめて斬っても、HPが戻るのは1度
+  if (!o.skill && r.d.cls === 'sword') {
+    mp(p, 1.5 + s.maxMp * 0.012);
+    if (now() - (r.drain ?? -99) >= 8) {
+      r.drain = now();
+      heal(p, s.maxHp * 0.008, false);
+    }
+  }
   if (crit) {
     snd('random.orb', l, 0.4, 1.6);
     fx.burst('sparks', up(l, h * 0.6), 'gold', 8, 0.3);

@@ -27,10 +27,10 @@ export function derive(d) {
       (1 + s('atk')),
     def: (ARMOR_DEF[d.aT] * (1 + d.aP * 0.055) + L * 0.8 + q.vit * 0.8) * c.def * (1 + s('def')),
     maxHp: d.flags?.frail ? 1 : Math.round((100 + c.hp * (L - 1) + q.vit * 5) * (1 + s('hp'))), // 灯火モードは、何を足しても1
-    maxMp: Math.round((30 + c.mp * (L - 1) + q.int * 2) * (1 + s('mp'))),
+    maxMp: Math.round((c.mp0 + c.mp * (L - 1) + q.int) * (1 + s('mp'))),
     crit: clamp(0.05 + q.dex * 0.004 + s('crit'), 0, 0.75),
     critd: 1.5 + s('critd'),
-    skill: 1 + q.int * 0.01,
+    skill: 1 + q.int * 0.006,
     mpr: 1 + s('mpr'),
     spd: s('spd'),
     cdr: s('cdr'),
@@ -85,6 +85,8 @@ export const mp = (p, n) => {
   const d = P(p).d;
   d.mp = clamp(d.mp + n, 0, S(p).maxMp);
 };
+/** 1秒ごとのMPの自然回復。使い切ると、満タンまで1分ほどかかる。街とたき火のそばでは、10秒ほど */
+export const mpRest = (s, rest) => (0.5 + s.maxMp * (rest ? 0.1 : 0.01)) * s.mpr;
 export const skillPow = (p, id) => SKILLS[id].pow * (1 + SKILL_UP * ((P(p).d.sk[id] ?? 1) - 1)) * S(p).skill;
 export function syncXp(p) {
   const d = P(p).d;
