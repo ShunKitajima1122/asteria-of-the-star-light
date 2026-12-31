@@ -14,13 +14,13 @@ import { ROOT, args, readJson } from '../lib/files.mjs';
 import { readNbt, writeNbt, B, C } from '../../generator/lib/nbt.mjs';
 import { SERVER_VERSION, hasServer, place, prepare, run, runSync, whyNot } from './files.mjs';
 
-const opt = args(process.argv.slice(2), ['list', 'balance', 'lean']),
+const opt = args(process.argv.slice(2), ['list', 'balance', 'lean', 'aid']),
   stop = m => {
     console.error(m);
     process.exit(1);
   };
 /** 長い順。空いた枠から次を始めると、全体が早く終わる */
-let list = (opt.balance ? fights(!!opt.lean) : readJson(path.join(ROOT, 'tools/server/scenarios.json'))).sort(
+let list = (opt.balance ? fights(opt) : readJson(path.join(ROOT, 'tools/server/scenarios.json'))).sort(
   (a, b) => b.sec - a.sec,
 );
 if (opt._.length) {

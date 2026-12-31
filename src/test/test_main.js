@@ -12,6 +12,7 @@ import {
   on,
   foes,
   alive,
+  calc,
   foeR,
   foeHp,
   setFoeR,
@@ -39,7 +40,7 @@ import { raise } from './core/scenery.js';
 import { OVER, plain, rows, tinted } from './core/ruby.js';
 import { RETURNS, CHATS } from './data/chats.js';
 import { NPCS as PEOPLE } from './data/npcs.js';
-import { star, cast, cleave, pulled, relax } from './systems/skills.js';
+import { ARROW, star, cast, cleave, pulled, relax } from './systems/skills.js';
 import { consume } from './systems/player.js';
 import { gearSync } from './systems/gear.js';
 import { skillsOf, CLASSES, SKILLS, SKILL_MAX, STAR_MP } from './data/classes.js';
@@ -117,6 +118,13 @@ const signals = id => {
 /** 音ごとに、直前の合図から何ティックおくれて鳴ったか */
 const lateness = (sounds, beats) => sounds.map(s => s.t - Math.max(...beats.filter(t => t <= s.t)));
 const took = { skill: 0, melee: 0, n: 0, max: 0, dark: 0, back: 0, by: new Map() };
+/** 与えた傷。ボスとほかの敵、スキルと通常攻撃に分けて、合計と回数を数える */
+const dealt = new Map();
+probe.hit = (p, f, d, o) => {
+  const k = `${f.boss ? 'ボス' : '手下'} ${o.skill ? 'スキル' : '通常'}`,
+    [sum = 0, n = 0] = dealt.get(k) ?? [];
+  dealt.set(k, [sum + d, n + 1]);
+};
 probe.hurt = (p, d, k, m, f) => {
   took[k] += d;
   took.n++;
@@ -293,12 +301,18 @@ const incoming = (B, l, dodge = 0.75) => {
 const passes = (known, l, d, n) =>
   known.every(([left, s]) => [left, left - 2].every(k => !inside(s, add(l, d, Math.min(n, Math.max(0, k) * RUN)))));
 /** 離れた敵への通常攻撃。弓は、人と同じように「使う」を押し続けていっぱいまで引き、離す */
-const fire = p => {
+const fire = (p, f) => {
   const r = P(p);
   if (r.d.cls === 'mage') return star(p);
   if (r.d.cls !== 'bow') return;
   if (!r.pull) p.useItemInSlot(0);
-  else if (pulled(r) >= 1) p.stopUsingItem();
+  else if (pulled(r) >= pullFor(p, f)) p.stopUsingItem();
+};
+/** 敵 f を倒すのに足りる、弓の引きぐあい。弱い敵には、短く引いて次々に放つ。1本で倒せなければ、いっぱいまで引く */
+const pullFor = (p, f) => {
+  if (!f || !alive(f) || f.boss) return 1;
+  const w = foeHp(f) / (calc(p, f, ARROW, { crit: -9 }).d * 0.85);
+  return w < 1 ? Math.max(0.3, Math.sqrt(1 + 3 * w) - 1) : 1;
 };
 /** 野外にわく敵を消す。的との間に入って、弾をさえぎることがある */
 const sweepField = () => {
@@ -320,6 +334,14 @@ const dummy = async (p, cls, lv, x, z, n = 7) => {
   await wait(4);
   return f;
 };
+/** 弓使いが、ほかの技に使わずに残しておくMP。疾風の加護は、足も弓も速くなるので、使えるようになったらすぐに使う */
+const spare = p => {
+  const { d, cd } = P(p),
+    { mp, lv } = SKILLS.gale;
+  return d.cls === 'bow' && d.lv >= lv
+    ? Math.max(0, mp - (Math.max(0, (cd.gale ?? 0) - now()) / 20) * mpRest(S(p)))
+    : 0;
+};
 /**
  * 予兆をよける賢さ dodge(0〜1) をもつ戦闘ボット。1回=2tick
  *   stay … この場所のそばを離れない  tight … stay だけが安全なので、予兆が見えてもそこへ行く  calm … 手を出さない
@@ -334,13 +356,10 @@ function bot(p, o = {}) {
   while (zones.length && zones[0].end < t - 40) zones.shift();
   r.B ??= { atk: 0, seen: new Map(), pot: 0, walk: 0 };
   const B = r.B;
-  // 魔導士は、1発で半分ほど減るので、早めに飲む
-  if (hpR(p) < (o.pot ?? (r.d.cls === 'mage' ? 0.6 : 0.4)))
-    for (const k of ['potion_l', 'potion_m', 'potion_s'])
-      if (count(p, k) && consume(p, k)) {
-        B.pot++;
-        break;
-      }
+  // 薬は、回復する分だけ減ったら飲む。魔導士は、1発で半分ほど減るので、いつも早めに飲む
+  const sip = ['potion_l', 'potion_m', 'potion_s'].find(k => count(p, k)),
+    low = r.d.cls === 'mage' ? 0.6 : Math.min(0.6, Math.max(0.4, 1 - ITEMS[sip]?.hp / S(p).maxHp));
+  if (sip && hpR(p) < (o.pot ?? low) && consume(p, sip)) B.pot++;
   if (r.d.mp < 12) for (const k of ['ether_m', 'ether_s']) if (count(p, k) && consume(p, k)) break;
   const f = [...foes.values()]
     .filter(f => alive(f) && !f.invul && d3(f.e.location, l) < (o.range ?? 30))
@@ -409,7 +428,7 @@ function bot(p, o = {}) {
     B.walk = t;
     if (f && r.d.cls !== 'sword') {
       p.lookAtEntity(f.e);
-      fire(p);
+      fire(p, f);
     }
     return f;
   }
@@ -428,6 +447,7 @@ function bot(p, o = {}) {
     const ks = skillsOf(r.d.cls).filter(k => SKILLS[k].lv <= r.d.lv && (r.cd[k] ?? 0) <= t && r.d.mp >= SKILLS[k].mp);
     for (const k of ks.reverse()) {
       if ((k === 'heal' && hpR(p) > 0.6) || (k === 'oath' && hpR(p) > 0.8)) continue;
+      if (k !== 'gale' && r.d.mp - SKILLS[k].mp < spare(p)) continue;
       if (mel && k !== 'oath' && dd > reach + 1) continue;
       if (k === 'frost' && dd > 5) continue;
       if (r.pull) {
@@ -475,7 +495,7 @@ function bot(p, o = {}) {
       }
     }
   } else {
-    fire(p);
+    fire(p, f);
     if (t - B.walk > 14) {
       B.walk = t;
       const v = dd < 6 ? dirTo(q, l) : dd > 14 ? dirTo(l, q) : rotY(dirTo(l, q), Math.random() < 0.5 ? 90 : -90);
@@ -2716,12 +2736,15 @@ const T = {
         volcano: [25, 5, 4, 5, 4],
         castle: [28, 5, 8, 5, 7],
       }[k],
-      // dungeon:snow:bow:boss:0.75:17,6,2 のように書くと、レベル17、回復薬6個、エーテル2個で挑む
-      [lv = L[0], pots = 14, ethers = 10] = kit ? kit.split(',').map(Number) : [],
+      // dungeon:snow:bow:boss:0.75:17,6,2 のように書くと、レベル17、回復薬6個、エーテル2個で、灯守べんとうを食べてから挑む。
+      // もう1つ足すと、「,1」は旅人の灯火と戦い、「,2」はいちばんよい装備で追憶の戦いに挑む
+      [lv = L[0], pots = 14, ethers = 10, way = 0] = kit ? kit.split(',').map(Number) : [],
+      again = way === 2,
       p = await join('Dan' + k, MD.warps.town);
     await begin(p);
     await tp(p, MD.warps.town);
     L[0] = lv;
+    if (again) L.splice(1, 4, 6, 10, 6, 10);
     setup(p, cls, ...L);
     const d = P(p).d;
     d.main = k === 'castle' ? STEP.ZEPHYR : k === 'forest' ? STEP.FOREST : STEP.LIGHTS;
@@ -2731,8 +2754,8 @@ const T = {
         WD().lights[q] = 1;
       }
     }
-    give(p, k === 'forest' ? 'potion_s' : k === 'desert' || k === 'snow' ? 'potion_m' : 'potion_l', pots);
-    give(p, 'ether_s', ethers);
+    give(p, again ? 'potion_l' : ({ forest: 'potion_s', desert: 'potion_m', snow: 'potion_m' }[k] ?? 'potion_l'), pots);
+    give(p, again ? 'ether_m' : 'ether_s', ethers);
     const D = DG[k],
       M = MD.dungeons[k];
     log('開始', k, cls, 'Lv' + d.lv, S(p));
@@ -2758,6 +2781,7 @@ const T = {
     }
     if (mode !== 'walk') {
       D.dirty = true;
+      D.rematch = again;
       for (const q of [0, 1, 2, 3]) D.open.add(q);
       if (/^nox/.test(mode)) {
         D.beaten[4] = true;
@@ -2838,7 +2862,12 @@ const T = {
       }
       const B = D.boss,
         n = B.type;
+      if (way === 1) P(p).flame = n;
       await until(() => !D.boss?.scene, 400);
+      if (kit) {
+        give(p, 'bento', 1);
+        consume(p, 'bento');
+      }
       const part = /^nox.(moves|traits|doom)$/.exec(mode)?.[1];
       if (mode === 'moves' || (part && mode.startsWith('nox1'))) return void (await T.moves(p, B, L, part));
       if (/^nox2/.test(mode)) {
@@ -2909,8 +2938,8 @@ const T = {
         }
       }, 2);
       let nx = t1 + 300;
-      // 最後のボスは、2つの形態を続けて倒すので長い(剣で4分ほど。よける向きしだいで、5分をこえる)
-      while (!D.beaten[i] && now() - t1 < 20 * (i === 5 ? 420 : 150)) {
+      // 最後のボスは、2つの形態を続けて倒すので長い(剣で4分ほど。よける向きしだいで、5分をこえる)。追憶の戦いは、その2倍まで待つ
+      while (!D.beaten[i] && now() - t1 < 20 * (i === 5 ? 420 : 150) * (again ? 2 : 1)) {
         // 2ティックごとに、次の判断や薬の使用よりも先に撃破を調べる。
         meter.observe(D.boss);
         if (mode === 'nox1' && D.boss?.type === 'boss_nox2') {
@@ -2979,6 +3008,7 @@ const T = {
           .sort((a, b) => b[1] - a[1])
           .slice(0, 14),
       });
+      log('  与えた傷の内わけ [相手と攻撃, 合計, 回数]', { l: [...dealt].map(([k, [d, n]]) => [k, d, n]) });
       if (i === 5) ok(!took.dark, '灯籠まで走ってともせば、夜にも、世界を呑む闇にも呑まれない', took.dark);
       if (i === 5 && cls !== 'sword') ok(took.back, '離れた所から攻撃すると、真体が撃ち返してくる', took.back);
     };
@@ -2993,6 +3023,7 @@ const T = {
         return;
       }
       await boss(5);
+      if (again) return;
       await wait(60);
       ok(WD().dawn, '夜明け');
       await wait(200);
@@ -3013,7 +3044,7 @@ const T = {
       }
     } else {
       await boss(4);
-      if (!D.beaten[4]) return;
+      if (!D.beaten[4] || again) return;
       ok(await until(() => entOf('lamp_' + k), 200), '星灯が出る');
       await wait(10);
       touch(p, entOf('lamp_' + k));

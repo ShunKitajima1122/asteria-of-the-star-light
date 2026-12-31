@@ -122,6 +122,7 @@ export function calc(p, f, mult, o = {}) {
 }
 function hitFx(p, f, d, crit, o) {
   const r = P(p);
+  probe.hit?.(p, f, d, o);
   r.combat = now();
   f.by.add(p.id);
   f.hot = now();
@@ -561,7 +562,7 @@ export function telegraph(s, t, c, area) {
   }
 }
 /** 攻撃の控え。自動プレイの試験(src/test)と、仕様書の表を作る道具(tools/docs)が、関数を入れて使う */
-export const probe = { hazard: null, shock: null, sweep: null, shot: null, hurt: null };
+export const probe = { hazard: null, shock: null, sweep: null, shot: null, hurt: null, hit: null };
 /** src の攻撃を shape の範囲へ delay tick 後に当てる。src.due に、出した攻撃がすべて当たり終わる時を控える */
 export function hazard(src, shape, delay, mult, o = {}) {
   src.due = Math.max(src.due ?? 0, now() + delay);

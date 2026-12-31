@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { readJson, walk } from '../lib/files.mjs';
 import { write, main } from '../dev/common.mjs';
 
-/** 推奨レベルに届かないまま来た人。レベルが低く、薬も少ない [レベル, 回復薬, エーテル] */
+/** 推奨レベルに届かないまま来た人。レベルが低く、薬も少ない [レベル, 回復薬, エーテル]。灯守べんとうを1つ食べてから挑む */
 const LEAN = {
   forest: [6, 6, 2],
   desert: [11, 6, 3],
@@ -14,8 +14,12 @@ const LEAN = {
   zephyr: [25, 6, 4],
   nox: [26, 8, 4],
 };
-export function fights(lean) {
+/** 戦いの一覧。lean は推奨レベルに届かない人。aid は、同じ人が「旅人の灯火」と戦う。
+ *  again は、本編を終えてこのレベルになった人が、薬を16個ずつ持って「追憶の戦い」に挑む(ゼフィルはいない) */
+export function fights({ lean, aid, again } = {}) {
   const names = { forest: '森', desert: '砂漠', snow: '雪山', volcano: '火山', zephyr: 'ゼフィル', nox: 'ノクス' };
+  if (again) delete names.zephyr;
+  const kit = id => (again ? [again, 16, 16, 2] : aid ? [...LEAN[id], 1] : lean && LEAN[id]);
   return Object.keys(names).flatMap(id =>
     ['sword', 'bow', 'mage'].map(cls => ({
       name: id + '-' + cls,
@@ -25,9 +29,9 @@ export function fights(lean) {
         ['zephyr', 'nox'].includes(id) ? 'castle' : id,
         cls,
         id === 'nox' ? 'nox:1.0' : 'boss:0.75',
-        ...(lean ? [LEAN[id]] : []),
+        ...(kit(id) ? [kit(id)] : []),
       ].join(':'),
-      sec: id === 'nox' ? 420 : 190,
+      sec: (id === 'nox' ? 420 : 190) * (again ? 2 : 1),
       about: names[id] + ' ' + cls + ' の戦闘計測',
     })),
   );
@@ -124,6 +128,8 @@ if (path.resolve(process.argv[1] ?? '') === path.resolve('tools/server/balance.m
         repeat: { type: 'string', default: '3' },
         list: { type: 'boolean' },
         lean: { type: 'boolean' },
+        aid: { type: 'boolean' },
+        again: { type: 'string' },
         report: { type: 'string' },
         baseline: { type: 'string' },
       },
@@ -136,7 +142,8 @@ if (path.resolve(process.argv[1] ?? '') === path.resolve('tools/server/balance.m
         .flatMap(f => readJson(path.join(dir, f)));
       if (!rows.length) throw Error('集計する試験の記録がありません');
     } else {
-      const names = fights().map(f => f.name);
+      if (v.again && !/^[1-9]\d?$/.test(v.again)) throw Error('--again には、挑む人のレベルを書く');
+      const names = fights(v).map(f => f.name);
       if (ids.some(id => !names.some(n => n === id || n.startsWith(id + '-'))))
         throw Error('試験一覧は npm run balance -- --list');
       const selected = names.filter(
@@ -156,6 +163,8 @@ if (path.resolve(process.argv[1] ?? '') === path.resolve('tools/server/balance.m
           'tools/server/test.mjs',
           '--balance',
           ...(v.lean ? ['--lean'] : []),
+          ...(v.aid ? ['--aid'] : []),
+          ...(v.again ? ['--again', v.again] : []),
           ...selected,
           ...(v.list ? ['--list'] : ['--repeat', v.repeat]),
           '--jobs',
