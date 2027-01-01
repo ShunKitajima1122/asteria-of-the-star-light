@@ -108,6 +108,7 @@ export function startReplay(p, record, view = 0, speed = 1, time = 0) {
     speed,
     time,
     changed: true,
+    rooms: [],
     actors: new Map(),
     drawn: new WeakMap(),
     kept: new Set(),

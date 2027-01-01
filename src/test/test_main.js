@@ -8,7 +8,7 @@ import { recordBattle, action } from './test_replay.js';
 import MD from './data/mapdata.js';
 import { auto } from './core/ui.js';
 import { P, WD, save, renew, drop } from './core/store.js';
-import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, wall, yawOf, loaded } from './core/util.js';
+import { errors, muted, now, hd, d3, dirTo, rotY, add, up, unit, clear, wall, yawOf, loaded } from './core/util.js';
 import {
   on,
   foes,
@@ -1136,21 +1136,68 @@ const T = {
     const { startReplay, adjustReplay, finishReplay, installReplay, watching, replayMenu } =
       await import('./debug_replay.js');
     const { default: records } = await import('./debug_records.js');
-    const { sample } = await import('./debug_timeline.js'),
-      { camera } = await import('./debug_stage.js');
+    const { openRecord, sample, EYE, WARP } = await import('./debug_timeline.js'),
+      { camera, views } = await import('./debug_stage.js');
+    /** 物 o の一部だけを、part に差し替える */
+    const swap = (o, part) =>
+      new Proxy(o, { get: (_, k) => part[k] ?? (typeof o[k] === 'function' ? o[k].bind(o) : o[k]) });
+    /** 実際の画面は動かさずに、視点 view、時刻 t のカメラへの指示を調べる関数 */
+    const lens = s => {
+      let c;
+      const q = { ...s, changed: false, seen: undefined, p: { camera: { setCamera: (_, v) => (c = v) } } };
+      return (view, t) => {
+        camera(Object.assign(q, { view, time: t }), sample(q.frames, t));
+        return c;
+      };
+    };
     /** 「背後から」の目が、ブロックの中に入るか、本人の体で前が見えないほど近いコマ。見えない光源ブロックと、壁にはりつくヒカリゴケは数えない */
     const buried = s => {
-      let at;
-      const eye = { camera: { setCamera: (_, c) => (at = c.location) } };
+      const see = lens(s);
       return s.frames
-        .map(a => {
-          camera({ ...s, p: eye, view: 0, changed: false }, a);
-          const [x, y, z] = a[1],
-            far = Math.hypot(at.x - x, at.y - y - 1.56, at.z - z);
-          // 本人の目の所からなら、体にさえぎられない
-          return far > 0.01 && far < 1.1 ? '体' : d0().getBlock(at)?.typeId;
+        .map(([t, [x, y, z]]) => {
+          const at = see(0, t).location,
+            far = d3(at, { x, y: y + EYE, z });
+          // 本人の目の所からなら、体にさえぎられない。頭の真上からなら、体は画面の下のはしにしか入らない
+          return far > 0.01 && far < 1.1 && at.y < y + EYE + 0.8 ? '体' : d0().getBlock(at)?.typeId;
         })
         .filter(t => !/^minecraft:(air$|light_block|glow_lichen)/.test(t));
+    };
+    /** 初めから終わりまで1ティックずつ見たときの、カメラの動き。[時刻, 回った角度, 動いたマス数, 間をつないだか] の一覧 */
+    const glide = async (s, view) => {
+      const list = [],
+        see = lens(s);
+      let was;
+      for (let t = 0; t <= s.record.ticks; t++) {
+        const { location: l, facingLocation: f, easeOptions } = see(view, t),
+          look = unit(add(f, l, -1));
+        if (was) list.push([t, (Math.asin(d3(look, was.look) / 2) * 360) / Math.PI, d3(l, was.l), !!easeOptions]);
+        was = { l, look };
+        // 長い戦いを一度に調べると、ゲームに止められる
+        if (t % 400 === 399) await wait(1);
+      }
+      return list;
+    };
+    /** 記録の全体を、止めたまま調べる */
+    const survey = async s => {
+      const { k, cls } = s.record;
+      adjustReplay(s, s.view, s.speed, s.time, true);
+      const bad = buried(s);
+      ok(!bad.length, '「背後から」の目が、壁や本人の体でふさがらない', [
+        k,
+        bad.length + '/' + s.frames.length,
+        [...new Set(bad)],
+      ]);
+      for (const view of [0, 1, 3]) {
+        const moves = await glide(s, view),
+          // ワープした所だけは、つながずに切りかえる
+          rough = moves.filter(([, turn, far, eased]) => (eased ? turn > 30 || (view === 0 && far > 3) : far <= WARP));
+        ok(!rough.length, views[view] + ': カメラの向きも位置も、飛ばずに動く', [
+          k,
+          cls,
+          rough.length + '/' + moves.length,
+          rough.slice(0, 3),
+        ]);
+      }
     };
     const { suspended } = await import('./core/util.js');
     const p = await join('Replay', MD.warps.town);
@@ -1226,12 +1273,66 @@ const T = {
       }
       pf();
       ok(s.actors.get('self')?.isValid && s.actors.get('boss')?.isValid, '両方の姿がある', [...s.actors.keys()]);
-      const bad = buried(s);
-      ok(!bad.length, '「背後から」の目が、壁や本人の体でふさがらない', [
-        record.k,
-        bad.length + '/' + s.frames.length,
-        [...new Set(bad)],
-      ]);
+      await survey(s);
+      /** 部屋の真ん中に blocks [x, y, z, 種類] を置き、本人が stand(コマ) の [x, z] に立つとき、30ティックめの「背後から」の目が、体から離れた空いた所にあるか */
+      const free = (blocks, stand) => {
+        const { x, y, z } = s.room.boss,
+          o = { x: Math.floor(x), y, z: Math.floor(z) },
+          put = blocks.map(([x, y, z, id]) => ({ b: d0().getBlock(add(o, { x, y, z })), id })),
+          foot = i => add(o, { x: stand(i)[0], y: 0, z: stand(i)[1] }),
+          frames = Array.from({ length: 30 }, (_, i) => {
+            const { x, y, z } = foot(i);
+            return s.frames[0].with(0, i * 2).with(1, [x, y, z, 0, 0]);
+          }),
+          was = put.map(({ b }) => b.typeId);
+        for (const { b, id } of put) b.setType('minecraft:' + id);
+        const eye = lens({ ...s, ...openRecord({ read: () => ({ frames, events: [] }) }), rooms: [] })(0, 30).location,
+          block = d0().getBlock(eye).typeId;
+        put.forEach(({ b }, i) => b.setType(was[i]));
+        return was.every(t => t === 'minecraft:air') && block === 'minecraft:air' && d3(eye, up(foot(15), EYE)) > 1.1;
+      };
+      const pillar = (x, z) => [1, 2, 3].map(y => [x, y, z, 'stone']);
+      // つたの代わりに、落ちないクモの巣を使う
+      ok(
+        free([[0, 1, 0, 'web'], [0, 2, 0, 'web'], ...pillar(0, -1)], () => [0.5, 0.5]),
+        '「背後から」の目は、壁を背にして、目の高さから頭の上までつたが垂れていれば、その上へ逃げる',
+      );
+      ok(
+        free([[0, 2, 0, 'stone'], ...pillar(2, 0)], i => (i < 15 ? [2.5, 1.05] : [0.5, 0.95])),
+        '「背後から」の目は、壁ぎわから低い天井の下へ移ったら、真後ろへ下がる',
+      );
+      ok(
+        free([[0, 1, 0, 'web'], [0, 2, -1, 'stone'], [0, 3, -1, 'stone'], ...pillar(0, -2)], () => [0.5, 0.05]),
+        '「背後から」の目は、つたの中で、せり出した壁に背をつけていれば、頭の真上へ逃げる',
+      );
+      // 16ティックめに、本人が走りながら、一瞬でうしろを向く
+      const shown = [],
+        self = () => s.actors.get('self');
+      s.p = swap(p, {
+        camera: swap(p.camera, {
+          setCamera: (id, c) => {
+            shown.push({ t: s.time, c, l: self().location, yaw: self().getRotation().y });
+            p.camera.setCamera(id, c);
+          },
+        }),
+      });
+      adjustReplay(s, 0, 1, 6, false);
+      await until(() => s.time >= 36, 60, 1);
+      s.p = p;
+      ok(
+        shown.length >= 30 &&
+          shown.every(({ c: { easeOptions: e } }, i) =>
+            i ? e?.easeTime >= 0.05 && e.easeType === mc.EasingType.Linear : !e,
+          ),
+        '時刻を飛ばした直後だけ、カメラをつながない。そのあとは、1ティックより長くかけて直線でつなぐ',
+        shown.map(({ c }) => c.easeOptions?.easeTime ?? 0),
+      );
+      const mid = shown
+          .slice(1, -1)
+          .flatMap(({ t, l }, i) => (t % 2 ? [d3(l, add(shown[i].l, add(shown[i + 2].l, shown[i].l, -1), 0.5))] : [])),
+        spin = shown.slice(1).map(({ yaw }, i) => Math.abs(((((yaw - shown[i].yaw) % 360) + 540) % 360) - 180));
+      ok(mid.length > 10 && Math.max(...mid) < 0.01, '本人は、記録のコマとコマの間で、ちょうど真ん中にいる', mid);
+      ok(Math.max(...spin) > 20 && Math.max(...spin) <= 60, '本人がふり向くときも、向きが飛ばない', spin);
       adjustReplay(s, 2, 0.5, 670, true);
       await wait(6);
       const kinds = Object.keys(SCENERY),
@@ -1259,16 +1360,11 @@ const T = {
       ok(watching() === s && s.actors.has('boss') && riding() && seats() === 1, '自由視点');
       // シミュレートプレイヤーの操作は inputInfo に出ない。押しているキーを差し替えて、席の飛び方を確かめる
       const keys = {};
-      s.p = new Proxy(p, {
-        get: (o, k) =>
-          k === 'inputInfo'
-            ? {
-                getMovementVector: () => ({ x: keys.x ?? 0, y: keys.y ?? 0 }),
-                getButtonState: b => (keys[b] ? mc.ButtonState.Pressed : mc.ButtonState.Released),
-              }
-            : typeof o[k] === 'function'
-              ? o[k].bind(o)
-              : o[k],
+      s.p = swap(p, {
+        inputInfo: {
+          getMovementVector: () => ({ x: keys.x ?? 0, y: keys.y ?? 0 }),
+          getButtonState: b => (keys[b] ? mc.ButtonState.Pressed : mc.ButtonState.Released),
+        },
       });
       const fly = async (push, n) => {
           for (const k in keys) delete keys[k];
@@ -1342,14 +1438,7 @@ const T = {
         await wait(5);
         const q = watching();
         ok(q?.ready && q.actors.has('boss') && q.actors.has('self'), '両者を配置する', [other.k, other.cls, t]);
-        if (q) {
-          const bad = buried(q);
-          ok(!bad.length, '「背後から」の目が、壁や本人の体でふさがらない', [
-            other.k,
-            bad.length + '/' + q.frames.length,
-            [...new Set(bad)],
-          ]);
-        }
+        if (q) await survey(q);
         if (q && other.clip) {
           const lamps = () => q.room.lamps.map((_, i) => q.actors.get('lamp' + i) ?? q.lamps[i]);
           const state = () =>

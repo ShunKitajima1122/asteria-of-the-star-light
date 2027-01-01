@@ -1,6 +1,6 @@
 // 実際のボス部屋に表示だけの個体を置く。foes や仕掛けの管理表には入れず、戦闘の命令も呼ばない。
-import { MolangVariableMap } from '@minecraft/server';
-import { add, clamp, dim, hd, rotY, safe, up, wall } from './core/util.js';
+import { EasingType, MolangVariableMap } from '@minecraft/server';
+import { add, clamp, clear, d3, dim, hd, rotY, safe, up, wall } from './core/util.js';
 import { COL, fx, snd } from './core/fx.js';
 import { DV } from './systems/entities.js';
 import { inRoom } from './systems/place.js';
@@ -8,10 +8,12 @@ import { telegraph } from './core/combat.js';
 import { sideMarks } from './bosses/nox.js';
 import { SKILLS } from './data/classes.js';
 import { fly, sit } from './debug_seat.js';
-import { after, duration, sample } from './debug_timeline.js';
+import { EYE, HEAD, WARP, after, duration, facing, sample } from './debug_timeline.js';
 
+/** 向きをならす幅(前後のティック)。体は人がふり向く速さ、カメラは目で追える速さになるように、記録を測って選んだ */
+const TURN = { body: 4, eyes: 12, behind: 20, boss: 10 };
 const loc = a => ({ x: a[0], y: a[1], z: a[2] });
-const turn = a => ({ x: clamp(a[4] ?? 0, -90, 90), y: ((a[3] + 540) % 360) - 180 });
+const turn = a => ({ x: clamp(a[4] ?? 0, -90, 90), y: (((a[3] % 360) + 540) % 360) - 180 });
 const east = { x: 1, z: 0 };
 function remove(e) {
   if (e?.isValid) safe(() => e.remove(), '観戦の片付け');
@@ -75,10 +77,12 @@ function actors(s, a, t) {
     boss = a[2];
   s.kept.clear();
   lamps(s, a);
-  const e = s.view !== 1 && body(s, 'self', s.record.cls + '_' + s.record.gear[2], hero);
+  const look = [...hero.slice(0, 3), ...facing(s, 'hero', t, TURN.body)];
+  const e = s.view !== 1 && body(s, 'self', s.record.cls + '_' + s.record.gear[2], look);
   if (e) {
-    const step = hd(loc(hero), loc(sample(s.frames, t - 2)[1]));
-    e.setProperty('aster:stride', Math.round(38 * Math.sin(t * 0.58) * Math.min(1, step * 3)));
+    // 前後に動いた長さで決めると、歩きだしと止まりぎわに、足の振れが少しずつ変わる
+    const [from, to] = [-3, 3].map(k => loc(sample(s.frames, t + k)[1]));
+    e.setProperty('aster:stride', Math.round(38 * Math.sin(t * 0.58) * Math.min(1, hd(from, to))));
     e.setProperty('aster:raise', Math.round(clamp((s.raised - t) * 11, 0, 78)));
   }
   const enemy = s.view !== 3 && body(s, 'boss', a[7], boss, a[8]);
@@ -218,12 +222,70 @@ export function render(s) {
 /** 場所 l に置いた目の前を、ふさぐ物がないか。光源ブロックは見えず、ヒカリゴケは壁にはりついている */
 const empty = l => /^minecraft:(air$|light_block|glow_lichen)/.test(dim().getBlock(l)?.typeId ?? 'minecraft:air');
 export const views = ['背後から', '一人称', '上空から', 'ボスの目線', '自由に飛ぶ'];
+/** カメラへの指示は、1秒に20回しか届かない。その間を、画面の側で直線につなぐ。次の指示が遅れても止まらないように、2ティックぶんかける */
+const GLIDE = { easeTime: 0.1, easeType: EasingType.Linear };
+/** 「背後から」の、本人の目からカメラまでの長さと、それを伸び縮みさせる速さ(1ティックのマス数) */
+const BACK = 5,
+  PULL = 0.25;
+const eyeOf = a => up(loc(a[1]), EYE);
+/** 左右 yaw、上下 pitch の向き。真上と真下では左右が決まらないので、その手前で止める */
+const ahead = (yaw, pitch) => {
+  const a = (yaw * Math.PI) / 180,
+    b = (clamp(pitch, -85, 85) * Math.PI) / 180;
+  return { x: -Math.sin(a) * Math.cos(b), y: -Math.sin(b), z: Math.cos(a) * Math.cos(b) };
+};
+/** 時刻 t に、本人の目から見て「背後から」のカメラがある向き */
+function rear(s, t) {
+  const d = ahead(facing(s, 'hero', t, TURN.behind)[0], 0);
+  return { x: -d.x * 0.92, y: 0.392, z: -d.z * 0.92 };
+}
+/** i コマめに、本人の目から後ろへ、どこまで離れられるか */
+function room(s, i) {
+  const a = s.frames[i],
+    eye = eyeOf(a),
+    back = rear(s, a[0]),
+    block = wall(eye, back, BACK + 0.35);
+  let n = block ? Math.max(0.2, block.dist - 0.35) : BACK;
+  // 壁ぎわのつたやランタンの中に目が入ると、画面がふさがる。何もない所まで寄せる
+  while (n > 1 && !empty(add(eye, back, n))) n -= 0.25;
+  return n;
+}
+/** 時刻 t の、本人の目からカメラまでの長さ。壁に近づく前から寄せはじめ、離れたあとも、ゆっくり戻す */
+function reach(s, t) {
+  const span = BACK / PULL;
+  let n = BACK;
+  for (let i = after(s.frames, t - span); i < s.frames.length && s.frames[i][0] < t + span; i++)
+    n = Math.min(n, (s.rooms[i] ??= room(s, i)) + Math.abs(s.frames[i][0] - t) * PULL);
+  return n;
+}
+/** 「背後から」の目の逃げ場所。本人の目から、後ろへ n マス、上へ h マス。本人の体で前が見えなくなる所は入れない */
+const SPOTS = [
+  ...[0.8, 1.2, 1.6, 2].map(h => ({ n: 0, h })),
+  ...[1.4, 2].flatMap(n => [-0.3, 0, 0.4, 0.8, 1.2, 1.6, 2].map(h => ({ n, h }))),
+];
+function behind(s, eye) {
+  const back = rear(s, s.time),
+    at = ({ n, h }) => up(add(eye, back, n), h),
+    // 背中のすぐ後ろが壁なら、本人の体で前が見えないので、頭の上から見る
+    over = n => ({ n, h: Math.max(0, 1.4 - n) });
+  let n = reach(s, s.time);
+  // 寄せていく途中に、つたなどがある所は、さらに寄せる
+  while (n > 0.2 && !empty(at(over(n)))) n = Math.max(0.2, n - 0.25);
+  let spot = over(n);
+  if (!empty(at(spot))) {
+    // 頭の上が、つたや低い天井でふさがっている。空いている所のうち、いちばん近い所から見る
+    const far = q => d3(at(q), at(over(n)));
+    spot = SPOTS.filter(q => empty(at(q)) && clear(eye, at(q))).sort((a, b) => far(a) - far(b))[0];
+  }
+  // どこもふさがっていれば、一人称と同じにする
+  return spot
+    ? { location: at(spot), facingLocation: add(eye, { ...back, y: 0.2 }, -2 - 3 * Math.max(0, spot.h)) }
+    : { location: eye, facingLocation: add(eye, { ...back, y: 0 }, -5) };
+}
 export function camera(s, a) {
   const p = s.p,
     r = s.room,
-    h = loc(a[1]),
-    b = loc(a[2]);
-  const eye = up(h, 1.56);
+    eye = eyeOf(a);
   if (s.view === 4) {
     if (s.changed) {
       sit(s, eye);
@@ -237,25 +299,20 @@ export function camera(s, a) {
     sit(s);
     p.camera.setFov({ fov: s.view === 2 ? 100 : 76 });
   }
-  s.changed = false;
+  /** 場所 l から、who の向きを見る */
+  const gaze = (l, who, span) => ({
+    location: l,
+    facingLocation: add(l, ahead(...facing(s, who, s.time, span)), 5),
+  });
   let c;
-  if (s.view === 1) c = { location: eye, rotation: turn(a[1]) };
+  if (s.view === 1) c = gaze(eye, 'hero', TURN.eyes);
   else if (s.view === 2)
     c = { location: { x: r.x, y: Math.min(r.y1 - 1.6, r.boss.y + 19), z: r.z }, rotation: { x: 90, y: 0 } };
-  else if (s.view === 3) c = { location: up(b, 2.2), facingLocation: eye };
-  else {
-    const d = (a[1][3] * Math.PI) / 180;
-    const back = { x: Math.sin(d) * 0.92, y: 0.392, z: -Math.cos(d) * 0.92 };
-    const behind = wall(eye, back, 5.35);
-    let n = behind ? Math.max(0.2, behind.dist - 0.35) : 5;
-    // 壁ぎわのつたやランタンの中に目が入ると、画面がふさがる。何もない所まで寄せる
-    while (n > 1 && !empty(add(eye, back, n))) n -= 0.25;
-    // 背中のすぐ後ろが壁なら、本人の体で前が見えないので、頭の上から見る。そこもふさがっていれば、一人称と同じにする
-    const rise = Math.max(0, 1.4 - n),
-      location = up(add(eye, back, n), rise);
-    c = empty(location)
-      ? { location, facingLocation: add(eye, { ...back, y: 0.2 }, -2 - 3 * rise) }
-      : { location: eye, rotation: turn(a[1]) };
-  }
-  p.camera.setCamera('minecraft:free', c);
+  else if (s.view === 3) c = gaze(up(loc(a[2]), HEAD), 'boss', TURN.boss);
+  else c = behind(s, eye);
+  // 視点や時刻を変えた直後と、ワープした所は、つながずに切りかえる
+  const cut = s.changed || !s.seen || Math.abs(s.time - s.seen.time) > 4 || d3(c.location, s.seen.location) > WARP;
+  s.changed = false;
+  s.seen = { time: s.time, location: c.location };
+  p.camera.setCamera('minecraft:free', cut ? c : { ...c, easeOptions: GLIDE });
 }
