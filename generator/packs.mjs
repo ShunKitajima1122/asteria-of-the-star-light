@@ -23,7 +23,7 @@ import { SKILLS, CLASSES } from '../src/scripts/data/classes.js';
 import { NPCS } from '../src/scripts/data/npcs.js';
 import { checkText, checkIcons } from './textcheck.mjs';
 import { replayModule } from '../tools/server/replay.mjs';
-import { double, walk } from './art/replay.mjs';
+import * as REPLAY from './art/replay.mjs';
 /** 版と、対応するゲームの版。中身を変えて配り直すときは、必ず版を上げる(docs/release.md) */
 export const VERSION = [1, 6, 0],
   ENGINE = [1, 26, 70];
@@ -595,25 +595,22 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     lang['action.hint.exit.aster:replay_seat'] = '右クリック: 操作';
     entity('replay_lamp', { 'aster:v': pInt(0, 31), 'aster:lit': pInt(0, 1), 'aster:hide': pInt(0, 1) }, ghost);
     client('replay_lamp', deviceAppearance);
-    // 停止・巻き戻しの間も、牙や氷の柱が予兆より先に出きらないようにする。
     entity('replay_scenery', { ...sceneryProperties, 'aster:age': pInt(0, 32000) }, ghost);
     client('replay_scenery', {
       ...sceneryAppearance,
-      scripts: {
-        ...sceneryAppearance.scripts,
-        pre_animation: STAGE.SETUP.map(s => s.replace('q.life_time * 20', "q.property('aster:age') * 0.25")),
-      },
+      scripts: { ...sceneryAppearance.scripts, ...REPLAY.SCENERY },
     });
-    rp('animations/replay.animation.json', walk);
+    rp('animations/replay.animation.json', REPLAY.walk);
     for (const cls in CLASSES)
       for (let t = 1; t <= 6; t++) {
         const id = 'replay_' + cls + '_' + t;
-        model(id, double(id, cls, t), 'replay');
+        model(id, REPLAY.double(id, cls, t), 'replay');
         entity(id, { 'aster:stride': pInt(-45, 45), 'aster:raise': pInt(0, 90) }, ghost);
         client(id, {
           textures: { default: 'textures/aster/replay/' + id },
           geometry: { default: 'geometry.aster.' + id },
           ...anim(['replay']),
+          scripts: { animate: ['replay'], ...REPLAY.LIMBS },
           render_controllers: ['controller.render.aster'],
         });
       }

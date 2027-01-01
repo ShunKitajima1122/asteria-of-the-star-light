@@ -12,6 +12,7 @@ import { fromList, fromGame } from './vanilla.mjs';
 import { page } from '../release/page.mjs';
 import { checkDay } from './day.mjs';
 import { checkBeat } from './beat.mjs';
+import { checkGlide } from './glide.mjs';
 import { checkSky } from './sky.mjs';
 import { checkGifts } from './gifts.mjs';
 import { checkStars } from './stars.mjs';
@@ -104,6 +105,7 @@ await Promise.all([
   }),
   item('住人の一日(居場所の重なり・立ち話・時間割り)', () => checkDay(readJson(path.join(ROOT, 'build/mapdata.json')))),
   item('仕事の音と、手の動きの拍', () => checkBeat()),
+  item('観戦の、手足と仕掛けのなめらかさ', () => checkGlide()),
   item('夜が明けるまでの、空の明るさ', () => checkSky()),
   item('もらえる薬の数と、べんとうの出どころ', () => checkGifts(readJson(path.join(ROOT, 'build/mapdata.json')))),
   item('星のかけらの表', () => checkStars(readJson(path.join(ROOT, 'build/mapdata.json')))),

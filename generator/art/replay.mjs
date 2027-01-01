@@ -1,6 +1,7 @@
 // 観戦用の灯守。プレイヤーのスキンは保存せず、装備の形をそのまま重ねる。
 import { Model } from './model.mjs';
 import { ARMOR } from './icons.mjs';
+import * as STAGE from './scenery.mjs';
 
 export function double(id, cls, tier) {
   const m = new Model(id, { tex: 128, w: 4, h: 4, off: 1.5 });
@@ -51,18 +52,45 @@ export function double(id, cls, tier) {
   return m.build();
 }
 
+/**
+ * 式 value の値まで、1ティックかけて直線でつなぐ。結果は v.<id> に入る。
+ *   性質は1秒に20回しか届かないので、そのまま式に使うと、段々に動いて見える。
+ *   _a いまつないでいる元の値  _b 届いた値  _k つなぎぐあい(0〜1)
+ */
+const glide = (id, value) => ({
+  initialize: ['', '_a', '_b'].map(k => `v.${id}${k} = ${value};`).concat(`v.${id}_k = 1;`),
+  pre_animation: [
+    `v.${id}_k = math.min(1, (${value} == v.${id}_b ? v.${id}_k : 0) + q.delta_time * 20);`,
+    `v.${id}_a = ${value} == v.${id}_b ? v.${id}_a : v.${id};`,
+    `v.${id}_b = ${value};`,
+    `v.${id} = v.${id}_a + (v.${id}_b - v.${id}_a) * v.${id}_k;`,
+  ],
+});
+const age = glide('age', "q.property('aster:age') * 0.25"),
+  stride = glide('stride', "q.property('aster:stride')"),
+  raise = glide('raise', "q.property('aster:raise')");
+/** 灯守の手足の下ごしらえ */
+export const LIMBS = {
+  initialize: [...stride.initialize, ...raise.initialize],
+  pre_animation: [...stride.pre_animation, ...raise.pre_animation],
+};
+/** 仕掛けの下ごしらえ。停止・巻き戻しの間も、牙や氷の柱が予兆より先に出きらないように、現れてからの時間を送ってもらう */
+export const SCENERY = {
+  initialize: [...STAGE.INIT, ...age.initialize],
+  pre_animation: [...age.pre_animation, ...STAGE.SETUP.map(s => s.replace('q.life_time * 20', 'v.age'))],
+};
+
 // 座標を送って動かすので、歩幅は本体の移動速度から取らず再生位置で決める。
-const step = "q.property('aster:stride')";
 export const walk = {
   format_version: '1.8.0',
   animations: {
     'animation.aster.replay': {
       loop: true,
       bones: {
-        rightLeg: { rotation: [step, 0, 0] },
-        leftLeg: { rotation: ['-' + step, 0, 0] },
-        leftArm: { rotation: [step + ' * 0.6', 0, -3] },
-        rightArm: { rotation: ['-18 - ' + step + " * 0.4 - q.property('aster:raise')", 0, 4] },
+        rightLeg: { rotation: ['v.stride', 0, 0] },
+        leftLeg: { rotation: ['-v.stride', 0, 0] },
+        leftArm: { rotation: ['v.stride * 0.6', 0, -3] },
+        rightArm: { rotation: ['-18 - v.stride * 0.4 - v.raise', 0, 4] },
       },
     },
   },

@@ -26,16 +26,23 @@ const run = (l, q, v) => {
     cache.get(line)(math, q, v);
   }
 };
-/** 式の組 set を、性質 p で ticks ティック動かしたときの、骨ごとの回転・位置・大きさ。each は、1ティックごとに p を変える関数 */
-function play({ INIT, SETUP, ANIMATE, SCALE }, animations, p, ticks, late = 0, each) {
-  const q = { property: k => p[k.replace('aster:', '')], life_time: 0, delta_time: 0.05 },
+/**
+ * 式の組 set を、性質 p で動かす。1ティックに n 回、画面が描かれるたびに、そのときの姿勢(下の pose)を返す関数を渡す。
+ *   each は、1ティックごとに p を変える関数。late は、画面の側の時計のずれ(秒)
+ */
+export function* film({ INIT, SETUP, ANIMATE, SCALE = 1 }, animations, p, { n = 1, late = 0, each } = {}) {
+  const q = { property: k => p[k.replace('aster:', '')], life_time: 0, delta_time: 0.05 / n },
     v = {};
   run(INIT, q, v);
-  for (let t = 0; t <= ticks; t++) {
-    q.life_time = t / 20 + late;
-    each?.(t);
+  for (let i = 0; ; i++) {
+    q.life_time = i / n / 20 + late;
+    if (i % n === 0) each?.(i / n);
     run(SETUP, q, v);
+    yield () => pose({ ANIMATE, SCALE }, animations, q, v);
   }
+}
+/** 骨ごとの回転・位置・大きさ */
+function pose({ ANIMATE, SCALE }, animations, q, v) {
   const out = {};
   for (const e of ANIMATE) {
     const [id, when] = typeof e === 'string' ? [e, '1'] : Object.entries(e)[0],
@@ -48,6 +55,12 @@ function play({ INIT, SETUP, ANIMATE, SCALE }, animations, p, ticks, late = 0, e
     }
   }
   return { bones: out, size: value(SCALE, q, v) };
+}
+/** ticks ティックたったときの姿勢 */
+function play(set, animations, p, ticks, late, each) {
+  const shots = film(set, animations, p, { late, each });
+  for (let t = 0; t < ticks; t++) shots.next();
+  return shots.next().value();
 }
 /** 住人が、性質 props のまま seconds 秒たったときの姿勢。every は、仕事の音が鳴る間(ティック)
  *  late は、画面の側の時計のずれ(秒) */
