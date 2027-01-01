@@ -1177,6 +1177,21 @@ const T = {
       }
       return list;
     };
+    /** 記録の弾を1つずつ、次のコマまでの真ん中で見る。t 時刻  l 場所  on 次のコマまで飛んだか(敵を追う弾は、少し曲がる) */
+    const flights = s =>
+      s.frames.slice(0, -1).flatMap((a, i) => {
+        const b = s.frames[i + 1],
+          half = (b[0] - a[0]) / 2;
+        return a[12].map(([x, y, z, , ...v]) => {
+          const at = k => add({ x, y, z }, { x: v[0], y: v[1], z: v[2] }, k),
+            far = Math.hypot(v[0], v[1], v[2]) * half * 2;
+          return {
+            t: a[0] + half,
+            l: at(half),
+            on: b[12].some(n => d3({ x: n[0], y: n[1], z: n[2] }, at(half * 2)) < 0.1 + far * 0.15),
+          };
+        });
+      });
     /** 記録の全体を、止めたまま調べる */
     const survey = async s => {
       const { k, cls } = s.record;
@@ -1198,6 +1213,16 @@ const T = {
           rough.slice(0, 3),
         ]);
       }
+      // 近くで撃った弾はすぐ当たって消えるので、着くのは46〜96%。向きや速さがちがうと、多くても4%(36戦で測った)。
+      // 弾が数個だけの戦いでは、割合が当てにならないので、比べない。古い記録には速さがない。npm test -- boss- で取り直す
+      const shots = flights(s),
+        flown = shots.filter(f => f.on).length;
+      if (shots.length >= 50)
+        ok(flown >= shots.length * 0.2, '記録にある弾の速さで進めると、次のコマの位置に着く', [
+          k,
+          cls,
+          flown + '/' + shots.length,
+        ]);
     };
     const { suspended } = await import('./core/util.js');
     const p = await join('Replay', MD.warps.town);
@@ -1492,6 +1517,23 @@ const T = {
             await wait(5);
             ok(state() === expected && !q.active.includes(warning), '消灯・点灯・巻き戻し ' + expected, state());
           }
+          // 弾が5つ飛んでいる所
+          const shots = [],
+            draw = fx.shot;
+          fx.shot = (at, ...rest) => {
+            shots.push({ t: q.time, at });
+            draw(at, ...rest);
+          };
+          adjustReplay(q, 2, 1, 384, false);
+          await until(() => q.time >= 400, 40, 1);
+          fx.shot = draw;
+          // 見本は、弾が床をすり抜けていた頃の記録なので、床の上の弾だけを見る
+          const passed = flights(q).filter(f => f.on && f.t > 384 && f.t < 400 && f.l.y > q.room.boss.y),
+            lost = passed.filter(f => !shots.some(o => o.t === f.t && d3(o.at, f.l) < 0.05));
+          ok(passed.length > 20 && !lost.length, '弾は、記録のコマとコマの間でも、途中の場所に見える', [
+            passed.length,
+            lost.slice(0, 3),
+          ]);
           const temp = lamps().filter(e => e?.typeId === 'aster:replay_lamp');
           finishReplay();
           await wait(3);

@@ -1,7 +1,7 @@
 // 実際のボス部屋に表示だけの個体を置く。foes や仕掛けの管理表には入れず、戦闘の命令も呼ばない。
 import { EasingType, MolangVariableMap } from '@minecraft/server';
-import { add, clamp, clear, d3, dim, hd, rotY, safe, up, wall } from './core/util.js';
-import { COL, fx, snd } from './core/fx.js';
+import { add, clamp, clear, d3, dim, hd, rotY, safe, unit, up, wall } from './core/util.js';
+import { COL, GLOW, fx, snd } from './core/fx.js';
 import { DV } from './systems/entities.js';
 import { inRoom } from './systems/place.js';
 import { telegraph } from './core/combat.js';
@@ -183,6 +183,23 @@ function hazard(s, e, t, speed) {
     }
   }
 }
+/** 弾。本編と同じ、飛ぶ光で描く(core/combat.js の tickShots)。コマの間は、向き v へそのまま進め、壁の先へは出さない */
+function bullets(s, a, t, rate) {
+  for (const [x, y, z, color, vx = 0, vy = 0, vz = 0, size = 0.25, ghost] of a[12]) {
+    const v = { x: vx, y: vy, z: vz },
+      speed = Math.hypot(vx, vy, vz),
+      d = unit(v),
+      went = speed * (t - a[0]),
+      far = speed * rate * GLOW;
+    const block = speed && !ghost && wall({ x, y, z }, d, went + far);
+    if (block && block.dist < went) continue;
+    const at = add({ x, y, z }, v, t - a[0]);
+    fx.shot(at, d, (block ? block.dist - went : far) / GLOW, color, size);
+    if (s.ticks % 2 === 0) fx.trail(at, color, size * 0.7, 0.25);
+  }
+}
+/** 何ティックごとに描き直すか。衝撃波と回る光は、本編と同じ細かさで動かす */
+const pace = e => (e[1] === 'shock' || e[1] === 'sweep' ? 2 : 3);
 export function render(s) {
   const t = s.time,
     a = sample(s.frames, t);
@@ -202,7 +219,7 @@ export function render(s) {
   s.active = s.active.filter(e => e[0] + duration(e) > t);
   const rate = s.dialog || s.paused ? 0 : s.speed;
   for (const e of s.active) {
-    if (s.seeking || s.ticks - (s.drawn.get(e) ?? -3) >= 3) {
+    if (s.seeking || s.ticks - (s.drawn.get(e) ?? -3) >= pace(e)) {
       hazard(s, e, t, rate);
       s.drawn.set(e, s.ticks);
     }
@@ -214,7 +231,7 @@ export function render(s) {
       if (lit) mark('beam', up(l, 1.2), 'gold', 0.38, 0.5, 0, 1.6);
     }
   }
-  if (s.ticks % 2 === 0) for (const shot of a[12]) fx.trail(loc(shot), shot[3], 0.26, 0.15);
+  bullets(s, a, t, rate);
   s.seeking = false;
   return a;
 }

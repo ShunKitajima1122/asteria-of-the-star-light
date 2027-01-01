@@ -1,5 +1,5 @@
 // 試験用の記録だけをサーバーログへ送る。ワールドの保存データは使わない。
-import { now, hd } from './core/util.js';
+import { add, now, hd } from './core/util.js';
 import { alive, foes, foeR, probe, flying } from './core/combat.js';
 import { P } from './core/store.js';
 import { hpR, S } from './core/stats.js';
@@ -109,8 +109,8 @@ export function recordBattle(p, k, room, mode, center, log) {
       }
       const shots = flying()
         .filter(s => hd(s.pos, center) < 36)
-        .slice(0, 40)
-        .map(s => [...pos(s.pos), s.color]);
+        .slice(0, 80)
+        .map(s => [...pos(s.pos), s.color, ...pos(add({ x: 0, y: 0, z: 0 }, s.dir, s.speed)), s.size, s.ghost ? 1 : 0]);
       write(
         'frame',
         actor(p),

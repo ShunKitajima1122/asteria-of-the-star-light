@@ -171,6 +171,7 @@ Minecraft 1.26.71と `@minecraft/server` 2.12.0で、実際に測って分かっ
 - **個体**: 毎ティック `teleport` するだけで、画面の側が間をつなぎます（Windows版の録画で測った）。
 - **カメラ**: `setCamera` を毎ティック呼ぶだけでは、つながりません。`easeOptions` に `{ easeTime: 0.1, easeType: EasingType.Linear }` を付けます。0.1秒は2ティックで、次の指示が少し遅れても止まりません。向きを `facingLocation` で渡すと、180度と-180度の境目も近いほうへ回ります（Windows版の録画で測った）。`rotation` で渡したときは、試していません。
 - **個体の性質**（`setProperty`）: 届いた値が、そのまま式に入ります。手足の角度などに使うときは、届いた値まで1ティックかけて近づく式を、画面の側に書きます（`generator/art/replay.mjs` の `glide`。`tools/check/glide.mjs` が確かめます）。
+- **粒子**: 出したあとは、画面の側が動かします。飛ぶ物は、向きと速さを渡して、次に出すまで飛ばせ続けます（`core/fx.js` の `shot`）。
 
 ## 自動プレイ（シミュレートプレイヤー）
 
