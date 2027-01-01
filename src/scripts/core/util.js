@@ -23,15 +23,32 @@ export const unit = v => {
   const l = Math.hypot(v.x, v.y, v.z) || 1;
   return { x: v.x / l, y: v.y / l, z: v.z / l };
 };
+/** 面の名前ごとの、向いている軸と、ふつうのブロックでのその面の座標 */
+const FACES = { East: ['x', 1], West: ['x', 0], Up: ['y', 1], Down: ['y', 0], South: ['z', 1], North: ['z', 0] };
+/**
+ * 場所 o から、長さ1の向き d へ n マス進む間に、はじめに当たる壁や床 {block, dist(そこまでの長さ)}。なければ undefined
+ *   本体に渡す maxDistance は、長さでなく、線がまたぐブロックの境目の数(1未満は0)。長さをそのまま渡すと、
+ *   斜めの向きの壁と、遅い弾の目の前の壁を見落とす
+ */
+export function wall(o, d, n) {
+  const hit = dim().getBlockFromRay(o, d, {
+    maxDistance: (Math.abs(d.x) + Math.abs(d.y) + Math.abs(d.z)) * n + 3,
+    includeLiquidBlocks: false,
+    includePassableBlocks: false,
+  });
+  if (!hit) return;
+  // 1のはずの面の座標が、0か、0にごく近い数で返ることがある。はしの面なら、向きから決め直す
+  const [k, edge] = FACES[hit.face],
+    f = hit.faceLocation[k],
+    dist = Math.max(0, (hit.block[k] + (Math.abs(f - Math.round(f)) < 0.001 ? edge : f) - o[k]) / d[k]);
+  if (dist <= n) return { block: hit.block, dist };
+}
 /** aからbまでが、壁などでさえぎられていないか */
 export const clear = (a, b) => {
   const v = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z },
     n = Math.hypot(v.x, v.y, v.z);
   try {
-    return (
-      n < 0.3 ||
-      !dim().getBlockFromRay(a, unit(v), { maxDistance: n, includeLiquidBlocks: false, includePassableBlocks: false })
-    );
+    return n < 0.3 || !wall(a, unit(v), n);
   } catch {
     return false;
   }

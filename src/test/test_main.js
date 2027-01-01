@@ -8,7 +8,7 @@ import { recordBattle, action } from './test_replay.js';
 import MD from './data/mapdata.js';
 import { auto } from './core/ui.js';
 import { P, WD, save, renew, drop } from './core/store.js';
-import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, yawOf, loaded } from './core/util.js';
+import { errors, muted, now, hd, d3, dirTo, rotY, add, up, clear, wall, yawOf, loaded } from './core/util.js';
 import {
   on,
   foes,
@@ -24,6 +24,7 @@ import {
   spawnFoe,
   removeFoe,
   hurtPlayer,
+  shoot,
   FATAL,
 } from './core/combat.js';
 import { STEP, MAIN, SUBS, STAR_REWARDS } from './data/quests.js';
@@ -5243,6 +5244,166 @@ const T = {
     ok(!errors.length, 'スクリプトエラーなし', errors.slice(0, 3));
   },
   /** 名札は近くの敵だけに出るか。目盛りの幅がいつも同じか */
+  /** 壁の見分け(core/util.js の wall)と、それを使う弾・名札・敵のねらい。向きや速さを変えても、壁の向こうへは届かない */
+  async walls() {
+    await area('g', -24, 90, 24, 150);
+    await area('t', -24, -24, 24, 40);
+    await area('s', -8, 200, 8, 224);
+    await wait(20);
+    const p = await join('Kabe', MD.warps.town);
+    await begin(p);
+    setup(p, 'bow', 5, 1, 0, 1, 0);
+    P(p).d.main = STEP.LIGHTS;
+    P(p).invul = now() + 1e6;
+    // ほかの物のじゃまが入らないように、草原の上の、何もない空で試す
+    const Y = d0().getTopmostBlock({ x: 0, z: 118 }).y + 41,
+      Z = 118,
+      lay = (a, b, t) =>
+        d0().fillBlocks(
+          new mc.BlockVolume({ x: a[0], y: Y + a[1], z: Z + a[2] }, { x: b[0], y: Y + b[1], z: Z + b[2] }),
+          'minecraft:' + t,
+        );
+    await tp(p, { x: 0.5, y: Y - 40, z: Z + 0.5 });
+    {
+      // 1マスの石を、まわりのあらゆる向きと遠さからねらう。当たるはずの長さは、計算で分かる
+      lay([0, 0, 0], [0, 0, 0], 'stone');
+      const n = 600,
+        bad = [];
+      for (let i = 0; i < n; i++) {
+        const h = 1 - (2 * i + 1) / n,
+          r = Math.sqrt(1 - h * h),
+          d = { x: r * Math.cos(i * 2.4), y: h, z: r * Math.sin(i * 2.4) },
+          far = 1.8 + ((i * 7.3) % 17),
+          at = {
+            x: 0.5 + 0.37 * Math.sin(i * 1.7),
+            y: Y + 0.5 + 0.37 * Math.sin(i * 2.3),
+            z: Z + 0.5 + 0.37 * Math.sin(i * 3.1),
+          },
+          o = add(at, d, -far),
+          t = Math.max(
+            ...[
+              [o.x, d.x, 0],
+              [o.y, d.y, Y],
+              [o.z, d.z, Z],
+            ].map(([a, v, b]) => Math.min((b - a) / v, (b + 1 - a) / v)),
+          ),
+          hit = wall(o, d, t + 0.05);
+        if (!hit || Math.abs(hit.dist - t) > 0.01 || wall(o, d, t - 0.05))
+          bad.push([i, +t.toFixed(2), hit ? +hit.dist.toFixed(2) : '見落とし']);
+      }
+      ok(!bad.length, '壁は、どの向きと遠さから調べても、当たる所が正しく分かる', [
+        `${bad.length}/${n}`,
+        ...bad.slice(0, 4),
+      ]);
+    }
+    // 床と、厚さ1マスの壁
+    lay([-18, -1, -12], [18, -1, 14], 'stone');
+    lay([-18, 0, 0], [18, 6, 0], 'stone');
+    await tp(p, { x: 17.5, y: Y, z: Z + 12.5 });
+    {
+      const over = [],
+        speeds = [0.38, 0.5, 0.64, 0.75, 1, 1.5, 1.9, 2.6], // 敵とボスと人の弾の、遅い物から速い物まで
+        turns = [0, 20, 45, 65];
+      let n = 0,
+        end = 0;
+      for (const speed of speeds)
+        for (const a of turns)
+          for (let i = 0; i < 6; i++, n++) {
+            const d = rotY({ x: 0, z: -1 }, a),
+              far = 2 + i * 0.37;
+            shoot({
+              pos: add({ x: 0.5, y: Y + 1.3, z: Z + 1 }, d, -far),
+              dir: { x: d.x, y: 0, z: d.z },
+              speed,
+              life: Math.ceil((far + 4) / speed),
+              onEnd: q => {
+                end++;
+                if (q.z < Z + 0.99) over.push([speed, a, +(q.z - Z).toFixed(1)]);
+              },
+            });
+          }
+      await until(() => end === n, 200);
+      ok(end === n && !over.length, '弾は、どの速さと向きでも、壁で止まる', {
+        撃った: n,
+        終わった: end,
+        抜けた: over.length,
+        例: over.slice(0, 4),
+      });
+    }
+    const behind = { x: 0.5, y: Y, z: Z - 0.5 }; // 壁のすぐ裏
+    let f = spawnFoe('goblin', behind, { lv: 5 });
+    /** 敵 f を at に、人をそこから [x, z] だけ離れた所に立たせて、n ティック待つ。ほかの敵は消す(人を押して動かすため) */
+    const hold = async (n, /** @type {number[]} */ [x, z], at = behind) => {
+      for (let i = 0; i < n; i++) {
+        if (!alive(f)) return '倒れた';
+        f.e.teleport(at);
+        p.teleport({ x: at.x + x, y: Y, z: at.z + z });
+        for (const g of [...foes.values()]) if (g !== f) removeFoe(g);
+        await wait(1);
+      }
+      return f.e.nameTag;
+    };
+    {
+      // 壁へ向けて、人の胸の高さに撃った弾が、当たった数。人は、壁の面から z マスの所にいる
+      const hits = async z => {
+        let n = 0;
+        for (const speed of [0.5, 0.64, 0.75, 1]) {
+          const at = { x: -12.5, y: Y, z: Z + 10.5 },
+            go = [0.5 - at.x, Z + 1 + z - at.z];
+          await hold(6, go, at);
+          P(p).invul = P(p).mercy = 0;
+          shoot({
+            src: f,
+            pos: { x: 0.5, y: Y + 1.3, z: Z + 7 },
+            dir: { x: 0, y: 0, z: -1 },
+            speed,
+            mult: 0.01,
+            life: Math.ceil(12 / speed),
+            onHit: () => n++,
+          });
+          await hold(Math.ceil(12 / speed), go, at);
+        }
+        P(p).invul = now() + 1e6;
+        return n;
+      };
+      const back = await hits(-2.2),
+        front = await hits(2.5);
+      ok(!back && front === 4, '弾は、壁の裏の人には当たらず、手前の人には当たる', { 裏: back, 手前: front });
+    }
+    const spots = [
+        [0, 9],
+        [4, 5],
+        [7, 7],
+        [6.5, 7.5],
+        [-9, 5],
+      ],
+      names = [];
+    for (const s of spots) names.push(await hold(42, s));
+    ok(
+      names.every(t => t === ''),
+      '壁のすぐ裏にいる敵の名札は、まっすぐでも斜めでも出ない',
+      names.map((t, i) => [...spots[i], t.replace(/\n.*/, '')]),
+    );
+    removeFoe(f);
+    // 弓の敵が、壁のすぐ裏に隠れた人を、斜めから撃ちはじめないか
+    const open = { x: 7.5, y: Y, z: Z + 6.5 };
+    f = spawnFoe('goblin_archer', open, { lv: 5 });
+    const was = probe.shot;
+    let shots = 0;
+    probe.shot = o => {
+      was?.(o);
+      if (o.src === f) shots++;
+    };
+    await hold(130, [-7, -7], open);
+    const hidden = shots;
+    lay([-18, 0, 0], [18, 6, 0], 'air');
+    shots = 0;
+    await hold(130, [-7, -7], open);
+    ok(!hidden && shots, '弓の敵は、壁の裏の人には撃たず、壁がなければ撃つ', { 壁あり: hidden, 壁なし: shots });
+    probe.shot = was;
+    const t = await hold(20, [7, 7]);
+    ok(/弓ゴブリン/.test(t), '壁がなければ、同じ所から名札が見える', t);
+  },
   async tags() {
     await area('g', -24, 90, 24, 150);
     await area('t', -24, -24, 24, 40);

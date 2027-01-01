@@ -5,7 +5,25 @@ import { MATS } from '../data/items.js';
 import { named } from '../data/yomi.js';
 import { P, dirty } from './store.js';
 import { S, K, hpC, heal, mp, variance, gainExp, gold, mat } from './stats.js';
-import { dim, now, players, d3, hd, flat, dirTo, rnd, safe, clamp, up, later, unit, add, clear, rotY } from './util.js';
+import {
+  dim,
+  now,
+  players,
+  d3,
+  hd,
+  flat,
+  dirTo,
+  rnd,
+  safe,
+  clamp,
+  up,
+  later,
+  unit,
+  add,
+  clear,
+  rotY,
+  wall,
+} from './util.js';
 import { fx, floatText, snd, VOICE } from './fx.js';
 import { ruby } from './ruby.js';
 import G from '../data/glyph.js';
@@ -429,22 +447,10 @@ export function tickShots() {
       }
       let len = s.speed;
       if (!s.ghost) {
-        const b = dim().getBlockFromRay(s.pos, s.dir, {
-          maxDistance: s.speed + 0.1,
-          includeLiquidBlocks: false,
-          includePassableBlocks: false,
-        });
-        if (b) {
-          len = Math.max(
-            0,
-            Math.hypot(
-              b.block.x + b.faceLocation.x - s.pos.x,
-              b.block.y + b.faceLocation.y - s.pos.y,
-              b.block.z + b.faceLocation.z - s.pos.z,
-            ),
-          );
-          if (len > s.speed) len = s.speed;
-          else end = true;
+        const w = wall(s.pos, s.dir, s.speed);
+        if (w) {
+          len = w.dist;
+          end = true;
         }
       }
       const seg = (c, rad) => {

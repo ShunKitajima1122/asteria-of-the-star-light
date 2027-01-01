@@ -16,6 +16,7 @@ import {
   irnd,
   unit,
   clear,
+  wall,
 } from '../core/util.js';
 import { P } from '../core/store.js';
 import { fx, snd, VOICE } from '../core/fx.js';
@@ -29,11 +30,7 @@ const face = (f, l) => safe(() => f.e.lookAt(up(l, 1)));
 /** 吹き飛ばしが効かない重い敵を、床の上ですべらせる */
 export function glide(f, d, len, n) {
   const o = { ...f.e.location },
-    h = dim().getBlockFromRay(up(o, 0.6), d, {
-      maxDistance: len + 1.5,
-      includePassableBlocks: false,
-      includeLiquidBlocks: false,
-    }),
+    h = wall(up(o, 0.6), d, len + 1.5),
     L = h ? Math.max(0, Math.min(len, Math.hypot(h.block.x + 0.5 - o.x, h.block.z + 0.5 - o.z) - 1.3)) : len;
   script(
     (function* () {

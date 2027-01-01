@@ -72,6 +72,13 @@ await Promise.all([
     const r = await node(bin('typescript', 'bin/tsc'), '-p', '.');
     return r.code ? r.out.split('\n') : [];
   }),
+  // 本体の命令に長さをそのまま渡すと、斜めの先の壁を見落とす(docs/bedrock-notes.md)
+  item('壁や床を、util.js の wall か clear で調べているか', () =>
+    walk(path.join(ROOT, 'src'))
+      .filter(f => f.endsWith('.js') && !/^test\/|core\/util\.js$/.test(f))
+      .filter(f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8').includes('getBlockFromRay'))
+      .map(f => `src/${f}: getBlockFromRay は使わず、core/util.js の wall か clear で調べてください`),
+  ),
   item('スクリプトの読み込みと、粒子に渡す変数', async () => {
     const r = await node('tools/check/load.mjs', path.join(BP, 'scripts'));
     try {

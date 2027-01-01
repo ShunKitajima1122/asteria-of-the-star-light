@@ -9,7 +9,7 @@ import {
   ItemLockMode,
   ItemStack,
 } from '@minecraft/server';
-import { add, dim, hd, rotY, up } from './core/util.js';
+import { add, dim, hd, rotY, up, wall } from './core/util.js';
 import { inv } from './core/stats.js';
 import { gearSync } from './systems/gear.js';
 import { hudSet } from './systems/story.js';
@@ -74,18 +74,8 @@ export function hold(s) {
   const seat = s.seat.getComponent('minecraft:rideable');
   if (!seat.getRiders().some(e => e.id === p.id)) seat.addRider(p);
 }
-/** 目から k の向きへ d だけ進むと、壁や床まで0.4マスを切るか。
- *  maxDistance は距離でなく、またぐブロックの数。1なら、隣のブロックまで調べる */
-const blocked = (at, k, d) => {
-  const eye = up(at, EYE),
-    way = Math.sign(d),
-    hit = dim().getBlockFromRay(
-      eye,
-      { x: 0, y: 0, z: 0, [k]: way },
-      { maxDistance: 1, includeLiquidBlocks: false, includePassableBlocks: false },
-    );
-  return hit && (hit.block[k] + (way < 0 ? 1 : 0) - eye[k]) * way < Math.abs(d) + 0.4;
-};
+/** 目から k の向きへ d だけ進むと、壁や床まで0.4マスを切るか */
+const blocked = (at, k, d) => wall(up(at, EYE), { x: 0, y: 0, z: 0, [k]: Math.sign(d) }, Math.abs(d) + 0.4);
 /** 前へ進むと見ている向きへ、ジャンプで上へ、席ごと飛ばす。壁や床は通り抜けない。
  *  座っている人のしゃがむ操作は、ゲームが知らせてこないので、下へは、下を見て進んでもらう */
 export function fly(s) {

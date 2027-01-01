@@ -24,11 +24,11 @@ const rules = [
   [/^src\/scripts\/data\/npcs\/\w+\.js$/, '住人', 'life- town voices asks manners home morning npcs forge story texts'],
   [/^src\/scripts\/data\/chats(?:\/\w+)?\.js$/, '立ち話', 'life- town voices home morning gate- texts'],
   [/^src\/scripts\/data\/quests\/\w+\.js$/, '頼みごと', 'town asks home morning stars forge reload party voices texts'],
-  [/^src\/scripts\/bosses\/\w+\.js$/, 'ボス', dungeons + ' debug- tags'],
+  [/^src\/scripts\/bosses\/\w+\.js$/, 'ボス', dungeons + ' debug- tags walls'],
   [
     /^src\/scripts\/(?:data\/enemies|systems\/(?:enemy|enemies|spawn))\.js$/,
     '魔物',
-    dungeons + ' enemies- tags stars asks story',
+    dungeons + ' enemies- tags walls stars asks story',
   ],
   [/^src\/scripts\/data\/(?:items|classes)\.js$/, '装備', dungeons + ' forge town hotbar story asks stars debug-'],
   [/^src\/debug\/[\w/]+\.js$/, '試遊', 'debug- story'],

@@ -4,7 +4,7 @@ import { SKILLS, STAR_MP } from '../data/classes.js';
 import { P, dirty } from '../core/store.js';
 import { S, mp, heal, skillPow, learned } from '../core/stats.js';
 import { strike, aoe, foes, foesNear, alive, shoot, slow } from '../core/combat.js';
-import { dim, now, players, d3, hd, flat, rotY, add, up, unit, rnd, later, safe, script } from '../core/util.js';
+import { now, players, d3, hd, flat, rotY, add, up, unit, rnd, later, safe, script, wall } from '../core/util.js';
 import { footer } from '../core/screen.js';
 import { fx, snd, psnd } from '../core/fx.js';
 const eye = p => {
@@ -305,7 +305,7 @@ const DO = {
       f = aim(p, 26, 14);
     let g = f ? { ...f.e.location } : null;
     if (!g) {
-      const b = dim().getBlockFromRay(o, v, { maxDistance: 22, includePassableBlocks: false });
+      const b = wall(o, v, 22);
       g = b ? { x: b.block.x + 0.5, y: b.block.y + 1, z: b.block.z + 0.5 } : { ...add(o, v, 14), y: p.location.y };
     }
     fx.rune(g, 4.5, 'gold', 2.4);

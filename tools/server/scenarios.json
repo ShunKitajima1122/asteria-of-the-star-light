@@ -306,6 +306,12 @@
     "about": "近づくと声をかけられ、飯どきの灯火亭では立ち話が聞こえる"
   },
   { "name": "tags", "scenario": "tags", "sec": 39, "about": "名札は近くの敵だけに出る。目盛りの幅がいつも同じ" },
+  {
+    "name": "walls",
+    "scenario": "walls",
+    "sec": 60,
+    "about": "弾は壁で止まり、壁の向こうの敵は、名札が出ず、撃ってもこない。どの向きと速さでも同じ"
+  },
   { "name": "texts", "scenario": "texts", "sec": 20, "about": "画面に出る文と、矢印の向き" },
   {
     "name": "check",

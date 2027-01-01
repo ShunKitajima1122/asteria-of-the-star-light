@@ -17,7 +17,7 @@ import {
   clamp,
   unit,
   yawOf,
-  dim,
+  wall,
 } from '../core/util.js';
 import { banner, tell } from '../core/screen.js';
 import {
@@ -305,11 +305,7 @@ export function burst(B, n, a0, o = {}) {
 }
 /** 場所 o から d の向きへ、壁の m マス手前までに進める長さ。いちばん長くて len。h は、しらべる高さ */
 const free = (o, d, len, m, h = 1) => {
-  const r = dim().getBlockFromRay(up(o, h), d, {
-    maxDistance: len + 1.5,
-    includePassableBlocks: false,
-    includeLiquidBlocks: false,
-  });
+  const r = wall(up(o, h), d, len + 1.5);
   return r ? clamp(Math.hypot(r.block.x + 0.5 - o.x, r.block.z + 0.5 - o.z) - m, 0, len) : len;
 };
 /** 壁の手前まで滑るように移動する */

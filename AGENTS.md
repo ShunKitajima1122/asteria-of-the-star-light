@@ -82,6 +82,7 @@
 - **文の出し方**: `setTitle`・`sendMessage`・`setActionBar` を直接呼ばず、`core/screen.js` の `banner`（中央の見出し。字幕がなければ `solo`）・`tell`（チャット）・`footer`（画面の下）・`note`（短い知らせ）を使う。直接呼ぶと、空の見出しの黒い板が残ったり、読みの印がそのまま出たり、「%」が消えたりする。文の「%」は、1つだけ書く。
 - **ボタンの字**: 色（§）を付けない。ボタンの地は、選ぶと灰色から緑に変わり、両方で読める色がない。区別は、アイコンと言葉で付ける。
 - **敵の弾**: 本体の弾は当たっても効かせられない。`core/combat.js` の `shoot` を使う。
+- **壁の見分け**: 本体の `getBlockFromRay` に長さを渡すと、斜めの先の壁を見落とす。`core/util.js` の `wall` か `clear` を使う（[癖](docs/bedrock-notes.md#壁を調べる線)）。
 - **ダメージ**: `beforeEvents.entityHurt` の中で読む体力は、すでに引かれた値。ダメージはすべて `strike` と `hurtPlayer` を通す。
 - **配置**: 住人と仕掛けは `systems/entities.js` の `define` で置く。足りなければ出し、重複は消してくれる。
 - **迷宮の敵とボス**: 一度倒した人の前には、もう出てこない（[しくみ](docs/architecture.md#一度倒した敵)）。迷宮にしかいない敵を、頼みごとや討伐依頼にしない。
