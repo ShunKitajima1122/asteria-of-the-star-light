@@ -33,6 +33,8 @@ const sp = (id, l, m) => {
     dim().spawnParticle('aster:' + id, l, m);
   } catch {}
 };
+/** 弾の光が飛び続ける長さ(ティック)。とぎれて見えないように、次のコマの光と重ねる */
+export const GLOW = 1.6;
 export const fx = {
   // 人によって出会った旅人が違うので、同行の光も本人だけに見せる
   personal: (p, k, l, c, count, radius) => {
@@ -53,7 +55,7 @@ export const fx = {
   slash: (l, c = 'white', r = 1.6) => sp('slash', l, vars(c, { radius: r, angle: rnd(360) })),
   trail: (l, c, r = 0.25, life = 0.35) => sp('trail', l, vars(c, { radius: r, life })),
   shot: (l, d, speed, c, r = 0.25) => {
-    const m = vars(c, { radius: r, life: 0.08 });
+    const m = vars(c, { radius: r, life: GLOW / 20 });
     m.setSpeedAndDirection('variable.dir', speed * 20, d);
     sp('bolt', l, m);
   },

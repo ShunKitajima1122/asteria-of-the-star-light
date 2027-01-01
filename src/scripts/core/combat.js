@@ -24,7 +24,7 @@ import {
   rotY,
   wall,
 } from './util.js';
-import { fx, floatText, snd, VOICE } from './fx.js';
+import { fx, floatText, snd, VOICE, GLOW } from './fx.js';
 import { ruby } from './ruby.js';
 import G from '../data/glyph.js';
 export const foes = new Map();
@@ -446,12 +446,11 @@ export function tickShots() {
         }
       }
       let len = s.speed;
-      if (!s.ghost) {
-        const w = wall(s.pos, s.dir, s.speed);
-        if (w) {
-          len = w.dist;
-          end = true;
-        }
+      // 光は、弾より少し先まで飛ぶ。壁の向こうに見えないように、そこまでの壁を調べる
+      const w = s.ghost ? null : wall(s.pos, s.dir, len * GLOW);
+      if (w && w.dist <= len) {
+        len = w.dist;
+        end = true;
       }
       const seg = (c, rad) => {
         const q = { x: c.x - s.pos.x, y: c.y - s.pos.y, z: c.z - s.pos.z },
@@ -498,7 +497,7 @@ export function tickShots() {
           }
         }
       if (!s.done) {
-        fx.shot(s.pos, s.dir, s.speed, s.color, s.size);
+        fx.shot(s.pos, s.dir, w ? w.dist / GLOW : s.speed, s.color, s.size);
         if (s.t % 2 === 0 || s.owner) fx.trail(s.pos, s.color, s.size * 0.7, 0.25);
         s.pos = add(s.pos, s.dir, len);
       }

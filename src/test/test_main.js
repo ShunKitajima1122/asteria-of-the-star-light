@@ -37,7 +37,7 @@ import { residents, whereIs } from './core/where.js';
 import { phase, turnTo, pass, stage, detain } from './systems/life.js';
 import { happened, mark, choose, flames } from './systems/town.js';
 import { LIFE, PHASES, STAGE, DAWN, BEAT, SNAP, HOLD, POSE, RELIEF, lag } from './data/life.js';
-import { ears } from './core/fx.js';
+import { ears, fx, GLOW } from './core/fx.js';
 import { raise } from './core/scenery.js';
 import { OVER, plain, rows, tinted } from './core/ruby.js';
 import { RETURNS, CHATS } from './data/chats.js';
@@ -5299,8 +5299,15 @@ const T = {
     await tp(p, { x: 17.5, y: Y, z: Z + 12.5 });
     {
       const over = [],
+        past = [],
         speeds = [0.38, 0.5, 0.64, 0.75, 1, 1.5, 1.9, 2.6], // 敵とボスと人の弾の、遅い物から速い物まで
-        turns = [0, 20, 45, 65];
+        turns = [0, 20, 45, 65],
+        { shot } = fx;
+      // 弾の光は、弾とは別に、消えるまでまっすぐ飛ぶ。その行き先も見る
+      fx.shot = (l, d, v, c, r) => {
+        if (l.z + d.z * v * GLOW < Z + 0.99) past.push([+v.toFixed(2), +(l.z + d.z * v * GLOW - Z).toFixed(1)]);
+        shot(l, d, v, c, r);
+      };
       let n = 0,
         end = 0;
       for (const speed of speeds)
@@ -5320,12 +5327,14 @@ const T = {
             });
           }
       await until(() => end === n, 200);
+      fx.shot = shot;
       ok(end === n && !over.length, '弾は、どの速さと向きでも、壁で止まる', {
         撃った: n,
         終わった: end,
         抜けた: over.length,
         例: over.slice(0, 4),
       });
+      ok(!past.length, '弾の光も、壁の向こうには見えない', [past.length, past.slice(0, 4)]);
     }
     const behind = { x: 0.5, y: Y, z: Z - 0.5 }; // 壁のすぐ裏
     let f = spawnFoe('goblin', behind, { lv: 5 });
