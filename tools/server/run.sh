@@ -2,7 +2,8 @@
 # 公式サーバーを使い捨てのフォルダーで動かす。tools/server/test.mjs から呼ばれる(Windowsでは、WSLの中で動く)
 #   run.sh receive <置き場所>                   … 標準入力のtarを受けとって広げる
 #   run.sh check <本体>                         … 起動できる状態かを確かめ、本体の場所を返す
-#   run.sh one <本体> <作業場所> <名前> <シナリオ> <記録の保存先> <port> <最大の秒数> <起動の回数>
+#   run.sh fast <作業場所>                      … 時計を速める部品を作る。作れないときは失敗で終わる
+#   run.sh one <本体> <作業場所> <名前> <シナリオ> <記録の保存先> <port> <最大の秒数> <起動の回数> [時計の倍率]
 #   run.sh clean <作業場所>
 set -u
 cmd=$1
@@ -29,8 +30,15 @@ check)
   echo "$base"
   ;;
 
+fast)
+  so=$1/fastclock.so
+  cc -O2 -shared -fPIC -o "$so" "$(dirname "$0")/fastclock.c" -ldl -lpthread || exit 1
+  # 読みこめない部品は、警告が出るだけで無視される。ふだんの速さのまま時間切れにならないように、ここで確かめる
+  [ -z "$(LD_PRELOAD=$so env true 2>&1)" ]
+  ;;
+
 one)
-  base=$1 work=$2 name=$3 scenario=$4 log=$5 port=$6 max=$7 runs=$8
+  base=$1 work=$2 name=$3 scenario=$4 log=$5 port=$6 max=$7 runs=$8 speed=${9:-1}
   dir=$work/$name
   rm -rf "$dir" && mkdir -p "$dir/worlds" "$dir/config/default" || exit 1
   pid=
@@ -51,13 +59,20 @@ one)
     -e 's/^content-log-level=.*/content-log-level=verbose/' \
     -e 's/^gamemode=.*/gamemode=survival/' -e 's/^difficulty=.*/difficulty=normal/' \
     "$base/server.properties" >"$dir/server.properties"
+  fast=
+  if [ "$speed" -gt 1 ]; then
+    fast=$work/fastclock.so
+    # サーバーは、スクリプトが10秒戻らないと固まったと見なし、外のサービスに60秒つながらないと止まる。
+    # どちらも速めた時計で数えるので、その分を延ばす(待つ時間の上限は600)
+    printf '\nscript-watchdog-hang-threshold=%s\nminecraft-services-timeout=600\n' $((10000 * speed)) >>"$dir/server.properties"
+  fi
   cd "$dir" || exit 1
   mkfifo in
   exec 3<>in
   : >all.log
   for _ in $(seq "$runs"); do
     : >out.log
-    LD_LIBRARY_PATH=. ./bedrock_server <in >out.log 2>&1 &
+    ASTERIA_SPEED=$speed LD_PRELOAD=$fast LD_LIBRARY_PATH=. ./bedrock_server <in >out.log 2>&1 &
     pid=$!
     end=$((SECONDS + max))
     while kill -0 "$pid" 2>/dev/null && [ $SECONDS -lt $end ]; do

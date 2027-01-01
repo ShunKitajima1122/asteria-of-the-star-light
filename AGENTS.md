@@ -22,7 +22,7 @@
 | `npm run build -- --trial 印` | 実際のゲームで確かめるための `dist/Asteria-印.mcworld` を作る。手帳に[デバッグ機能](docs/testing.md#デバッグ機能)が付き、物語の好きな地点から試せる |
 | `npm run check` | パックを作り直し、書式・型・参照・粒子・画面の文字などを調べる（約30秒） |
 | `npm run docs` | 仕様書（`docs/spec.html`）を、いまのコードと文から作り直す |
-| `npm test` | 公式サーバーで自動プレイの試験をすべて動かす。`npm test -- town farm` で一部だけ、`-- --list` で一覧 |
+| `npm test` | 公式サーバーで自動プレイの試験をすべて動かす（時計を16倍に速めるので、数分）。`npm test -- town farm` で一部だけ、`-- --list` で一覧 |
 | `npm run preview` | モデル・アイコン・地形を絵にする。何も付けないと使い方が出る |
 | `npm run compare -- 前の版のフォルダー` | 前の版と違うブロック・配置・ファイルの一覧 |
 | `npm run format` | 書式をそろえる |

@@ -125,6 +125,7 @@ if (path.resolve(process.argv[1] ?? '') === path.resolve('tools/server/balance.m
       options: {
         class: { type: 'string' },
         jobs: { type: 'string' },
+        speed: { type: 'string' },
         repeat: { type: 'string', default: '3' },
         list: { type: 'boolean' },
         lean: { type: 'boolean' },
@@ -167,8 +168,8 @@ if (path.resolve(process.argv[1] ?? '') === path.resolve('tools/server/balance.m
           ...(v.again ? ['--again', v.again] : []),
           ...selected,
           ...(v.list ? ['--list'] : ['--repeat', v.repeat]),
-          '--jobs',
-          v.jobs ?? '3',
+          ...(v.jobs ? ['--jobs', v.jobs] : []),
+          ...(v.speed ? ['--speed', v.speed] : []),
         ],
         { stdio: 'inherit' },
       );

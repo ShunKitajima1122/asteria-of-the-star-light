@@ -33,4 +33,6 @@ write('build/play.json', rows);
 console.log('### 自動プレイ ' + tests.length + ' 本に合格\n');
 const again = rows.filter(r => r.retry);
 if (again.length) console.log('再試験で合格　' + again.map(r => r.name).join('、') + '\n');
+const fell = rows.filter(r => r.fell);
+if (fell.length) console.log('サーバーが落ち、起動し直した物　' + fell.map(r => r.name).join('、') + '\n');
 if (report.groups.length) console.log(markdown(report));

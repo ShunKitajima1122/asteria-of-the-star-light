@@ -3,6 +3,7 @@
 //   npm test -- town farm      … 名前を選んで動かす(boss- のように、名前の始まりだけでもよい)
 //   npm test -- --list         … 名前と内容の一覧
 //   npm test -- --jobs 4       … 同時に動かす数(1つにつきメモリを500MBほど使う)
+//   npm test -- --speed 1      … ゲームをふだんの速さで進める(ふつうは16倍。しくみは fastclock.c)
 //   npm test -- farm --repeat 6 … 同じ試験を何本も流し、合格の割合を見る(たまに失敗する試験を調べるとき)
 //   npm test -- --shard 1/4    … 全体を4つに分けた1つめだけ(GitHub Actions用)
 import fs from 'fs';
@@ -51,6 +52,8 @@ if (opt.list) {
 }
 if (!list.length || !Number.isInteger(+(opt.jobs ?? 1)) || +(opt.jobs ?? 1) < 1 || +(opt.jobs ?? 1) > 32)
   stop('試験の本数と同時実行数を確認してください');
+let speed = +(opt.speed ?? 16);
+if (!Number.isInteger(speed) || speed < 1 || speed > 32) stop('速さは1〜32の整数で書いてください');
 const output = path.join(ROOT, 'build/test/result.json');
 fs.rmSync(output, { force: true });
 const results = [];
@@ -96,21 +99,37 @@ for (const [d, kind] of [
 // ---- 起動 ----
 const LOGS = T('logs'),
   work = `/tmp/asteria-test-${process.pid}`,
-  jobs = Math.min(list.length, +(opt.jobs ?? Math.max(1, Math.min(15, Math.floor(os.cpus().length * 0.75))))),
   port = +(opt.port ?? 19400);
 fs.rmSync(LOGS, { recursive: true, force: true });
 fs.mkdirSync(LOGS, { recursive: true });
-const base = await prepare(T('world'), work).catch(e => stop('サーバーを用意できません\n' + e.message)),
+const base = await prepare(T('world'), work).catch(e => stop('サーバーを用意できません\n' + e.message));
+if (speed > 1 && runSync('fast', work).status) {
+  console.log('時計を速める部品を作れないので、ふだんの速さで動かします(Linuxに gcc を入れると、数分で終わります)');
+  speed = 1;
+}
+// 速めると、1本がCPUを1つ近く使う。ふだんの速さでは、ほとんど待っているだけ
+const most = speed > 1 ? 8 : 15,
+  jobs = Math.min(list.length, +(opt.jobs ?? Math.max(1, Math.min(most, Math.floor(os.cpus().length * 0.75))))),
   slots = Array.from({ length: jobs }, (_, i) => port + i * 2),
   t0 = Date.now();
 /** 1本動かして、記録を読む */
-async function play(s, slot, again = '') {
+async function play(s, slot, again = '', rate = speed) {
   const log = path.join(LOGS, s.name + again + '.log'),
-    max = Math.max(180, s.sec * 3),
+    // 起動と外のサービスへの接続は速くならないので、その分の1分を足す
+    max = Math.ceil(Math.max(180, s.sec * 3) / rate) + (rate > 1 ? 60 : 0),
     t = Date.now(),
-    r = await run('one', base, work, s.name, s.scenario, place(log), slot, max, s.runs ?? 1),
-    text = fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '',
-    lines = text.split('\n').map(l => l.replace(/\r$/, '')),
+    once = async () => {
+      const r = await run('one', base, work, s.name, s.scenario, place(log), slot, max, s.runs ?? 1, rate);
+      return [r, fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : ''];
+    };
+  let [r, text] = await once();
+  // 時計を速めると、500回に2回ほど、起動してすぐにサーバーが落ちる。遊んだ結果ではないので、1回だけ起動し直す
+  const fell = rate > 1 && text.includes('\n[run.sh] ');
+  if (fell) {
+    fs.renameSync(log, path.join(LOGS, s.name + '-fell.log'));
+    [r, text] = await once();
+  }
+  const lines = text.split('\n').map(l => l.replace(/\r$/, '')),
     said = lines.filter(l => l.includes('[T] ')).map(l => l.slice(l.indexOf('[T] ') + 4)),
     done = said.filter(l => l.startsWith('TESTDONE')).length,
     ng = said.filter(l => l.startsWith('NG ')),
@@ -159,6 +178,8 @@ async function play(s, slot, again = '') {
   results.push({
     name: s.name,
     retry: !!again,
+    speed: rate,
+    fell,
     expected,
     battle,
     ng: ng.length,
@@ -166,15 +187,24 @@ async function play(s, slot, again = '') {
     passed: !ng.length && !errors.length,
     seconds: Math.round((Date.now() - t) / 1000),
   });
-  return { s, ok: said.filter(l => l.startsWith('OK ')).length, ng, errors, sec: Math.round((Date.now() - t) / 1000) };
+  return {
+    s,
+    ok: said.filter(l => l.startsWith('OK ')).length,
+    ng,
+    errors,
+    fell,
+    sec: Math.round((Date.now() - t) / 1000),
+  };
 }
 const good = r => !r.ng.length && !r.errors.length;
 const show = (r, mark) => {
-  console.log(`${mark} ${r.s.name.padEnd(20)} 合格${String(r.ok).padStart(3)}  ${r.sec}秒`);
+  console.log(
+    `${mark} ${r.s.name.padEnd(20)} 合格${String(r.ok).padStart(3)}  ${r.sec}秒${r.fell ? '  (落ちたので起動し直した)' : ''}`,
+  );
   if (!good(r)) for (const l of [...r.ng, ...r.errors].slice(0, 40)) console.log('      ' + l.slice(0, 400));
 };
 console.log(
-  `${list.length}本を、同時に${jobs}本ずつ動かします(1本ずつなら合計${Math.round(list.reduce((a, s) => a + s.sec, 0) / 60)}分)`,
+  `${list.length}本を、${speed > 1 ? speed + '倍' : 'ふだん'}の速さで、同時に${jobs}本ずつ動かします(ふだんの速さで1本ずつなら合計${Math.round(list.reduce((a, s) => a + s.sec, 0) / 60)}分)`,
 );
 const bad = [],
   queue = [...list];
@@ -191,21 +221,28 @@ try {
       }
     }),
   );
-  // 戦いは運やサーバーの混みぐあいに左右されるので、不合格になった物だけ、すいた状態でもう一度確かめる
-  for (const r of bad.length <= 8 && !opt.repeat ? [...bad] : []) {
-    const q = await play(r.s, slots[0], '-2');
-    if (good(q)) {
-      passed += q.ok;
-      bad.splice(bad.indexOf(r), 1);
-    }
-    show(q, good(q) ? '△ 2回目で合格' : '✕ 2回とも不合格');
-  }
+  // 戦いは運やサーバーの混みぐあいに左右されるので、不合格になった物だけ、ふだんの速さでもう一度確かめる
+  const again = bad.length <= 8 && !opt.repeat ? [...bad] : [];
+  if (again.length) console.log(`不合格になった${again.length}本を、ふだんの速さでやり直します`);
+  await Promise.all(
+    slots.map(async slot => {
+      while (again.length) {
+        const r = again.shift(),
+          q = await play(r.s, slot, '-2', 1);
+        if (good(q)) {
+          passed += q.ok;
+          bad.splice(bad.indexOf(r), 1);
+        }
+        show(q, good(q) ? '△ 2回目で合格' : '✕ 2回とも不合格');
+      }
+    }),
+  );
 } finally {
   fs.writeFileSync(output, JSON.stringify(results, null, 2) + '\n');
   runSync('clean', work);
 }
 console.log(
-  `\n${list.length}本 ${((Date.now() - t0) / 60000).toFixed(1)}分  確かめた項目 ${passed}  不合格 ${bad.length}本`,
+  `\n${list.length}本 ${((Date.now() - t0) / 60000).toFixed(1)}分  確かめた項目 ${passed}  不合格 ${bad.length}本  起動し直し ${results.filter(r => r.fell).length}本`,
 );
 console.log('記録は build/test/logs にあります');
 process.exitCode = bad.length ? 1 : 0;

@@ -83,7 +83,8 @@ async function prepare() {
   const out = 'build/release';
   if (!v.rehearsal && git('status', '--porcelain'))
     throw Error('未コミットの変更があります。作成だけを試すときは --rehearsal を指定してください');
-  node('tools/dev/cli.mjs', 'verify', '--all', ...(v.results || v.rehearsal ? ['--no-play'] : []));
+  // 遊ぶ人と同じ速さでも、1回は通しておく
+  node('tools/dev/cli.mjs', 'verify', '--all', ...(v.results || v.rehearsal ? ['--no-play'] : ['--speed', '1']));
   const tagged = !!git('tag', '--list', 'v' + version);
   if (!tagged) {
     const source = f => fs.readFileSync('docs/update/' + f + '-' + version + '.bin');

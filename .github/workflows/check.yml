@@ -164,11 +164,13 @@ jobs:
         env:
           TESTS: ${{ needs.build.outputs.tests }}
           SHARD: ${{ matrix.part }}
+          # 配布する前の点検だけは、遊ぶ人と同じ速さで通す
+          SPEED: ${{ inputs.target == 'release' && '1' || '16' }}
         run: |
           read -r -a tests <<< "$TESTS"
           mkdir -p build/test
           git rev-parse HEAD > build/test/revision.txt
-          npm test -- "${tests[@]}" --shard "$SHARD" --jobs 3
+          npm test -- "${tests[@]}" --shard "$SHARD" --jobs 3 --speed "$SPEED"
       - name: 試験の結果と戦闘記録
         if: always()
         uses: actions/upload-artifact@v7

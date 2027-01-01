@@ -42,7 +42,7 @@ npm run check
 | `npm run build` | 世界・パック・ガイドをすべて作り直す | 30秒 |
 | `npm run build -- --trial 印` | 自分用や確認用のワールドを作る（名前に印が付き、配布版と混ざりません。手帳に[デバッグ機能](docs/testing.md#デバッグ機能)が付きます） | 30秒 |
 | `npm run check` | 書式、存在しない命令や音の名前、画面に出せない文字などを調べる | 20秒 |
-| `npm test` | 公式サーバーの中で、自動プレイの試験をすべて行う（[準備が必要です](docs/testing.md#npm-test)） | 5〜20分 |
+| `npm test` | 公式サーバーの中で、自動プレイの試験をすべて行う（[準備が必要です](docs/testing.md#npm-test)） | 2〜5分 |
 | `npm run preview -- models` | モデル・アイコン・地形を、ゲームを開かずに絵にする | 数秒 |
 | `npm run compare -- 前の版のフォルダー` | 前の版と違うブロックやファイルを一覧にする | 2秒 |
 | `npm run docs` | [仕様書](https://shunkitajima1122.github.io/asteria-of-the-star-light/spec.html)を、いまのコードから作り直す | 4秒 |

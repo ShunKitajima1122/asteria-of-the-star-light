@@ -50,6 +50,7 @@ function verify(argv) {
       'no-play': { type: 'boolean' },
       main: { type: 'boolean' },
       plan: { type: 'boolean' },
+      speed: { type: 'string' },
     },
   });
   const base = baseCommit(v.base);
@@ -107,7 +108,7 @@ function verify(argv) {
   else {
     report.play = '未完了';
     write(out, report);
-    node('tools/server/test.mjs', ...p.tests);
+    node('tools/server/test.mjs', ...p.tests, ...(v.speed ? ['--speed', v.speed] : []));
     report.play = '合格';
   }
   console.log('自動プレイ', report.play);
