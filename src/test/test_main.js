@@ -1138,14 +1138,19 @@ const T = {
     const { default: records } = await import('./debug_records.js');
     const { sample } = await import('./debug_timeline.js'),
       { camera } = await import('./debug_stage.js');
-    /** 「背後から」の目が、ブロックの中に入ってしまうコマ。光源ブロックは見えないので、数えない */
+    /** 「背後から」の目が、ブロックの中に入るか、本人の体で前が見えないほど近いコマ。見えない光源ブロックと、壁にはりつくヒカリゴケは数えない */
     const buried = s => {
       let at;
       const eye = { camera: { setCamera: (_, c) => (at = c.location) } };
       return s.frames
-        .map(a => (camera({ ...s, p: eye, view: 0, changed: false }, a), d0().getBlock(at)))
-        .map(b => b?.typeId)
-        .filter(t => !/^minecraft:(air$|light_block)/.test(t));
+        .map(a => {
+          camera({ ...s, p: eye, view: 0, changed: false }, a);
+          const [x, y, z] = a[1],
+            far = Math.hypot(at.x - x, at.y - y - 1.56, at.z - z);
+          // 本人の目の所からなら、体にさえぎられない
+          return far > 0.01 && far < 1.1 ? '体' : d0().getBlock(at)?.typeId;
+        })
+        .filter(t => !/^minecraft:(air$|light_block|glow_lichen)/.test(t));
     };
     const { suspended } = await import('./core/util.js');
     const p = await join('Replay', MD.warps.town);
@@ -1222,7 +1227,7 @@ const T = {
       pf();
       ok(s.actors.get('self')?.isValid && s.actors.get('boss')?.isValid, '両方の姿がある', [...s.actors.keys()]);
       const bad = buried(s);
-      ok(!bad.length, '「背後から」の目が壁に入らない', [
+      ok(!bad.length, '「背後から」の目が、壁や本人の体でふさがらない', [
         record.k,
         bad.length + '/' + s.frames.length,
         [...new Set(bad)],
@@ -1339,7 +1344,7 @@ const T = {
         ok(q?.ready && q.actors.has('boss') && q.actors.has('self'), '両者を配置する', [other.k, other.cls, t]);
         if (q) {
           const bad = buried(q);
-          ok(!bad.length, '「背後から」の目が壁に入らない', [
+          ok(!bad.length, '「背後から」の目が、壁や本人の体でふさがらない', [
             other.k,
             bad.length + '/' + q.frames.length,
             [...new Set(bad)],

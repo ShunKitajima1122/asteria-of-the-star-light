@@ -215,6 +215,8 @@ export function render(s) {
   return a;
 }
 
+/** 場所 l に置いた目の前を、ふさぐ物がないか。光源ブロックは見えず、ヒカリゴケは壁にはりついている */
+const empty = l => /^minecraft:(air$|light_block|glow_lichen)/.test(dim().getBlock(l)?.typeId ?? 'minecraft:air');
 export const views = ['背後から', '一人称', '上空から', 'ボスの目線', '自由に飛ぶ'];
 export function camera(s, a) {
   const p = s.p,
@@ -245,8 +247,15 @@ export function camera(s, a) {
     const d = (a[1][3] * Math.PI) / 180;
     const back = { x: Math.sin(d) * 0.92, y: 0.392, z: -Math.cos(d) * 0.92 };
     const behind = wall(eye, back, 5.35);
-    const distance = behind ? Math.max(0.2, behind.dist - 0.35) : 5;
-    c = { location: add(eye, back, distance), facingLocation: add(eye, { ...back, y: 0.2 }, -2) };
+    let n = behind ? Math.max(0.2, behind.dist - 0.35) : 5;
+    // 壁ぎわのつたやランタンの中に目が入ると、画面がふさがる。何もない所まで寄せる
+    while (n > 1 && !empty(add(eye, back, n))) n -= 0.25;
+    // 背中のすぐ後ろが壁なら、本人の体で前が見えないので、頭の上から見る。そこもふさがっていれば、一人称と同じにする
+    const rise = Math.max(0, 1.4 - n),
+      location = up(add(eye, back, n), rise);
+    c = empty(location)
+      ? { location, facingLocation: add(eye, { ...back, y: 0.2 }, -2 - 3 * rise) }
+      : { location: eye, rotation: turn(a[1]) };
   }
   p.camera.setCamera('minecraft:free', c);
 }
