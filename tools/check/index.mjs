@@ -75,7 +75,7 @@ await Promise.all([
   // 本体の命令に長さをそのまま渡すと、斜めの先の壁を見落とす(docs/bedrock-notes.md)
   item('壁や床を、util.js の wall か clear で調べているか', () =>
     walk(path.join(ROOT, 'src'))
-      .filter(f => f.endsWith('.js') && !/^test\/|core\/util\.js$/.test(f))
+      .filter(f => f.endsWith('.js') && f !== 'scripts/core/util.js')
       .filter(f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8').includes('getBlockFromRay'))
       .map(f => `src/${f}: getBlockFromRay は使わず、core/util.js の wall か clear で調べてください`),
   ),

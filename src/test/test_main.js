@@ -530,13 +530,7 @@ function bot(p, o = {}) {
 }
 /** 場所 l から d の向きへ n マス走る間に、壁や柱にぶつからないか。体の幅の両はしで、段差より高い所を見る */
 const roomy = (l, d, n) =>
-  [0.3, -0.3].every(
-    s =>
-      !d0().getBlockFromRay({ x: l.x + d.z * s, y: l.y + 0.7, z: l.z - d.x * s }, d, {
-        maxDistance: n + 0.3,
-        includePassableBlocks: false,
-      }),
-  );
+  [0.3, -0.3].every(s => !wall({ x: l.x + d.z * s, y: l.y + 0.7, z: l.z - d.x * s }, d, n + 0.3));
 /**
  * 気づいた予兆 known をよけて走る、向き d と長さ n。ボスの間 A の壁や、壁ぎわの柱で、行き止まりになる向きは選ばない
  *   行き先 to があれば、光が消える時に、いちばん行き先に近づいている道。なければ、いちばん短い道
