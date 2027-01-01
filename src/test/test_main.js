@@ -5648,6 +5648,8 @@ const T = {
     B.solo = true;
     await wait(40);
     if (type === 'boss_anubir') {
+      // 人を追って、舞台の端まで歩いていることがある
+      f.e.teleport(at(0, 8));
       await tp(p, at(5, 0));
       await tp(q, at(-6, 0));
       await only('army', '墓の軍勢');
@@ -5656,9 +5658,11 @@ const T = {
       const [a, b, ...rest] = crowd(B);
       for (const x of rest) removeFoe(x);
       await tp(p, at(8, 0));
-      await tp(q, at(-8, 0));
+      // なぐられると、押されて円から出たり、傷のあとの無敵で破裂に当たらなかったりする。ボスと兵を手の届かない所に置き、すぐに始める
+      f.e.teleport(at(0, 8));
       a.e.teleport(at(9, 0));
       b.e.teleport(at(-9, 0));
+      q.teleport(at(-6.5, 0));
       await only('ruin', '砂に還れ', t => t > 14 && alive(a) && strike(p, a, 1e6));
       ok(!got(p, 2.1) && got(q, 2.1) && !crowd(B).length, '先に倒した兵は破裂せず、残った兵は破裂して消える', [
         ...hits.values(),
