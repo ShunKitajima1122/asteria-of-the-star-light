@@ -7,6 +7,7 @@ import { inRoom } from './systems/place.js';
 import { telegraph } from './core/combat.js';
 import { sideMarks } from './bosses/nox.js';
 import { SKILLS } from './data/classes.js';
+import { fly, sit } from './debug_seat.js';
 import { after, duration, sample } from './debug_timeline.js';
 
 const loc = a => ({ x: a[0], y: a[1], z: a[2] });
@@ -223,17 +224,17 @@ export function camera(s, a) {
   const eye = up(h, 1.56);
   if (s.view === 4) {
     if (s.changed) {
-      p.teleport(up(r.boss, 5), { facingLocation: eye });
+      sit(s, eye);
       p.camera.setFov();
       p.camera.clear();
     }
-    // 観戦中に別の部屋に迷い込んで舞台の読み込みが外れるのを防ぐ
-    if (hd(p.location, r.boss) > 33 || p.location.y < r.y0 - 2 || p.location.y > r.y1 + 2) p.teleport(up(r.boss, 5));
     s.changed = false;
-    return;
+    return fly(s);
   }
-  if (s.changed || hd(p.location, r.boss) > 4 || Math.abs(p.location.y - r.boss.y) > 10) p.teleport(up(r.boss, 5));
-  if (s.changed) p.camera.setFov({ fov: s.view === 2 ? 100 : 76 });
+  if (s.changed) {
+    sit(s);
+    p.camera.setFov({ fov: s.view === 2 ? 100 : 76 });
+  }
   s.changed = false;
   let c;
   if (s.view === 1) c = { location: eye, rotation: turn(a[1]) };

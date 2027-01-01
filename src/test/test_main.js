@@ -1150,7 +1150,25 @@ const T = {
       gold = d.gold,
       exp = d.exp,
       main = d.main,
-      record = records[0];
+      record = records[0],
+      worn = () => p.getComponent('minecraft:equippable').getEquipment(mc.EquipmentSlot.Chest)?.typeId,
+      held = i => p.getComponent('minecraft:inventory').container.getItem(i)?.typeId,
+      seats = () => d0().getEntities({ type: 'aster:replay_seat' }).length,
+      /** 遊び方・姿・持ち物・操作の制限。観戦の前と後で比べる */
+      looks = () =>
+        [
+          p.getGameMode(),
+          p.getEffect('invisibility') ? '透明' : '見える',
+          p.getComponent('minecraft:riding') ? '座る' : '立つ',
+          worn(),
+          held(8),
+          p.selectedSlotIndex,
+          p.inputPermissions.isPermissionCategoryEnabled(mc.InputPermissionCategory.Dismount),
+          seats(),
+        ].join();
+    p.selectedSlotIndex = 3;
+    const plain = looks();
+    ok(plain === 'Adventure,見える,立つ,aster:chest_2,aster:notebook,3,true,0', '観戦の前', plain);
     ok(record.ticks === 1032 && record.read().frames.length === 517, 'フェンリスの見本は撃破までの51.6秒');
     pf(/フェンリス/, /見本/);
     fill = () => [0, 2, 0];
@@ -1160,12 +1178,40 @@ const T = {
       ok(!!(await until(() => watching()?.ready, 180)), '舞台を読み込む');
       const s = watching();
       if (!s) return;
-      ok(
-        p.getGameMode() === mc.GameMode.Spectator && suspended.has('dungeon') && !DG.snow.boss,
-        '通常のボスを呼ばずに観戦',
-      );
+      ok(suspended.has('dungeon') && !DG.snow.boss, '通常のボスを呼ばずに観戦');
       ok(!startReplay(p, record), '観戦を重ねない');
       await wait(8);
+      const riding = () => s.seat?.getComponent('minecraft:rideable').getRiders()[0]?.id === p.id;
+      const y = p.location.y;
+      await wait(10);
+      ok(
+        riding() && p.getGameMode() === mc.GameMode.Adventure && p.location.y === y && y > s.room.boss.y + 3,
+        '右クリックが届く遊び方のまま、見えない席で宙に浮く',
+        [p.getGameMode(), y, p.location.y],
+      );
+      ok(
+        !!p.getEffect('invisibility') && !worn() && held(8) === 'aster:replay_remote' && p.selectedSlotIndex === 8,
+        '姿・よろい・手に持つ物が写らない',
+        [worn(), held(8)],
+      );
+      // 右クリックは、向けた先がなければ「使う」、ブロックなら「触れる」で届く
+      const floor = { x: Math.floor(s.room.boss.x), y: Math.floor(s.room.boss.y) - 1, z: Math.floor(s.room.boss.z) };
+      for (const paused of [true, false]) {
+        pf(paused ? /^一時停止$/ : /^再生$/);
+        auto.log.length = 0;
+        p.selectedSlotIndex = 2;
+        // 床へは、席を下げて手が届くようにする
+        if (!paused) s.seat.teleport(up(s.room.boss, 1));
+        await wait(4);
+        const did = paused ? p.useItemInSlot(8) : p.useItemInSlotOnBlock(8, floor);
+        await wait(6);
+        ok(
+          auto.log.join() === '自動プレイ観戦' && s.paused === paused && !s.dialog,
+          (paused ? '宙' : 'ブロック') + 'へ向けた右クリックで、操作の画面が開く',
+          [did, auto.log, s.paused],
+        );
+      }
+      pf();
       ok(s.actors.get('self')?.isValid && s.actors.get('boss')?.isValid, '両方の姿がある', [...s.actors.keys()]);
       adjustReplay(s, 2, 0.5, 670, true);
       await wait(6);
@@ -1191,14 +1237,85 @@ const T = {
       ok(Math.abs(s.time - 116) <= 2 && !s.actors.has('boss') && s.actors.has('self'), 'ボスの目と倍速', s.time);
       adjustReplay(s, 4, 1, 400, false);
       await wait(6);
-      ok(watching() === s && s.actors.has('boss'), '自由視点');
+      ok(watching() === s && s.actors.has('boss') && riding() && seats() === 1, '自由視点');
+      // シミュレートプレイヤーの操作は inputInfo に出ない。押しているキーを差し替えて、席の飛び方を確かめる
+      const keys = {};
+      s.p = new Proxy(p, {
+        get: (o, k) =>
+          k === 'inputInfo'
+            ? {
+                getMovementVector: () => ({ x: keys.x ?? 0, y: keys.y ?? 0 }),
+                getButtonState: b => (keys[b] ? mc.ButtonState.Pressed : mc.ButtonState.Released),
+              }
+            : typeof o[k] === 'function'
+              ? o[k].bind(o)
+              : o[k],
+      });
+      const fly = async (push, n) => {
+          for (const k in keys) delete keys[k];
+          const from = p.location;
+          Object.assign(keys, push);
+          await wait(n);
+          const to = p.location;
+          return { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
+        },
+        level = v => Math.abs(v.y) < 0.1,
+        ahead = (v, deg) => {
+          const a = ((p.getRotation().y + deg) * Math.PI) / 180;
+          return (v.x * -Math.sin(a) + v.z * Math.cos(a)) / Math.hypot(v.x, v.z);
+        };
+      const go = await fly({ y: 1 }, 14),
+        halt = await fly({}, 20),
+        rest = await fly({}, 10),
+        right = await fly({ x: -1 }, 14),
+        rise = await fly({ Jump: 1 }, 10);
+      ok(ahead(go, 0) > 0.99 && Math.hypot(go.x, go.z) > 4 && level(go), '自由に飛ぶ: 見ている向きへ進む', go);
+      ok(Math.hypot(halt.x, halt.z) < 2 && !rest.x && !rest.y && !rest.z, '自由に飛ぶ: 手を離すと、その場で止まる', [
+        halt,
+        rest,
+      ]);
+      ok(ahead(right, 90) > 0.95 && level(right), '自由に飛ぶ: 右へ進む', right);
+      ok(rise.y > 2, '自由に飛ぶ: ジャンプで上がる', rise);
+      await fly({}, 20);
+      ok(
+        Math.abs(p.getHeadLocation().y - s.spot.y - 1.12) < 0.05,
+        '自由に飛ぶ: 席から目までの高さ',
+        p.getHeadLocation().y - s.spot.y,
+      );
+      const look = v => p.lookAtLocation(add(p.getHeadLocation(), v));
+      look({ x: 0.01, y: -5, z: 0 });
+      await wait(5);
+      const sink = await fly({ y: 1 }, 60),
+        eye = p.getHeadLocation();
+      ok(sink.y < -3 && eye.y > s.room.boss.y && riding(), '自由に飛ぶ: 下を見て進むと下がり、床の上で止まる', [
+        sink,
+        eye.y,
+        s.room.boss.y,
+      ]);
+      look({ x: 3, y: 0, z: -4 });
+      await wait(5);
+      await fly({ y: 1 }, 110);
+      const seen = p.getHeadLocation();
+      ok(
+        hd(p.location, s.room.boss) <= 33.5 && d0().getBlock(seen)?.isAir && riding(),
+        '自由に飛ぶ: 壁の中や、ほかの部屋へは行かない',
+        [hd(p.location, s.room.boss), d0().getBlock(seen)?.typeId],
+      );
+      s.p = p;
+      // 自由に飛んで溶岩に入ると、体に火がつく
+      p.setOnFire(20, false);
       adjustReplay(s, 2, 2, 1028, false);
-      await wait(50);
+      await wait(4);
+      const burning = () => !!p.getComponent('minecraft:onfire');
+      ok(burning(), '観戦中に火がつく');
+      await wait(46);
       ok(!watching() && !s.actors.size && !suspended.size, '最後まで再生し、個体と停止を片付ける');
       ok(
-        p.getGameMode() === mc.GameMode.Adventure && hd(p.location, before) < 1 && !P(p).scene,
-        '上空視点で最後まで見ると観戦前の場所とモードに戻る',
+        looks() === plain && hd(p.location, before) < 1 && !P(p).scene,
+        '上空視点で最後まで見ると、観戦前の場所・遊び方・姿・持ち物に戻る',
+        looks(),
       );
+      ok(!burning(), '観戦中についた火は、戻ると消える');
       for (const other of records.slice(1)) {
         const t = Math.floor(other.ticks / 2);
         if (!ok(startReplay(p, other, 2, 2, t), '戦闘記録を開く', [other.k, other.cls])) break;
@@ -1283,12 +1400,9 @@ const T = {
     }
     await wait(6);
     ok(
-      p.getGameMode() === mc.GameMode.Adventure &&
-        hd(p.location, before) < 1 &&
-        !p.getDynamicProperty('aster:replayReturn') &&
-        !P(p).scene,
-      '途中終了でも元の場所とモードへ戻る',
-      p.location,
+      looks() === plain && hd(p.location, before) < 1 && !p.getDynamicProperty('aster:replayReturn') && !P(p).scene,
+      '途中終了でも、元の場所・遊び方・姿・持ち物へ戻る',
+      [p.location, looks()],
     );
     ok(
       gold === d.gold && exp === d.exp && main === d.main && !DG.snow.beaten[4] && !DG.snow.boss,

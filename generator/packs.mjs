@@ -579,7 +579,20 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
   };
   // 観戦用は同じ見た目で、当たり判定・攻撃・戦利品を持たせない。
   const ghost = { ...still, collision_box: { width: 0.01, height: 0.01 } };
+  const unseen = {
+    textures: { default: 'textures/aster/npc/mark1' },
+    geometry: { default: 'geometry.aster.mark' },
+    render_controllers: [{ 'controller.render.aster': '0.0' }],
+  };
   if (test || TRIAL) {
+    // 観戦する人が座る席。降り方の案内(本体が出す)には、操作の案内を重ねる
+    entity(
+      'replay_seat',
+      {},
+      { ...ghost, rideable: { seat_count: 1, family_types: ['player'], seats: { position: [0, 0, 0] } } },
+    );
+    client('replay_seat', unseen);
+    lang['action.hint.exit.aster:replay_seat'] = '右クリック: 操作';
     entity('replay_lamp', { 'aster:v': pInt(0, 31), 'aster:lit': pInt(0, 1), 'aster:hide': pInt(0, 1) }, ghost);
     client('replay_lamp', deviceAppearance);
     // 停止・巻き戻しの間も、牙や氷の柱が予兆より先に出きらないようにする。
@@ -631,11 +644,7 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     gone,
     goneE,
   );
-  client('shot', {
-    textures: { default: 'textures/aster/npc/mark1' },
-    geometry: { default: 'geometry.aster.mark' },
-    render_controllers: [{ 'controller.render.aster': '0.0' }],
-  });
+  client('shot', unseen);
   // ---- アイテム ----
   const tex = {};
   const icn = id => {
@@ -697,6 +706,20 @@ export function buildPacks({ out = path.join(ROOT, 'build'), test = false } = {}
     );
   }
   item('notebook', '灯守の手帳', { ...one }, 'items');
+  if (test || TRIAL) {
+    // 観戦する人に持たせ、右クリックを受け取る物。手に持っても写らない
+    item('replay_remote', '観戦の操作', { ...one, icon: 'aster_notebook' }, 'none');
+    rp('attachables/replay_remote.json', {
+      format_version: '1.10.0',
+      'minecraft:attachable': {
+        description: {
+          identifier: 'aster:replay_remote',
+          materials: { default: 'entity_emissive_alpha' },
+          ...unseen,
+        },
+      },
+    });
+  }
   for (const k in ITEMS)
     item(
       k,
