@@ -83,6 +83,18 @@ export function warnings(record) {
   return list.sort((a, b) => a[0] - b[0]);
 }
 
+// 仕掛けは、出したその時に値を読むと、種類も大きさもまだ0になっている(setProperty が効くのは次のティック)。
+// 途中では変わらないので、次のコマの値で埋める。次のコマがない物は、何が出たのか分からないので外す。
+export function fillProps(frames) {
+  const known = new Map();
+  for (const row of frames.toReversed())
+    row[11] = row[11]?.flatMap(q => {
+      // 大きさを残していない初期の記録は、そのまま使う
+      if (q[7] !== 0) known.set(q[0], q);
+      return known.has(q[0]) ? [known.get(q[0])] : [];
+    });
+}
+
 // 読み込み時に全試合を展開すると重い。選んだ試合だけを開く。
 export function replayModule(includeLocal) {
   const all = ['fenris', 'nox'].map(id =>
@@ -100,6 +112,7 @@ export function replayModule(includeLocal) {
     }
   }
   const out = all.map(({ frames, events, ...info }) => {
+    fillProps(frames);
     events = warnings({ frames, events, ...info });
     const ticks = frames.at(-1)[0];
     // 柱や溶岩の位置が同じ間は、前の値を指す。途中から見る時も先頭から計算し直す必要がない。

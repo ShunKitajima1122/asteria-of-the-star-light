@@ -1,8 +1,9 @@
 import test from 'node:test';
 import { battleMeter } from '../../src/test/test_battle.js';
-import { recordings, warnings } from '../server/replay.mjs';
+import { fillProps, recordings, replayModule, warnings } from '../server/replay.mjs';
 import { blend, sample, after, openRecord, duration } from '../../src/debug/debug_timeline.js';
 import { REPLAY_PARTICLES } from '../../generator/art/particles.mjs';
+import { SCENERY } from '../../src/scripts/data/scenery.js';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -65,6 +66,47 @@ test('夜の牙の円は一つの記録に戻り、攻撃が出るまで残る�
     [330, 350, 370, 620, 350].map(t => sample(frames, t)[13].join('')),
     ['1111', '0000', '0100', '1111', '0000'],
   );
+});
+test('観戦の仕掛けは、現れたコマから種類と大きさが決まっている', async () => {
+  const props = (frames, t) => sample(frames, t)[11];
+  // 見本の牙は、出た瞬間だけ、種類も大きさも0で録れている
+  const clip = JSON.parse(readFileSync('generator/data/replay-nox.json', 'utf8'));
+  assert.ok(props(clip.frames, 226).length === 14 && props(clip.frames, 226).every(q => !q[1] && !q[7] && !q[8]));
+  const { default: list } = await import('data:text/javascript,' + encodeURIComponent(replayModule(false)));
+  const { frames, appeared } = openRecord(list.find(r => r.clip));
+  assert.deepEqual(props(frames, 226), props(clip.frames, 228));
+  assert.ok(props(frames, 226).every(q => q[7] > 0 && q[8] === 49 && appeared.get(q[0]) === 226));
+
+  const row = (t, ...things) => Object.assign([t], { 11: things });
+  const blank = id => [id, 0, 1, 2, 3, 90, 0, 0, 0],
+    root = [1, 0, 1, 2, 3, 90, 0, 12, 20],
+    old = [2, 5, 1, 2, 3, 90, 0];
+  const rows = [row(0, old, blank(1)), row(2, old, root), row(4, old, blank(3))];
+  fillProps(rows);
+  assert.deepEqual(
+    rows.map(a => a[11]),
+    [[old, root], [old, root], [old]],
+  );
+});
+test('見本の仕掛けは、氷の柱と牙。氷の柱は、予兆の円が消える時に立つ', async () => {
+  const { default: list } = await import('data:text/javascript,' + encodeURIComponent(replayModule(false)));
+  const games = list.map(openRecord),
+    kinds = Object.keys(SCENERY);
+  // 番号は data/scenery.js の並び順。種類を途中に足すと、見本の物が別の物に変わる
+  assert.deepEqual(
+    games.map(({ frames }) => [...new Set(frames.flatMap(a => a[11].map(q => kinds[q[1]])))]),
+    [['ice'], ['fang']],
+  );
+  const { frames, events, appeared } = games[0];
+  const pillars = new Map(frames.flatMap(a => a[11]).map(q => [q[0], q]));
+  assert.equal(pillars.size, 8);
+  for (const [id, , x, , z, , , , wait] of pillars.values()) {
+    const end = appeared.get(id) + wait + SCENERY.ice.in;
+    assert.ok(
+      events.some(e => e[1] === 'zone' && e[0] + e[2] === end && Math.hypot(e[3].l.x - x, e[3].l.z - z) < 0.01),
+      id + ' ' + end,
+    );
+  }
 });
 test('以前の見本でも吹雪の四つの光を補い、新しい記録には重ねない', () => {
   const r = JSON.parse(readFileSync('generator/data/replay-fenris.json', 'utf8'));

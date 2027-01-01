@@ -46,6 +46,7 @@ import { consume } from './systems/player.js';
 import { gearSync } from './systems/gear.js';
 import { skillsOf, CLASSES, SKILLS, SKILL_MAX, STAR_MP } from './data/classes.js';
 import { ACCS, ITEMS } from './data/items.js';
+import { SCENERY } from './data/scenery.js';
 import { objective, main, subState, subFinish, markOf, awaited, cleared } from './systems/quest.js';
 import { setClass } from './systems/shop.js';
 import { base, BOSSES } from './data/enemies.js';
@@ -1137,6 +1138,7 @@ const T = {
     const { startReplay, adjustReplay, finishReplay, installReplay, watching, replayMenu } =
       await import('./debug_replay.js');
     const { default: records } = await import('./debug_records.js');
+    const { sample } = await import('./debug_timeline.js');
     const { suspended } = await import('./core/util.js');
     const p = await join('Replay', MD.warps.town);
     await begin(p);
@@ -1167,10 +1169,12 @@ const T = {
       ok(s.actors.get('self')?.isValid && s.actors.get('boss')?.isValid, '両方の姿がある', [...s.actors.keys()]);
       adjustReplay(s, 2, 0.5, 670, true);
       await wait(6);
+      const kinds = Object.keys(SCENERY),
+        stood = [...s.actors].filter(([k]) => k.startsWith('prop')).map(([, e]) => kinds[e.getProperty('aster:v')]);
       ok(
-        s.time === 670 && s.active.length >= 5 && [...s.actors.keys()].filter(k => k.startsWith('prop')).length === 4,
+        s.time === 670 && s.active.length >= 5 && stood.join() === 'ice,ice,ice,ice',
         '吹雪の予兆と氷の柱4本で止まる',
-        [s.time, s.active.length, [...s.actors.keys()]],
+        [s.time, s.active.length, stood],
       );
       const l = s.actors.get('self')?.location;
       ok(l && Math.hypot(l.x - 123.97, l.z + 184.4) < 0.15, '記録どおり氷柱の陰にいる', l);
@@ -1216,6 +1220,18 @@ const T = {
                   e?.isValid && e.getProperty('aster:v') === DV.darklamp && d3(e.location, q.room.lamps[i]) < 0.1,
               ),
             '星の灯籠が四か所にある',
+          );
+          // 時刻を飛ばすと、現れた瞬間のコマを通らない。牙が出る前から続けて見る
+          adjustReplay(q, 2, 1, 220, false);
+          await until(() => q.time > 234, 40);
+          const teeth = sample(q.frames, 234)[11].map(([id, v, , , , , len, size, wait]) => {
+            const e = q.actors.get('prop' + id);
+            return [[v, len, size, wait], ['v', 'len', 'size', 'wait'].map(k => e?.getProperty('aster:' + k))];
+          });
+          ok(
+            teeth.length === 14 && teeth.every(([want, got]) => want.join() === got.join()),
+            '続けて見ても、牙が14本とも記録どおりの種類と大きさで出る',
+            teeth,
           );
           adjustReplay(q, 2, 0.25, 248, true);
           await wait(8);
