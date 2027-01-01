@@ -1,6 +1,6 @@
 import test from 'node:test';
 import { battleMeter } from '../../src/test/test_battle.js';
-import { fillProps, recordings, replayModule, warnings } from '../server/replay.mjs';
+import { AGAIN, fillProps, recordings, replayModule, warnings } from '../server/replay.mjs';
 import { blend, sample, after, openRecord, duration } from '../../src/debug/debug_timeline.js';
 import { REPLAY_PARTICLES } from '../../generator/art/particles.mjs';
 import { SCENERY } from '../../src/scripts/data/scenery.js';
@@ -17,6 +17,12 @@ import { fights, summary } from '../server/balance.mjs';
 import { notes, validatePlay, matchUpdate, sha } from '../release/prepare.mjs';
 
 const all = scenarios.map(s => s.name);
+test('やり直した試験の記録は、ほかの試験の記録を上書きしない', () => {
+  assert.deepEqual(
+    all.filter(n => all.includes(n + AGAIN)),
+    [],
+  );
+});
 test('観戦は一度倒れても記録を残し、最終形態の撃破で切る', () => {
   const log = [
     'REPLAY [0,"start",{"mode":"nox"}]',

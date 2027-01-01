@@ -8,7 +8,7 @@
 //   npm test -- --shard 1/4    … 全体を4つに分けた1つめだけ(GitHub Actions用)
 import fs from 'fs';
 import { fights } from './balance.mjs';
-import { archive, directory } from './replay.mjs';
+import { AGAIN, archive, directory } from './replay.mjs';
 import os from 'os';
 import path from 'path';
 import { spawnSync } from 'child_process';
@@ -228,7 +228,7 @@ try {
     slots.map(async slot => {
       while (again.length) {
         const r = again.shift(),
-          q = await play(r.s, slot, '-2', 1);
+          q = await play(r.s, slot, AGAIN, 1);
         if (good(q)) {
           passed += q.ok;
           bad.splice(bad.indexOf(r), 1);

@@ -6,6 +6,8 @@ import { ROOT } from '../lib/files.mjs';
 import { SCENERY } from '../../src/scripts/data/scenery.js';
 
 export const directory = path.join(ROOT, 'build/replays');
+/** やり直した試験の、記録の名前に付ける印。付けた名前の試験がほかにあると、その記録を上書きしてしまう */
+export const AGAIN = '-again';
 export function recordings(lines) {
   const out = [];
   let part = '',
