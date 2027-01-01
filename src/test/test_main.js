@@ -175,7 +175,7 @@ w.beforeEvents.entityHurt.subscribe(ev => {
 });
 const zones = [];
 probe.hazard = (s, d, m) => {
-  if (m) zones.push({ s, end: now() + d + 2, m });
+  if (m) zones.push({ s, t0: now(), end: now() + d + 2, m });
 };
 /** 広がる衝撃波 */
 const shocks = [];
@@ -267,9 +267,10 @@ const tp = async (p, l) => {
 };
 /**
  * 床の予兆のうち、気づいていて、これから当たる物 [当たるまでのティック, 範囲]。B は、その人の控え
- *   dodge の割合で気づき、光ってから5〜9ティックで動きだす。残りは、最後まで見のがす
+ *   dodge の割合で気づき、気づいてから5〜9ティックで動きだす。見回りは2ティックおきなので、光ってから数えると、遅くて13ティックになる。残りは、最後まで見のがす
+ *   quick なら、光ってから、遅くても8ティックで動きだす。大技の長さは、そう走る人に間に合うように決めてある(bosses/common.js の SEE)
  */
-const noticed = (B, dodge = 0.75) => {
+const noticed = (B, dodge = 0.75, quick = false) => {
   const t = now(),
     l = [];
   for (const z of zones) {
@@ -278,7 +279,7 @@ const noticed = (B, dodge = 0.75) => {
     if (!B.seen.has(z)) {
       // 当たれば倒れる大技は、見出しと声と赤い床で知らせるので、見のがすのは、ふつうの技の5回に1回にする
       const miss = (1 - dodge) * (z.m === FATAL ? 0.2 : 1);
-      B.seen.set(z, Math.random() >= miss ? t + 5 + Math.random() * 4 : 1e9);
+      B.seen.set(z, Math.random() >= miss ? (quick ? z.t0 + 4 + Math.random() * 3 : t + 5 + Math.random() * 4) : 1e9);
       if (B.seen.size > 120) B.seen.delete(B.seen.keys().next().value);
     }
     if (t >= B.seen.get(z)) l.push([left, z.s]);
@@ -366,6 +367,7 @@ const spare = p => {
 /**
  * 予兆をよける賢さ dodge(0〜1) をもつ戦闘ボット。1回=2tick
  *   stay … この場所のそばを離れない  tight … stay だけが安全なので、予兆が見えてもそこへ行く  calm … 手を出さない
+ *   quick … 床の予兆を見て、すぐに走りだす
  *   lava … 場所を渡すと、そこが溶岩の床かを返す。溶岩のほうへは走らず、踏んだら、いちばん近い足場へ出る
  *   A … ボスの間。まん中の場所と、広さ r
  */
@@ -415,7 +417,7 @@ function bot(p, o = {}) {
       return f;
     }
   } else B.burn = null;
-  const known = o.tight ? [] : [...noticed(B, o.dodge), ...incoming(B, l, o.dodge)],
+  const known = o.tight ? [] : [...noticed(B, o.dodge, o.quick), ...incoming(B, l, o.dodge)],
     run = (to, speed = 1) => {
       B.to = to;
       // 引いたままでは速く走れないので、途中でも離す
@@ -5889,7 +5891,7 @@ const T = {
         P(p).cd.item = 0;
         consume(p, 'potion_s');
       }
-      bot(p, { range: 60, dodge: 1, A, ...obey(B, p) });
+      bot(p, { range: 60, dodge: 1, quick: true, A, ...obey(B, p) });
       const red = zones.some(z => z.m === FATAL && z.end > now() - 3),
         air = !p.isOnGround;
       if (red && air) leaps++;
@@ -6102,7 +6104,7 @@ const T = {
           // 走りながら撃つので、倒してしまわないように、体力をもどす
           setFoeR(f, 0.2);
           await only(id, `大技 ${id} を走ってよける`, () => {
-            for (const x of both) bot(x, { range: 60, dodge: 1, calm: true, A, ...stream(B, x) });
+            for (const x of both) bot(x, { range: 60, dodge: 1, quick: true, calm: true, A, ...stream(B, x) });
           });
           if (fell.size) caught.push([id, i, ...both.map(x => fell.has(x.id))]);
         }
