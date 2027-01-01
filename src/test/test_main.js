@@ -1138,7 +1138,17 @@ const T = {
     const { startReplay, adjustReplay, finishReplay, installReplay, watching, replayMenu } =
       await import('./debug_replay.js');
     const { default: records } = await import('./debug_records.js');
-    const { sample } = await import('./debug_timeline.js');
+    const { sample } = await import('./debug_timeline.js'),
+      { camera } = await import('./debug_stage.js');
+    /** 「背後から」の目が、ブロックの中に入ってしまうコマ。光源ブロックは見えないので、数えない */
+    const buried = s => {
+      let at;
+      const eye = { camera: { setCamera: (_, c) => (at = c.location) } };
+      return s.frames
+        .map(a => (camera({ ...s, p: eye, view: 0, changed: false }, a), d0().getBlock(at)))
+        .map(b => b?.typeId)
+        .filter(t => !/^minecraft:(air$|light_block)/.test(t));
+    };
     const { suspended } = await import('./core/util.js');
     const p = await join('Replay', MD.warps.town);
     await begin(p);
@@ -1213,6 +1223,12 @@ const T = {
       }
       pf();
       ok(s.actors.get('self')?.isValid && s.actors.get('boss')?.isValid, '両方の姿がある', [...s.actors.keys()]);
+      const bad = buried(s);
+      ok(!bad.length, '「背後から」の目が壁に入らない', [
+        record.k,
+        bad.length + '/' + s.frames.length,
+        [...new Set(bad)],
+      ]);
       adjustReplay(s, 2, 0.5, 670, true);
       await wait(6);
       const kinds = Object.keys(SCENERY),
@@ -1323,6 +1339,14 @@ const T = {
         await wait(5);
         const q = watching();
         ok(q?.ready && q.actors.has('boss') && q.actors.has('self'), '両者を配置する', [other.k, other.cls, t]);
+        if (q) {
+          const bad = buried(q);
+          ok(!bad.length, '「背後から」の目が壁に入らない', [
+            other.k,
+            bad.length + '/' + q.frames.length,
+            [...new Set(bad)],
+          ]);
+        }
         if (q && other.clip) {
           const lamps = () => q.room.lamps.map((_, i) => q.actors.get('lamp' + i) ?? q.lamps[i]);
           const state = () =>

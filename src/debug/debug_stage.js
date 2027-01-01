@@ -1,6 +1,6 @@
 // 実際のボス部屋に表示だけの個体を置く。foes や仕掛けの管理表には入れず、戦闘の命令も呼ばない。
-import { MolangVariableMap } from '@minecraft/server';
-import { add, clamp, dim, hd, rotY, safe, up } from './core/util.js';
+import { Direction, MolangVariableMap } from '@minecraft/server';
+import { add, clamp, d3, dim, hd, rotY, safe, up } from './core/util.js';
 import { COL, fx, snd } from './core/fx.js';
 import { DV } from './systems/entities.js';
 import { inRoom } from './systems/place.js';
@@ -13,6 +13,12 @@ import { after, duration, sample } from './debug_timeline.js';
 const loc = a => ({ x: a[0], y: a[1], z: a[2] });
 const turn = a => ({ x: clamp(a[4] ?? 0, -90, 90), y: ((a[3] + 540) % 360) - 180 });
 const east = { x: 1, z: 0 };
+/** 光線が当たった所。東・上・南の面では、面の座標が1でなく0で返る */
+const touched = ({ block: b, face, faceLocation: f }) => ({
+  x: b.x + (face === Direction.East ? f.x || 1 : f.x),
+  y: b.y + (face === Direction.Up ? f.y || 1 : f.y),
+  z: b.z + (face === Direction.South ? f.z || 1 : f.z),
+});
 function remove(e) {
   if (e?.isValid) safe(() => e.remove(), '観戦の片付け');
 }
@@ -244,22 +250,13 @@ export function camera(s, a) {
   else {
     const d = (a[1][3] * Math.PI) / 180;
     const back = { x: Math.sin(d) * 0.92, y: 0.392, z: -Math.cos(d) * 0.92 };
+    // maxDistance は距離でなく、またぐブロックの数。斜めうしろへ5マス離れる間に、9つまたぐことがある
     const wall = dim().getBlockFromRay(eye, back, {
-      maxDistance: 5.4,
+      maxDistance: 12,
       includeLiquidBlocks: false,
       includePassableBlocks: false,
     });
-    const distance = wall
-      ? clamp(
-          Math.hypot(
-            wall.block.x + wall.faceLocation.x - eye.x,
-            wall.block.y + wall.faceLocation.y - eye.y,
-            wall.block.z + wall.faceLocation.z - eye.z,
-          ) - 0.35,
-          0.2,
-          5,
-        )
-      : 5;
+    const distance = wall ? clamp(d3(touched(wall), eye) - 0.35, 0.2, 5) : 5;
     c = { location: add(eye, back, distance), facingLocation: add(eye, { ...back, y: 0.2 }, -2) };
   }
   p.camera.setCamera('minecraft:free', c);

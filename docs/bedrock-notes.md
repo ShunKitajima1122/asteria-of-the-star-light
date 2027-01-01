@@ -153,6 +153,8 @@ Minecraft 1.26.71と `@minecraft/server` 2.12.0で、実際に測って分かっ
 - スペクテイターの人が右クリックしても、`itemUse` も `playerInteractWithBlock` も届きません（Windows版で測った）。自動プレイ観戦では、アドベンチャーのまま姿を消し、宙に浮く見えない席に座ってもらって、右クリックを受け取っています（`src/debug/debug_seat.js`）。
 - 個体に座っている人がしゃがむ操作をしても、`inputInfo` の `getButtonState`、`isSneaking`、`playerButtonInput` のどれにも出ません（Windows版で測った）。降りる許可（`InputPermissionCategory.Dismount`）を入れても切っても同じです。進む向きとジャンプは届きます。
 - 人を座らせたまま個体を消すと、消えたあとも `minecraft:riding` が残り、座った扱いのままになります。`ejectRiders` で降ろしてから消します。
+- `getBlockFromRay` の `maxDistance` は、距離でなく、光線がまたぐブロックの境目の数です。小数は切り捨てられ、1未満では、目の前の壁にも当たりません。まっすぐなら距離とほぼ同じですが、斜めでは足りなくなります。70度の向きでは、17.6マス先の壁に当てるのに、24が要りました。長めに渡し、当たった所までの距離を自分で計算します。
+- そのとき使う `faceLocation` は、東・上・南の面に当たると、その面の座標が1でなく0で返ります。そのまま足すと、壁が1マス遠くにあることになります（`src/debug/debug_stage.js` の `touched`）。
 
 ## 自動プレイ（シミュレートプレイヤー）
 
