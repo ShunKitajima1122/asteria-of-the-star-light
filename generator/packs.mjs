@@ -25,7 +25,7 @@ import { checkText, checkIcons } from './textcheck.mjs';
 import { replayModule } from '../tools/server/replay.mjs';
 import * as REPLAY from './art/replay.mjs';
 /** 版と、対応するゲームの版。中身を変えて配り直すときは、必ず版を上げる(docs/release.md) */
-export const VERSION = [1, 6, 0],
+export const VERSION = [1, 6, 1],
   ENGINE = [1, 26, 70];
 /** 確認用のワールドに付ける印(npm run build -- --trial <印>)。配布するワールドでは空 */
 export const TRIAL = process.env.ASTERIA_TRIAL ?? '';
